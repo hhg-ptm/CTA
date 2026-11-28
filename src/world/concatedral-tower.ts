@@ -189,14 +189,14 @@ export function addConcatedralTower(
     sampleHeight(terrain, center[0], center[1]) +
     (church.visualHeightMeters ?? church.heightMeters ?? 15);
 
-  // LOD2: Simplified single-body tower (12 tris) for distant viewing
+  // LOD2 keeps the tower height with one body (8 tris) plus a cap (2 tris).
   if (lod === 2) {
-    addTowerBody(writer, center, edge.axis, edge.normal, roof, 5.5, 5.5, 10);
+    addTowerBody(writer, center, edge.axis, edge.normal, roof, 5.5, 4.6, 11.2);
     const cap = [
-      worldPoint(center, edge.axis, edge.normal, -2.3, -2.3, roof + 10),
-      worldPoint(center, edge.axis, edge.normal, 2.3, -2.3, roof + 10),
-      worldPoint(center, edge.axis, edge.normal, 2.3, 2.3, roof + 10),
-      worldPoint(center, edge.axis, edge.normal, -2.3, 2.3, roof + 10),
+      worldPoint(center, edge.axis, edge.normal, -2.3, -2.3, roof + 11.2),
+      worldPoint(center, edge.axis, edge.normal, 2.3, -2.3, roof + 11.2),
+      worldPoint(center, edge.axis, edge.normal, 2.3, 2.3, roof + 11.2),
+      worldPoint(center, edge.axis, edge.normal, -2.3, 2.3, roof + 11.2),
     ] as const;
     writer.addQuad('monument_stone', cap, STONE, UV);
     return;

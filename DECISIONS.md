@@ -385,9 +385,10 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 - Reducción de triángulos: LOD2 genera 8 triángulos por torre (4 caras, sin aguja) frente a 12 en LOD0 y LOD1, un 33% menos. Se conservan las cuatro caras para evitar huecos en la silueta.
 - Implementación: addSquareTower ahora recibe parámetro opcional lod?: number y genera geometría diferente según nivel. addSanFranciscoTowers expone el parámetro lod y lo pasa a addSquareTower.
 - Uso del sistema existente: aprovecha la infraestructura de LOD en ChunkManager.setLod() y las reglas de distancia ya definidas (LOD0 < 42m, LOD1 < 115m, LOD2 > 115m en profile "balanced").
+
 # LOD para Torre de la Concatedral (2026-11-28)
 
 - La Torre de la Concatedral (OSM w385037723) ahora soporta LOD0/LOD1/LOD2.
-- Reducción de triángulos: LOD2 genera un cuerpo rectangular simplificado con techo (12 tris) en lugar de los tres cuerpos con capitel (~48 tris).
+- Reducción de triángulos: LOD2 genera 10 triángulos (4 caras + tapa) frente a 42 en LOD0/LOD1 (3 cuerpos, tapa y 4 flameros), un 76% menos. Se conserva la altura de 11,2 m sobre la cubierta para evitar un salto visible al cambiar de LOD.
 - Implementación: addConcatedralTower ahora recibe parámetro opcional lod?: number y genera geometría diferente según nivel.
 - Uso del sistema existente: aprovecha las mismas reglas de distancia LOD0/1/2 ya definidas.

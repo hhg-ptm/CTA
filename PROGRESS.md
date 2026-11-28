@@ -723,7 +723,7 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Hecho
 - **LOD para Torre de la Concatedral:** La torre monumental (OSM w385037723) ahora soporta LOD0/LOD1/LOD2.
-- **Reducción de triángulos:** LOD2 genera una geometría simplificada de un cuerpo rectangular con techo (12 tris) en lugar de los tres cuerpos con capitel y flameros (~48 tris).
+- **Reducción de triángulos:** LOD2 genera 10 triángulos (4 caras + tapa) frente a 42 en LOD0/LOD1 (3 cuerpos, tapa y 4 flameros), un 76% menos. La altura de la torre se mantiene en 11,2 m sobre la cubierta.
 - **Implementación:** `addConcatedralTower` ahora recibe parámetro opcional `lod?: number` y genera geometría diferente según nivel.
 
 ### Verificación
