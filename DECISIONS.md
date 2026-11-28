@@ -392,3 +392,9 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 - Reducción de triángulos: LOD2 genera 10 triángulos (4 caras + tapa) frente a 42 en LOD0/LOD1 (3 cuerpos, tapa y 4 flameros), un 76% menos. Se conserva la altura de 11,2 m sobre la cubierta para evitar un salto visible al cambiar de LOD.
 - Implementación: addConcatedralTower ahora recibe parámetro opcional lod?: number y genera geometría diferente según nivel.
 - Uso del sistema existente: aprovecha las mismas reglas de distancia LOD0/1/2 ya definidas.
+
+# Mejora de textura de piedra monumental (2026-11-28)
+
+- Se añade variación de grano sutil en la textura procedural de piedra monumental (`drawMonumentStone()`) para reflejar mejor la autenticidad del granito cacereño. Los granos se distribuyen con una semilla espacial estable y se añaden en patrones de 8 píxeles verticales, aportando profundidad visual sin aumentar los draw calls.
+- La textura generada mantiene su resolución 256×256 y sigue usando el mismo atlas de colores base (`['#cebfa2', '#bfae92', '#c7b89c', '#b7a68a', '#d4c6aa']`) para preservar la coherencia estilizada.
+- Este es un incremento GRÁFICO con efecto visual medible: mejora la percepción de volumen en monumentos como la Catedral y torres históricas, sin cambiar la lógica de LOD ni añadir assets externos.
