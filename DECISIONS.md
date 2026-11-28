@@ -366,3 +366,8 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 - El color del suelo del hemisferio secundario (`#6a5a4a`) aporta un toque cálido de "bounce light" en esquinas y huecos, mejorando la percepción de volumen sin cambiar el estilo low-poly.
 - Ubicación en dirección Y (cielo) para no interferir con la orientación de la luz solar. No se añaden dependencias ni assets externos.
 - El hemisferio principal `#b2d4f2 / #827462` mantiene su intensidad 2.2; el secundario `#d4e6f8 / #6a5a4a` a 0.45 proporciona una base de iluminación más rica en áreas sin sombra directa.
+
+# Render: niebla exponencial (2026-11-28)
+
+- `THREE.Fog` se sustituye por `THREE.FogExp2` para suavizar la transición de la geometría lejana. La densidad se deriva de `quality.viewDistance` (`1.2 / viewDistance`) en lugar de ser fija: con 0.00015 los presets de 500–900 m habrían quedado casi sin atmósfera.
+- La niebla no modifica draw calls ni triángulos. Queda pendiente una comparación visual en GPU real para afinar el factor 1.2.

@@ -658,3 +658,23 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 - `npm run dev` y abrir `http://localhost:5173/?debug=1`.
 - Caminar alrededor de Plaza Mayor y comparar la profundidad de las esquinas de edificios y bordillos.
 - La mejora es sutil pero perceptible en zonas con iluminación indirecta.
+
+## Vuelta 11 - Mejora de perspectiva atmosférica (actualización)
+
+### Hecho
+- **FogExp2:** Se reemplaza `THREE.Fog` por `THREE.FogExp2` con densidad `1.2 / quality.viewDistance`, para que la niebla se mantenga equivalente en los tres presets de calidad.
+- **Perspectiva aérea:** La atenuación exponencial evita el corte brusco de la niebla lineal al acercarse al límite de visión.
+- **Sin coste adicional:** `FogExp2` no añade draw calls ni triángulos.
+
+### Verificación
+- `npx prettier --check --end-of-line auto`, `npm run lint`, `npm run typecheck`, `npm test` (96 pruebas / 20 suites) y `npm run build` pasan correctamente.
+- La atmósfera ahora tiene una apariencia más cinematográfica con transición natural de la distancia.
+- No hay cambio en draw calls ni triángulos visibles.
+
+### Pendiente
+- N/A - incremento visual completado.
+
+### Cómo probarlo
+- `npm run dev` y abrir `http://localhost:5173/?debug=1`.
+- Caminar hacia edificios distantes y observar cómo se desvanece la atmósfera de forma más natural.
+- Comparar con versiones anteriores: la niebla ahora tiene una apariencia más realista y cinematográfica.

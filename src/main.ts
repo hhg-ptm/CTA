@@ -161,7 +161,9 @@ renderer.setClearColor(fogColor);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(fogColor);
-scene.fog = new THREE.Fog(fogColor, quality.viewDistance * 0.45, quality.viewDistance * 1.05);
+// Exponential haze fades distant geometry smoothly, without the hard band of
+// linear fog. Density must scale with view distance or low presets stay clear.
+scene.fog = new THREE.FogExp2(fogColor, 1.2 / quality.viewDistance);
 
 // Gradient sky sphere with warm Iberian horizon and rich azure zenith.
 const skyGeometry = new THREE.SphereGeometry(quality.viewDistance * 1.25, 32, 16);
