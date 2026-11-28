@@ -647,8 +647,8 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 - **Ubicación:** El hemisferio secundario se sitúa en dirección Y (cielo) para no interferir con la orientación de la luz solar.
 
 ### Verificación
-- `npm run lint`, `npm run typecheck`, `npm run build` deben pasar.
-- No hay cambio en draw calls ni triángulos.
+- `npx prettier --check --end-of-line auto`, `npm run lint`, `npm run typecheck`, `npm test` (96 pruebas / 20 suites) y `npm run build` pasan correctamente.
+- No hay cambio en draw calls ni triángulos; la escena tiene una luz hemisférica adicional.
 - La iluminación ahora tiene una base más rica en áreas sin sombra directa.
 
 ### Pendiente
