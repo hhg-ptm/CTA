@@ -481,9 +481,16 @@ function drawMonumentStone(): HTMLCanvasElement {
     const xOffset = (row % 2) * 32;
     for (let x = -32; x <= 256 + 32; x += 64) {
       const curX = x + xOffset;
-      const seed = (row * 13 + (x >> 5) * 29 + 43) % stones.length;
-      ctx.fillStyle = stones[seed] ?? '#c0b094';
+      const baseColor = stones[(row * 13 + (x >> 5) * 29 + 43) % stones.length] ?? '#c0b094';
+      ctx.fillStyle = baseColor;
       ctx.fillRect(curX + 1.5, y + 1.5, 61, blockH - 3);
+      // Subtle stone grain variation for Cáceres granite authenticity
+      const grainColor = `rgb(255 255 255 / 18%)`;
+      for (let gy = 1; gy < blockH - 3; gy += 8) {
+        const gxOffset = (gy * 3 + row * 7) % 2 === 0 ? 0 : 4;
+        ctx.fillStyle = grainColor;
+        ctx.fillRect(curX + 2 + gxOffset, y + gy, 58, 1);
+      }
       ctx.fillStyle = 'rgb(255 255 255 / 22%)';
       ctx.fillRect(curX + 2, y + 2, 60, 2);
       ctx.fillRect(curX + 2, y + 2, 2, blockH - 4);
