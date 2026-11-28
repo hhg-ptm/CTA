@@ -791,3 +791,16 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Cómo probarlo
 - `npm run dev` y alejarse de la Torre de las Cigüeñas hasta forzar LOD2; debe verse una sola torre con la misma altura.
+
+## Vuelta 19 - Rechazo de autobús falso y validación de GLB
+
+### Hecho
+- Se elimina `public/models/vehicles/caceres-bus.glb`: era el cupé `caceres-gt.glb` estirado, con carrocería real de 2,32 × 4,60 m (no 4,2 × 6,4 m) y pivotes de rueda fuera de la huella. `spawnServiceVehicle()` además sigue sin instanciar modelos, así que el descriptor era inerte.
+- Se revierten el descriptor en `src/main.ts`, la fila de licencia y el texto de `DECISIONS.md` añadidos por el agente; `src/main.ts` vuelve a pasar Prettier.
+- `tests/vehicle-glb.test.ts` valida la cabecera GLB 2.0, la escala real de los tres coches embarcados, el presupuesto de vértices y que los pivotes del jugador caen dentro de la carrocería.
+
+### Verificación
+- `npx prettier --check --end-of-line auto tests/vehicle-glb.test.ts`, `npm run lint`, `npm run typecheck`, `npm test` (100 pruebas / 23 suites) y `npm run build` pasan correctamente.
+
+### Cómo probarlo
+- `npm test` ejecuta la validación de los GLB de vehículos sin necesidad de GPU.

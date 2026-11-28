@@ -18,7 +18,7 @@ import { RoadGraph } from './world/road-graph';
 import type { RoadNetwork, ShadowLodProfile } from './world/types';
 import { NEUTRAL_DRIVE_INPUT, Vehicle, type VehicleDriveInput } from './world/vehicle';
 import type { VehicleCommands, VehicleSimulationApi } from './world/vehicle-simulation-api';
-import { VehicleSimulation, type VehicleModelDescriptor, type VehicleSimulationMetrics } from './world/vehicle-simulation';
+import { VehicleSimulation, type VehicleSimulationMetrics } from './world/vehicle-simulation';
 import { createPhysicsWorld } from './world/terrain-physics';
 import type { World } from '@dimforge/rapier3d-compat';
 import { AudioSystem } from './engine/audio-system';
@@ -1231,28 +1231,6 @@ async function initializeWorld(): Promise<void> {
   if (startHeight !== undefined) character.position.y = startHeight;
   if (world) {
     vehicleSimulation = new VehicleSimulation(world, vehicles);
-    // Register urban bus model for lines 1 and 8 service missions
-    const busDescriptor: VehicleModelDescriptor = {
-      id: 'caceres-bus',
-      kind: 'bus',
-      role: 'service',
-      modelUrl: 'models/vehicles/caceres-bus.glb',
-      lod: [
-        { minDistance: 20, modelUrl: 'models/vehicles/caceres-bus.glb' },
-      ],
-      collider: { halfWidth: 1.3, halfHeight: 1.4, halfLength: 3.5, massKg: 8000 },
-      wheels: [
-        { x: -1.6, y: 0, z: 2.4, radius: 0.36 },
-        { x: 1.6, y: 0, z: 2.4, radius: 0.36 },
-        { x: -1.6, y: 0, z: -2.4, radius: 0.36 },
-        { x: 1.6, y: 0, z: -2.4, radius: 0.36 },
-      ],
-      suspension: { stiffness: 25, travel: 0.35, compression: 3.5, relaxation: 1.8 },
-      limits: { maxSpeedMps: 22, engineForce: 3500, brakeForce: 55, steeringAngle: 0.32 },
-      capacity: 40,
-      audioProfile: 'bus',
-    };
-    vehicleSimulation.registerVehicleModel(busDescriptor);
     vehicleApi = vehicleSimulation.createApi(
       {
         enterVehicle: (options) => enterControlledVehicle(options),

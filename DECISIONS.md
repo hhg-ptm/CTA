@@ -36,13 +36,6 @@
 
 # Fase 9 - vehículos (actualización)
 
-## 2026-11-28 - Autobús urbano Cáceres (líneas 1/8)
-
-- Se creo caceres-bus.glb derivando de caceres-gt.glb (CC0) con dimensiones ampliadas para autobús urbano (ancho 4.2m, largo 6.4m). Las ruedas conservan los pivotes nombrados WheelFrontLeft/WheelFrontRight/WheelRearLeft/WheelRearRight segun convencion Three.js GLTFLoader.
-- El modelo se colorea en azul corporativo sin marcas reales para cumplir con las reglas de marcas ficticias.
-- El descriptor VehicleModelDescriptor se registra en vehicle-simulation.ts con id caceres-bus, kind bus, capacity 40, audioProfile bus para habilitar spawnServiceVehicle() con rol service.
-- Los metros triangulares del bus: aproximadamente 1.800 (similar a caceres-gt.glb). El archivo se guarda en public/models/vehicles/ como CC0.
-
 - Controlador Rapier DynamicRayCastVehicleController con 4 ruedas, suspensión y tracción trasera.
 - Vehículo low-poly procedural (cajas) sin assets externos; entrada/salida con E.
 - Cámara de persecución reutiliza CameraRig thirdPerson con foco en el vehículo.
@@ -425,3 +418,9 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 - Se rechaza el archivo `bujaco-tower.ts` propuesto: creaba una segunda torre en el mismo nodo OSM `n13723182454` y derivaba su orientación del primer edificio cualquiera de la lista, no de la huella del palacio. Eso duplicaría geometría e inventaría una orientación.
 - El nivel LOD2 se añade a `addCiguenasTower()`, que ya usa el punto OSM y la relación del palacio como anclas verificadas. Mantiene la silueta y la altura existentes (20,55 m sobre el terreno) con un solo cuerpo de 10 triángulos, frente a 300 en LOD0 y 260 en LOD1.
 - `tests/ciguenas-lod.test.ts` fija esos recuentos para impedir que aparezca una torre duplicada o que el LOD2 pierda la silueta.
+
+# Rechazo del autobús derivado del cupé (2026-11-28)
+
+- Se descarta `caceres-bus.glb`: escalar el cupé no produce un autobús y los pivotes declarados (±2,1 x, ±3,2 z) quedaban fuera de una carrocería de ±1,16 x, ±2,3 z. La documentación afirmaba dimensiones que el archivo no tenía.
+- El registro de `VehicleModelDescriptor` en `main.ts` tampoco habilitaba spawn: `spawnServiceVehicle()` sigue devolviendo `null` hasta que exista un cargador real. No se añade un asset de 786 KB que nadie carga.
+- `tests/vehicle-glb.test.ts` comprueba los límites GLB y los pivotes reales de los tres modelos embarcados para detectar este tipo de derivaciones falsas antes de aceptarlas.
