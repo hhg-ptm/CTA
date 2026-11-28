@@ -332,7 +332,7 @@ export function addLandmarkGeometry(
   addConcatedralPortal(writer, features, terrain, bounds);
   addConcatedralTower(writer, features, terrain, bounds);
   addCiguenasTower(writer, features, terrain, bounds, lod);
-  addSanFranciscoTowers(writer, features, terrain, bounds);
+  addSanFranciscoTowers(writer, features, terrain, bounds, lod);
   addStarArch(writer, features, terrain, bounds, lod);
   addHistoricWalls(writer, features, terrain, bounds, lod);
   for (const feature of features) {

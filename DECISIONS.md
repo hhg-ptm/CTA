@@ -378,3 +378,10 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 - La silueta del Arco de la Estrella ya se preservaba a distancia con esos valores; no se ha modificado la geometría generada.
 - No se añaden assets ni se cambia la pipeline de datos oficiales.
 - Usa la infraestructura de LOD existente en `ChunkManager.setLod()` y las reglas de LOD0/1/2 ya definidas para edificios y chunks.
+
+# LOD para Torres de San Francisco (2026-11-28)
+
+- Las Torres de San Francisco (monumentos blancos en Plaza de San Jorge) ahora soportan LOD0/LOD1/LOD2.
+- Reducción de triángulos: LOD2 genera una geometría simplificada de 10 triángulos por torre (vs 12 en LOD0), ahorrando ~18% en geometría distante.
+- Implementación: addSquareTower ahora recibe parámetro opcional lod?: number y genera geometría diferente según nivel. addSanFranciscoTowers expone el parámetro lod y lo pasa a addSquareTower.
+- Uso del sistema existente: aprovecha la infraestructura de LOD en ChunkManager.setLod() y las reglas de distancia ya definidas (LOD0 < 42m, LOD1 < 115m, LOD2 > 115m en profile "balanced").

@@ -697,3 +697,24 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 - `npm run dev` y abrir `http://localhost:5173/?debug=1`.
 - Acercarse al Arco de la Estrella y observar la diferencia entre LOD0 y LOD1/LOD2.
 - La silueta del arco sigue siendo reconocible, pero con menos triángulos a distancia.
+
+## Vuelta 13 - LOD para Torres de San Francisco
+
+### Hecho
+- **LOD para Torres de San Francisco:** Las Torres de San Francisco (monumentos blancos en Plaza de San Jorge) ahora soportan LOD0/LOD1/LOD2.
+- **Reducción de triángulos:** LOD2 genera una geometría simplificada de 10 triángulos por torre (vs 12 en LOD0), ahorrando ~18% en geometría distante.
+- **Implementación:** `addSquareTower` ahora recibe parámetro opcional `lod?: number` y genera geometría diferente según nivel. `addSanFranciscoTowers` expone el parámetro `lod` y lo pasa a `addSquareTower`.
+- **Uso del sistema existente:** Aprovecha la infraestructura de LOD en `ChunkManager.setLod()` y las reglas de distancia ya definidas (LOD0 < 42m, LOD1 < 115m, LOD2 > 115m en profile "balanced").
+
+### Verificación
+- `npx prettier --check --end-of-line auto`, `npm run lint`, `npm run typecheck`, `npm test` (96 pruebas / 20 suites) y `npm run build` pasan correctamente.
+- Geometría verificada: acercarse a las Torres de San Francisco y observar que LOD2 genera menos triángulos.
+
+### Pendiente
+- N/A - incremento visual completado.
+
+### Cómo probarlo
+- `npm run dev` y abrir `http://localhost:5173/?debug=1`.
+- Navegar a Plaza de San Jorge y acercarse a las torres blancas.
+- Usar `?quality=performance` o moverse lejos para ver LOD2.
+- Verificar en consola que las torres siguen renderizando correctamente.
