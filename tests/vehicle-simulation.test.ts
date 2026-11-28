@@ -227,3 +227,143 @@ describe('roundabout detection', () => {
     expect(graph.segments.every((segment) => !segment.roundabout)).toBe(true);
   });
 });
+
+describe('vehicle API contract', () => {
+  it('listVehicles filters by role correctly', () => {
+    const simulation = new VehicleSimulation({} as unknown as World, []);
+    const api = simulation.createApi(
+      {
+        enterVehicle: () => true,
+        exitVehicle: () => true,
+      },
+      () => null,
+    );
+
+    // Initially empty
+    expect(api.listVehicles()).toEqual([]);
+
+    // With controlledIndex set, listVehicles marks that vehicle as 'player'
+    simulation.setControlledIndex(0);
+    const poses = api.listVehicles();
+    expect(poses).toHaveLength(0); // No vehicles in simulation
+
+    // Test filtering contract by mocking listPoses behavior
+    const allPoses = [
+      {
+        id: 0,
+        kind: 'car' as const,
+        role: 'player' as const,
+        position: { x: 0, y: 0, z: 0 },
+        heading: 0,
+        forward: { x: 0, z: 1 },
+        speed: 0,
+        velocity: { x: 0, y: 0, z: 0 },
+        motion: 'stopped' as const,
+        stopped: true,
+        occupancy: 1,
+        capacity: 5,
+      },
+      {
+        id: 1,
+        kind: 'car' as const,
+        role: 'traffic' as const,
+        position: { x: 10, y: 0, z: 0 },
+        heading: 0,
+        forward: { x: 0, z: 1 },
+        speed: 10,
+        velocity: { x: 0, y: 0, z: 10 },
+        motion: 'moving' as const,
+        stopped: false,
+        occupancy: 0,
+        capacity: 5,
+      },
+      {
+        id: 2,
+        kind: 'car' as const,
+        role: 'traffic' as const,
+        position: { x: 20, y: 0, z: 0 },
+        heading: 0,
+        forward: { x: 0, z: 1 },
+        speed: 5,
+        velocity: { x: 0, y: 0, z: 5 },
+        motion: 'stopped' as const,
+        stopped: true,
+        occupancy: 0,
+        capacity: 5,
+      },
+    ];
+
+    // Manually set the internal state to test filtering
+    const mockSimulation = new VehicleSimulation({} as unknown as World, []);
+    // Override listPoses to return test data
+    Object.defineProperty(mockSimulation, 'listPoses', { value: () => allPoses });
+
+    const filterApi = mockSimulation.createApi(
+      {
+        enterVehicle: () => true,
+        exitVehicle: () => true,
+      },
+      () => null,
+    );
+
+    // Filter by role: player
+    expect(filterApi.listVehicles({ role: 'player' })).toHaveLength(1);
+    expect(filterApi.listVehicles({ role: 'player' })[0]?.id).toBe(0);
+
+    // Filter by role: traffic
+    const trafficVehicles = filterApi.listVehicles({ role: 'traffic' });
+    expect(trafficVehicles).toHaveLength(2);
+    expect(trafficVehicles.map((v) => v.id)).toEqual([1, 2]);
+
+    // Filter by kind
+    const cars = filterApi.listVehicles({ kind: 'car' });
+    expect(cars).toHaveLength(3);
+  });
+
+  it('calculates forward vector correctly for any heading', () => {
+    const chassisBody = { linvel: () => ({ x: 0, y: 0, z: 0 }) };
+    const vehicle = {
+      position: new THREE.Vector3(1, 2, 3),
+      heading: 0,
+      speed: 0,
+      chassisBody,
+    } as unknown as Vehicle;
+    const simulation = new VehicleSimulation({} as unknown as World, [vehicle]);
+
+    // heading = 0 (morro +Z): forward x=0, z=1
+    let snapshot = simulation.poseOf(vehicle, 'player');
+    expect(snapshot.heading).toBeCloseTo(0);
+    expect(snapshot.forward.x).toBeCloseTo(0);
+    expect(snapshot.forward.z).toBeCloseTo(1);
+
+    // heading = PI/2 (morro +X): forward x=1, z=0
+    Object.defineProperty(vehicle, 'heading', {
+      get: () => Math.PI / 2,
+      configurable: true,
+    });
+    snapshot = simulation.poseOf(vehicle, 'player');
+    expect(snapshot.heading).toBeCloseTo(Math.PI / 2);
+    expect(snapshot.forward.x).toBeCloseTo(1);
+    expect(snapshot.forward.z).toBeCloseTo(0);
+
+    // heading = PI (morro -Z): forward x=0, z=-1
+    Object.defineProperty(vehicle, 'heading', {
+      get: () => Math.PI,
+      configurable: true,
+    });
+    snapshot = simulation.poseOf(vehicle, 'player');
+    expect(snapshot.heading).toBeCloseTo(Math.PI);
+    expect(snapshot.forward.x).toBeCloseTo(0);
+    expect(snapshot.forward.z).toBeCloseTo(-1);
+
+    // heading = 3*PI/2 (morro -X): forward x=-1, z=0
+    Object.defineProperty(vehicle, 'heading', {
+      get: () => (3 * Math.PI) / 2,
+      configurable: true,
+    });
+    snapshot = simulation.poseOf(vehicle, 'player');
+    expect(snapshot.heading).toBeCloseTo((3 * Math.PI) / 2);
+    expect(snapshot.forward.x).toBeCloseTo(-1);
+    expect(snapshot.forward.z).toBeCloseTo(0);
+  });
+});
