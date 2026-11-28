@@ -335,16 +335,15 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 # Sistema de moneda y economía (2026-11-28)
 
 - Se introduce `src/economy/currency.ts` como sistema de economía base para los oficios de la fase 12. La moneda es euro (€) con precisión entera para evitar problemas de punto flotante.
-
-# Audio: efecto Doppler para vehículos pasantes (2026-11-28)
-
-- Se añade `updateVehicleEngineWithDoppler()` en `AudioSystem` para aplicar un ligero corrimiento de tono cuando el jugador oye otros vehículos a proximidad. El efecto usa la velocidad del vehículo y la dirección relativa (apromjando o alejándose) para modificar la frecuencia del motor en ±15% máximo.
-- El cálculo usa distancia al jugador (<80m para efecto activo) y proyección de la velocidad sobre el vector dirección-vehículo. No requiere THREE.js ni assets externos; todo es cálculo en tiempo real con Web Audio API.
-- La función expone parámetros claros: posición del jugador, posición del vehículo, heading del vehículo y velocidad. Diseñada para ser llamada desde `NpcSystem.update()` o `PoliceSystem.update()`.
 - El saldo se persiste en `localStorage` bajo la clave `caceres-criminal-currency`. El sistema tiene historial de eventos (últimos 100) para auditoría y debugging.
 - Operaciones principales: `modifyBalance()`, `spend()`, `deposit()`, `withdraw()`, `canAfford()`, con límite automático de saldo negativo.
 - Se añade elemento `#balance` al HUD (lado izquierdo del minimapa) con estilo verde (#22c55e) según la guía gamedev-skills de presentación comercial.
-- El motor de audio (`AudioSystem`) y el minimapa (`Minimap`) se exponen como singleton vía `getCurrencySystem()`.
 - Comandos de consola: `money <cantidad>` para modificar saldo, sin reinicio de página.
 - No se añaden dependencias npm; el sistema usa solo APIs del navegador (`localStorage`).
 - Tests unitarios en `tests/currency.test.ts` cubren saldo, gastos, depósitos, persistencia y auditoría de eventos.
+
+# Audio: efecto Doppler para vehículos pasantes (2026-11-28)
+
+- `dopplerPitchFactor()` calcula el corrimiento de tono a partir de la velocidad radial respecto al jugador (velocidad del sonido 343 m/s, tope ±15%). La distancia no altera el tono, solo atenúa el volumen; así se evita un «Doppler» espurio que creciera al acercarse.
+- `updateVehicleEngineWithDoppler()` usa una cadena de audio independiente (`passbyOsc`/`passbyGain`) para no secuestrar el oscilador del motor del jugador. Se silencia fuera de 80 m o con velocidad nula.
+- No requiere THREE.js ni assets externos; todo es cálculo en tiempo real con Web Audio API. Queda pendiente de llamada desde la integración de tráfico.

@@ -7,6 +7,35 @@
  * - Zero GC allocations in hot loop
  */
 
+const SPEED_OF_SOUND = 343;
+const MAX_DOPPLER_SHIFT = 0.15;
+
+/**
+ * Pitch multiplier for a moving source and a stationary listener.
+ * Positive radial velocity (source approaching) raises the pitch.
+ * Distance is deliberately excluded: Doppler depends on radial speed, not range.
+ */
+export function dopplerPitchFactor(
+  speed: number,
+  vehicleHeading: number,
+  playerX: number,
+  playerZ: number,
+  vehicleX: number,
+  vehicleZ: number,
+): number {
+  const dx = playerX - vehicleX;
+  const dz = playerZ - vehicleZ;
+  const distance = Math.hypot(dx, dz);
+  if (distance < 0.1 || speed <= 0) return 1;
+  const radialVelocity =
+    (speed * (Math.sin(vehicleHeading) * dx + Math.cos(vehicleHeading) * dz)) / distance;
+  const shift = Math.max(
+    -MAX_DOPPLER_SHIFT,
+    Math.min(MAX_DOPPLER_SHIFT, radialVelocity / SPEED_OF_SOUND),
+  );
+  return 1 + shift;
+}
+
 export class AudioSystem {
   private context: AudioContext | null = null;
   private masterGain: GainNode | null = null;
@@ -14,6 +43,9 @@ export class AudioSystem {
   private engineGain: GainNode | null = null;
   private engineOsc: OscillatorNode | null = null;
   private engineFilter: BiquadFilterNode | null = null;
+  private passbyGain: GainNode | null = null;
+  private passbyOsc: OscillatorNode | null = null;
+  private passbyFilter: BiquadFilterNode | null = null;
   private skidGain: GainNode | null = null;
   private skidSource: AudioBufferSourceNode | null = null;
   private sirenGain: GainNode | null = null;
@@ -77,6 +109,21 @@ export class AudioSystem {
       this.engineFilter.connect(this.engineGain);
       this.engineGain.connect(this.masterGain);
       this.engineOsc.start();
+
+      // 1b. Independent source for passing traffic; never drives the player's engine.
+      this.passbyGain = ctx.createGain();
+      this.passbyGain.gain.setValueAtTime(0, ctx.currentTime);
+      this.passbyFilter = ctx.createBiquadFilter();
+      this.passbyFilter.type = 'lowpass';
+      this.passbyFilter.frequency.setValueAtTime(260, ctx.currentTime);
+      this.passbyFilter.Q.setValueAtTime(2.5, ctx.currentTime);
+      this.passbyOsc = ctx.createOscillator();
+      this.passbyOsc.type = 'sawtooth';
+      this.passbyOsc.frequency.setValueAtTime(42, ctx.currentTime);
+      this.passbyOsc.connect(this.passbyFilter);
+      this.passbyFilter.connect(this.passbyGain);
+      this.passbyGain.connect(this.masterGain);
+      this.passbyOsc.start();
 
       // 2. Tire Skid / Screech Node
       this.skidGain = ctx.createGain();
@@ -343,62 +390,31 @@ export class AudioSystem {
   }
 
   /**
-   * Updates engine pitch with optional Doppler effect for passing vehicles.
-   * When the player hears another vehicle approaching or receding, the pitch
-   * shifts slightly to convey speed and direction. Call when passing NPCs.
-   * @param isActive Whether the engine audio should be active
-   * @param speed Current vehicle speed in m/s (0 for ambient traffic)
-   * @param throttle Whether accelerator is pressed
-   * @param playerX Player world X position
-   * @param playerZ Player world Z position
-   * @param vehicleX Vehicle sound source X position
-   * @param vehicleZ Vehicle sound source Z position
-   * @param vehicleHeading Vehicle forward angle in radians
+   * Procedural engine note for one passing vehicle. Uses a dedicated audio
+   * chain so the player's own engine is never affected. Range only attenuates
+   * volume; the pitch shift comes from radial velocity (see dopplerPitchFactor).
    */
   updateVehicleEngineWithDoppler(
-    isActive: boolean,
+    active: boolean,
     speed: number,
-    throttle: boolean,
     playerX: number,
     playerZ: number,
     vehicleX: number,
     vehicleZ: number,
     vehicleHeading: number,
   ): void {
-    if (!this.initialized || !this.context || !this.engineOsc || !this.engineFilter) return;
+    if (!this.context || !this.passbyOsc || !this.passbyFilter || !this.passbyGain) return;
     const now = this.context.currentTime;
-    const speedRatio = Math.min(speed / 24, 1);
-    const baseFreq = 42 + speedRatio * 155 + (throttle ? 18 : 0);
-    const targetCutoff = 280 + speedRatio * 900 + (throttle ? 320 : 0);
-    const targetVolume = 0.28 + speedRatio * 0.22;
-
-    // Calculate Doppler shift based on relative position and motion
-    const dx = vehicleX - playerX;
-    const dz = vehicleZ - playerZ;
-    const dist = Math.hypot(dx, dz);
-    if (dist > 0.1 && dist < 80) {
-      // Normalize vector from vehicle to player
-      const nx = dx / dist;
-      const nz = dz / dist;
-      // Vehicle forward direction (heading points where nose faces)
-      const vx = Math.sin(vehicleHeading);
-      const vz = Math.cos(vehicleHeading);
-      // Dot product: positive when approaching, negative when receding
-      const approach = nx * vx + nz * vz;
-      // Doppler effect: ~0.1% pitch shift per m/s at 343 m/s speed of sound
-      const dopplerFactor = 1 + (speed * approach * 0.0003) / Math.max(dist, 1);
-      const freqMod = baseFreq * Math.max(0.85, Math.min(1.15, dopplerFactor));
-
-      if (!isActive) {
-        this.engineGain?.gain.setTargetAtTime(0, now, 0.15);
-        return;
-      }
-      this.engineOsc?.frequency.setTargetAtTime(freqMod, now, 0.12);
-      this.engineFilter?.frequency.setTargetAtTime(targetCutoff, now, 0.1);
-      this.engineGain?.gain.setTargetAtTime(targetVolume, now, 0.12);
-    } else {
-      // Normal engine update without Doppler
-      this.updateVehicleEngine(isActive, speed, throttle);
+    const distance = Math.hypot(vehicleX - playerX, vehicleZ - playerZ);
+    if (!active || distance > 80 || speed <= 0) {
+      this.passbyGain.gain.setTargetAtTime(0, now, 0.15);
+      return;
     }
+    const speedRatio = Math.min(speed / 24, 1);
+    const factor = dopplerPitchFactor(speed, vehicleHeading, playerX, playerZ, vehicleX, vehicleZ);
+    const attenuation = Math.max(0, 1 - distance / 80);
+    this.passbyOsc.frequency.setTargetAtTime((42 + speedRatio * 155) * factor, now, 0.12);
+    this.passbyFilter.frequency.setTargetAtTime(280 + speedRatio * 900, now, 0.1);
+    this.passbyGain.gain.setTargetAtTime((0.18 + speedRatio * 0.12) * attenuation, now, 0.12);
   }
 }
