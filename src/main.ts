@@ -178,15 +178,15 @@ for (let i = 0; i < skyPositions.count; i += 1) {
   const r =
     t < 0.28
       ? THREE.MathUtils.lerp(0.96, 0.68, t / 0.28)
-      : THREE.MathUtils.lerp(0.68, 0.2, (t - 0.28) / 0.72);
+      : THREE.MathUtils.lerp(0.68, 0.28, (t - 0.28) / 0.72);
   const g =
     t < 0.28
       ? THREE.MathUtils.lerp(0.88, 0.81, t / 0.28)
-      : THREE.MathUtils.lerp(0.81, 0.48, (t - 0.28) / 0.72);
+      : THREE.MathUtils.lerp(0.81, 0.52, (t - 0.28) / 0.72);
   const b =
     t < 0.28
       ? THREE.MathUtils.lerp(0.78, 0.9, t / 0.28)
-      : THREE.MathUtils.lerp(0.9, 0.82, (t - 0.28) / 0.72);
+      : THREE.MathUtils.lerp(0.9, 0.76, (t - 0.28) / 0.72);
   skyColors[i * 3] = r;
   skyColors[i * 3 + 1] = g;
   skyColors[i * 3 + 2] = b;

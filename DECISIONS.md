@@ -456,3 +456,7 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 # Ajuste estilístico de color de junta en sillar ashlar (2026-11-28 - Vuelta 27)
 
 - En `drawMasonryTexture`, rama `theme.masonry === 'ashlar'`: ajuste del color de la línea de mortero/junta de sillar a un tono más cálido y menos gris, acorde con la piedra monumental cacereña. Color anterior: `rgb(115 96 72 / 12%)` → nuevo color: `rgb(140 115 80 / 12%)`. Se preservan la alfa, `bh = 26`, el patrón de mosaico y todas las demás ramas/funciones. Es una decisión estilística documentada, no una medición.
+
+# Ajuste estilístico del cenit (2026-11-28 - Vuelta 28)
+
+- En `src/main.ts`, los valores finales del degradado del cenit pasan de `0.2`/`0.48`/`0.82` a `0.28`/`0.52`/`0.76` para un azul algo más apagado y coherente con el vidrio de las vueltas 24-25. Se preservan el horizonte, el umbral `0.28`, la geometría, la niebla y la iluminación. Es una decisión estilística documentada, no una medición.

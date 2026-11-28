@@ -883,3 +883,11 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 ### Verificación
 
 - Verificación real: `npx prettier --check --end-of-line auto src/world/building-materials.ts`, `npm run lint`, `npm run typecheck`, `npm test` (101 pruebas / 24 suites) y `npm run build` pasan.
+
+## Vuelta 28 - Ajuste de gradiente cenit
+
+- En `src/main.ts`, líneas 178-189, ajuste estilístico de los tres valores finales del degradado del cenit (`0.2`, `0.48`, `0.82` → `0.28`, `0.52`, `0.76`) para lograr un azul de cenit más apagado y coherente con el vidrio de las vueltas 24-25. No se modifican los valores del horizonte, el umbral `0.28`, ni la geometría, niebla, iluminación, ni sombras. Es una decisión estilística documentada, no una medición.
+
+### Verificación
+
+- Verificación real: `npx prettier --check --end-of-line auto src/main.ts`, `npm run lint`, `npm run typecheck`, `npm test` (101 pruebas / 24 suites) y `npm run build` pasan. El agente no commiteó y dejó `lint-output.txt` sin seguimiento; se elimina y se commitea el cambio aquí.
