@@ -330,7 +330,7 @@ export function addLandmarkGeometry(
 ): void {
   addPlazaMayorArcade(writer, features, terrain, bounds, lod);
   addConcatedralPortal(writer, features, terrain, bounds);
-  addConcatedralTower(writer, features, terrain, bounds);
+  addConcatedralTower(writer, features, terrain, bounds, lod);
   addCiguenasTower(writer, features, terrain, bounds, lod);
   addSanFranciscoTowers(writer, features, terrain, bounds, lod);
   addStarArch(writer, features, terrain, bounds, lod);

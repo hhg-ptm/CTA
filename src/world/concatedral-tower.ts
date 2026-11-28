@@ -170,6 +170,7 @@ export function addConcatedralTower(
   features: readonly ChunkFeature[],
   terrain: BuiltTerrainChunk,
   bounds: ProjectedBounds,
+  lod?: number,
 ): void {
   const church = features.find(
     (feature) =>
@@ -187,6 +188,20 @@ export function addConcatedralTower(
   const roof =
     sampleHeight(terrain, center[0], center[1]) +
     (church.visualHeightMeters ?? church.heightMeters ?? 15);
+
+  // LOD2: Simplified single-body tower (12 tris) for distant viewing
+  if (lod === 2) {
+    addTowerBody(writer, center, edge.axis, edge.normal, roof, 5.5, 5.5, 10);
+    const cap = [
+      worldPoint(center, edge.axis, edge.normal, -2.3, -2.3, roof + 10),
+      worldPoint(center, edge.axis, edge.normal, 2.3, -2.3, roof + 10),
+      worldPoint(center, edge.axis, edge.normal, 2.3, 2.3, roof + 10),
+      worldPoint(center, edge.axis, edge.normal, -2.3, 2.3, roof + 10),
+    ] as const;
+    writer.addQuad('monument_stone', cap, STONE, UV);
+    return;
+  }
+
   addTowerBody(writer, center, edge.axis, edge.normal, roof, 5.6, 5.4, 3.5);
   addTowerBody(writer, center, edge.axis, edge.normal, roof + 3.5, 5.4, 5.0, 3.5);
   addTowerBody(writer, center, edge.axis, edge.normal, roof + 7, 5.0, 4.6, 4.2);

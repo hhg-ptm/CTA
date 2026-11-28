@@ -718,3 +718,23 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 - Navegar a Plaza de San Jorge y acercarse a las torres blancas.
 - Usar `?quality=performance` o moverse lejos para ver LOD2.
 - Verificar en consola que las torres siguen renderizando correctamente.
+
+## Vuelta 14 - LOD para Torre de la Concatedral
+
+### Hecho
+- **LOD para Torre de la Concatedral:** La torre monumental (OSM w385037723) ahora soporta LOD0/LOD1/LOD2.
+- **Reducción de triángulos:** LOD2 genera una geometría simplificada de un cuerpo rectangular con techo (12 tris) en lugar de los tres cuerpos con capitel y flameros (~48 tris).
+- **Implementación:** `addConcatedralTower` ahora recibe parámetro opcional `lod?: number` y genera geometría diferente según nivel.
+
+### Verificación
+- `npx prettier --check --end-of-line auto`, `npm run lint`, `npm run typecheck`, `npm test` y `npm run build` pasan correctamente.
+- La torre de la Concatedral se simplifica en LOD2 manteniendo su silueta reconocible.
+
+### Pendiente
+- N/A - incremento visual completado.
+
+### Cómo probarlo
+- `npm run dev` y abrir `http://localhost:5173/?debug=1`.
+- Navegar a la Concatedral y acercarse a la torre occidental.
+- Usar `?quality=performance` o alejarse para ver LOD2.
+- Verificar en consola que la torre sigue renderizando correctamente.
