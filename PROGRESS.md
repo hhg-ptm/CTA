@@ -804,3 +804,15 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Cómo probarlo
 - `npm test` ejecuta la validación de los GLB de vehículos sin necesidad de GPU.
+
+## Vuelta 20 - Presupuesto de triángulos en GLB de LOD
+
+### Hecho
+- El modelo gratuito volvió a generar `bujaco-tower.ts` y se truncó por exceso de salida; sus cambios sin commitear se descartan. No se acepta un segundo monumento en el nodo OSM de las Cigüeñas.
+- `tests/model-lod-budget.test.ts` recorre los 48 grupos de GLB (`buildings` y `citykit`), valida la cabecera GLB 2.0 y exige que cada nivel de detalle tenga menos triángulos que el anterior, con topes de 15.000 / 6.000 / 500.
+
+### Verificación
+- `npx prettier --check --end-of-line auto tests/model-lod-budget.test.ts`, `npm run lint`, `npm run typecheck`, `npm test` (101 pruebas / 24 suites) y `npm run build` pasan correctamente.
+
+### Cómo probarlo
+- `npm test` comprueba el presupuesto de los 48 grupos de LOD sin cargar el navegador.

@@ -424,3 +424,7 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 - Se descarta `caceres-bus.glb`: escalar el cupé no produce un autobús y los pivotes declarados (±2,1 x, ±3,2 z) quedaban fuera de una carrocería de ±1,16 x, ±2,3 z. La documentación afirmaba dimensiones que el archivo no tenía.
 - El registro de `VehicleModelDescriptor` en `main.ts` tampoco habilitaba spawn: `spawnServiceVehicle()` sigue devolviendo `null` hasta que exista un cargador real. No se añade un asset de 786 KB que nadie carga.
 - `tests/vehicle-glb.test.ts` comprueba los límites GLB y los pivotes reales de los tres modelos embarcados para detectar este tipo de derivaciones falsas antes de aceptarlas.
+
+# Presupuesto de LOD en GLB (2026-11-28)
+
+- `tests/model-lod-budget.test.ts` lee los GLB locales y deriva los triángulos de los accesores de índices; no necesita GPU ni red. Los 48 grupos comprobados bajan de triángulos en cada nivel (máximos 12.146 / 5.278 / 336), por lo que los topes 15.000 / 6.000 / 500 dejan margen sin permitir regresiones grandes.
