@@ -150,6 +150,33 @@ describe('vehicle drive model', () => {
     expect(snapshot.forward).toEqual({ x: 0, z: 1 });
     expect(snapshot.position).toEqual({ x: 1, y: 2, z: 3 });
   });
+
+  it('hysteresis: vehicle needs sustained low speed before reporting stopped', () => {
+    const chassisBody = { linvel: () => ({ x: 0, y: 0, z: 0 }) };
+    const vehicle = {
+      position: new THREE.Vector3(1, 2, 3),
+      heading: 0,
+      speed: 0.1, // Below STOPPED_SPEED (0.35)
+      chassisBody,
+      update: () => {},
+      postPhysics: () => false,
+    } as unknown as Vehicle;
+    const world = { step: () => {} } as unknown as World;
+    const simulation = new VehicleSimulation(world, [vehicle]);
+
+    // Freshly spawned vehicle at low speed is immediately stopped (elapsed === undefined)
+    expect(simulation.poseOf(vehicle, 'player').stopped).toBe(true);
+
+    // After one step, elapsed time accumulates but is still below hysteresis threshold (0.25 s)
+    simulation.step(1 / 60, vehicle, NEUTRAL_DRIVE_INPUT);
+    expect(simulation.poseOf(vehicle, 'player').stopped).toBe(false);
+
+    // After accumulating ≥ 0.25 s (15 steps × 1/60 s), the hysteresis expires
+    for (let i = 0; i < 15; i += 1) {
+      simulation.step(1 / 60, vehicle, NEUTRAL_DRIVE_INPUT);
+    }
+    expect(simulation.poseOf(vehicle, 'player').stopped).toBe(true);
+  });
 });
 
 describe('roundabout detection', () => {
