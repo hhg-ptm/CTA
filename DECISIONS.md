@@ -464,3 +464,7 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 # Halo solar atenuado (2026-11-29 - Vuelta 29)
 
 - En `src/main.ts`, `sunCoronaMat` pasa de `0xffdf9a`/`0.38` a `0xf2d6ab`/`0.3` para un halo menos amarillo e intenso, coherente con el cenit apagado. Intactos el disco solar, la geometría, las posiciones, las sombras y la niebla. Es una decisión estilística documentada, no una medición.
+
+# Cielo y sol fuera de la niebla (2026-11-29)
+
+- `skyMaterial`, `sunDiskMat` y `sunCoronaMat` usan ahora `fog: false`. La cúpula y el sol están dentro del volumen de niebla expacial; con `fog` activo se mezclaban casi por completo con `fogColor`, lo que explicaba un cielo plano y un sol invisible. Es una corrección de render verificable con captura, no un cambio de datos geográficos.

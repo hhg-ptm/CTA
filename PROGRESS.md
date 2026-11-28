@@ -899,3 +899,11 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Verificación real: `npx prettier --check --end-of-line auto src/main.ts`, `npm run lint`, `npm run typecheck`, `npm test` (101 pruebas / 24 suites) y `npm run build` pasan. El agente no añadió docs ni commit; se completa aquí.
+
+## Vuelta 30 - Cielo y sol visibles
+
+### Hecho
+- `src/main.ts`: `fog: false` en `skyMaterial`, `sunDiskMat` y `sunCoronaMat`. La niebla expacial ya no lava el degradado ni el disco solar. Sin cambios en geometría, luces ni datos.
+
+### Verificación
+- `npx prettier --check --end-of-line auto src/main.ts`, `npm run lint`, `npm run typecheck`, `npm test` (101 pruebas / 24 suites) y `npm run build` pasan. Captura en navegador pendiente de revisión visual.

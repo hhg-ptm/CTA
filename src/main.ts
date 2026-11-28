@@ -196,6 +196,9 @@ const skyMaterial = new THREE.MeshBasicMaterial({
   vertexColors: true,
   side: THREE.BackSide,
   depthWrite: false,
+  // The sky dome sits inside the fog volume; without this the gradient is
+  // blended almost entirely into the fog colour and reads as a flat backdrop.
+  fog: false,
 });
 const sky = new THREE.Mesh(skyGeometry, skyMaterial);
 scene.add(sky);
@@ -208,6 +211,7 @@ const sunDiskMat = new THREE.MeshBasicMaterial({
   color: 0xfffaea,
   side: THREE.DoubleSide,
   depthWrite: false,
+  fog: false,
 });
 const sunDisk = new THREE.Mesh(sunDiskGeo, sunDiskMat);
 sunDisk.position.copy(sunDir).multiplyScalar(sunDistance);
@@ -225,6 +229,7 @@ const sunCoronaMat = new THREE.MeshBasicMaterial({
   opacity: 0.3,
   side: THREE.DoubleSide,
   depthWrite: false,
+  fog: false,
 });
 const sunCorona = new THREE.Mesh(sunCoronaGeo, sunCoronaMat);
 sunCorona.position.copy(sunDisk.position);
