@@ -847,10 +847,10 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 - `npm run dev` y recorrer Plaza Mayor para observar los tonos cálidos de las fachadas blancas y terracota.
 
-# Cristal vidrio apagado (2026-11-28)
+## Vuelta 24 - Cristal vidrio apagado
 
 - En `src/world/building-materials.ts`, función `drawGlassPane`, se ajustan los tres `grad.addColorStop` del degradado del cristal a `#6fa5c2`, `#4a6f9e`, `#33547a` (azul-vidrio más apagado y neutro, coherente con el cielo de Cáceres). Se preserva el borde `#25292e`, el reflejo `rgb(240 251 255 / 38%)` y el marco. Es una decisión estilística documentada, no una medición.
 
 ### Verificación
 
-- `npx prettier --check --end-of-line auto src/world/building-materials.ts`, `npm run lint`, `npm run typecheck`, `npm test` y `npm run build` pasan sin cambios adicionales.
+- `npx prettier --check --end-of-line auto src/world/building-materials.ts`, `npm run lint`, `npm run typecheck`, `npm test` (101 pruebas / 24 suites) y `npm run build` pasan. Commit `357d4e9` pusheado.
