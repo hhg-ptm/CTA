@@ -863,3 +863,13 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - `npx prettier --check --end-of-line auto src/world/building-materials.ts`, `npm run lint`, `npm run typecheck`, `npm test` (101 pruebas / 24 suites) y `npm run build` pasan. Commit de código `c4ec676`.
+
+## Vuelta 26 - Ajuste colores ladrillo ensanche
+
+### Hecho
+
+- En `src/world/building-materials.ts`, función `drawMasonryTexture`, rama `theme.masonry === 'brick'`: ajuste estilístico de los colores del ladrillo caravista a tonos más neutros y acordes con la paleta de ladrillo del ensanche. Mortero: `rgb(235 220 196 / 14%)` (antes `rgb(244 232 216 / 14%)`); tonos ladrillo: `rgb(235 200 160 / 9%)` y `rgb(75 25 10 / 8%)` (antes `rgb(255 210 175 / 9%)` y `rgb(80 28 14 / 8%)`). Se preservan las alfas `bh = 10`, `bw = 24`, el patrón de mosaico y todas las demás ramas/funciones. Es una decisión estilística documentada, no una medición.
+
+### Verificación
+
+- `npx prettier --check --end-of-line auto src/world/building-materials.ts`, `npm run lint`, `npm run typecheck`, `npm test` y `npm run build` pasan correctamente.
