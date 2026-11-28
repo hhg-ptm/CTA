@@ -891,3 +891,11 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 ### Verificación
 
 - Verificación real: `npx prettier --check --end-of-line auto src/main.ts`, `npm run lint`, `npm run typecheck`, `npm test` (101 pruebas / 24 suites) y `npm run build` pasan. El agente no commiteó y dejó `lint-output.txt` sin seguimiento; se elimina y se commitea el cambio aquí.
+
+## Vuelta 29 - Halo solar atenuado
+
+### Hecho
+- En `src/main.ts`, `sunCoronaMat`: color `0xffdf9a` → `0xf2d6ab` y opacidad `0.38` → `0.3` (Prettier normaliza el literal). Disco solar, geometría, posiciones, sombras y niebla intactos. Decisión estilística documentada, no una medición.
+
+### Verificación
+- Verificación real: `npx prettier --check --end-of-line auto src/main.ts`, `npm run lint`, `npm run typecheck`, `npm test` (101 pruebas / 24 suites) y `npm run build` pasan. El agente no añadió docs ni commit; se completa aquí.

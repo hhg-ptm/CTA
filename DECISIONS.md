@@ -460,3 +460,7 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 # Ajuste estilístico del cenit (2026-11-28 - Vuelta 28)
 
 - En `src/main.ts`, los valores finales del degradado del cenit pasan de `0.2`/`0.48`/`0.82` a `0.28`/`0.52`/`0.76` para un azul algo más apagado y coherente con el vidrio de las vueltas 24-25. Se preservan el horizonte, el umbral `0.28`, la geometría, la niebla y la iluminación. Es una decisión estilística documentada, no una medición.
+
+# Halo solar atenuado (2026-11-29 - Vuelta 29)
+
+- En `src/main.ts`, `sunCoronaMat` pasa de `0xffdf9a`/`0.38` a `0xf2d6ab`/`0.3` para un halo menos amarillo e intenso, coherente con el cenit apagado. Intactos el disco solar, la geometría, las posiciones, las sombras y la niebla. Es una decisión estilística documentada, no una medición.

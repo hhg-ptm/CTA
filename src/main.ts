@@ -220,9 +220,9 @@ const sunCoronaGeo = new THREE.RingGeometry(
   24,
 );
 const sunCoronaMat = new THREE.MeshBasicMaterial({
-  color: 0xffdf9a,
+  color: 0xf2d6ab,
   transparent: true,
-  opacity: 0.38,
+  opacity: 0.3,
   side: THREE.DoubleSide,
   depthWrite: false,
 });
