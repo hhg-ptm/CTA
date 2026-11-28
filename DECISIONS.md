@@ -1,4 +1,4 @@
-﻿# Decisiones técnicas
+# Decisiones técnicas
 
 ## 2026-11-22 - Base de fase 0
 - Usar Vite, TypeScript estricto y Three.js para el esqueleto WebGL 2 solicitado.
