@@ -678,3 +678,23 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 - `npm run dev` y abrir `http://localhost:5173/?debug=1`.
 - Caminar hacia edificios distantes y observar cómo se desvanece la atmósfera de forma más natural.
 - Comparar con versiones anteriores: la niebla ahora tiene una apariencia más realista y cinematográfica.
+
+## Vuelta 12 - Mejora de LOD para monumentos (actualización)
+
+### Hecho
+- **LOD del Arco de la Estrella:** Se refactoriza la función `addStarArch` para extraer el recuento de segmentos del anillo arqueado en una variable con nombre explícito.
+- **Segmentos por LOD:** LOD0: 10 segmentos (full detail), LOD1: 5 segmentos (reducido), LOD2+: 2 segmentos (mínimo).
+- **Silueta preservada:** La geometría mantiene su forma reconocible a distancia, pero reduce la carga geométrica en LOD alto.
+- **Sin nuevos assets:** La mejora es puramente geométrica, no requiere modelos GLB adicionales.
+
+### Verificación
+- `npx prettier --check --end-of-line auto`, `npm run lint`, `npm run typecheck`, `npm test` (96 pruebas / 20 suites) y `npm run build` pasan correctamente.
+- Commit: `3f845ac feat: improve LOD for star arch monument`.
+
+### Pendiente
+- N/A - incremento visual completado.
+
+### Cómo probarlo
+- `npm run dev` y abrir `http://localhost:5173/?debug=1`.
+- Acercarse al Arco de la Estrella y observar la diferencia entre LOD0 y LOD1/LOD2.
+- La silueta del arco sigue siendo reconocible, pero con menos triángulos a distancia.
