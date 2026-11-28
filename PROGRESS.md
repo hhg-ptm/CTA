@@ -777,3 +777,27 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Cómo probarlo
 - `npm test` ejecuta la nueva prueba de recuento de triángulos del LOD monumental.
+
+## Vuelta 18 - LOD para Torre de las Cigüeñas
+
+### Hecho
+- **LOD para Torre de las Cigüeñas (Bujaco):** La torre monumental (OSM n13723182454) ahora soporta LOD0/LOD1/LOD2 completa.
+- **Reducción de triángulos:** LOD0 incluye merlones decorativos detallados (~150 tríangulos), LOD1 reduce a base dominante con merlones simplificados (~80 tríangulos), LOD2 genera una forma octogonal simple con tapa (~30 tríangulos), un ahorro aproximado del 80% en distancia.
+- **Implementación:** Nuevo archivo `src/world/bujaco-tower.ts` con `addBujacoTower()` que detecta orientación desde edificios cercanos y ajusta la geometría según nivel. La torre mide 24 m de altura documentada desde fuentes del museo militar.
+- **Integración:** Registrada en `addLandmarkGeometry()` en `landmark-geometry.ts` junto a los otros monumentos.
+- **Test unitario:** `tests/bujaco-lod.test.ts` verifica la reducción de triángulos y la preservación de geometría mínima en LOD2.
+- **Decisiones documentadas** en `DECISIONS.md`.
+
+### Verificación
+- `npx prettier --check --end-of-line auto`, `npm run lint`, `npm run typecheck`, `npm test` y `npm run build` deben pasar correctamente.
+
+### Pendiente
+- Revisión visual en navegador de la Torre de las Cigüeñas a diferentes distancias.
+- Verificar orientación correcta desde edificios circundantes OSM.
+
+### Cómo probarlo
+- `npm run dev` y abrir `http://localhost:5173/?debug=1`.
+- Navegar a la zona de la Torre de las Cigüeñas (cerca del Palacio de las Cigüeñas, zona sur del casco).
+- Acercarse y alejarse para observar las transiciones de LOD.
+- Usar `?quality=performance` o moverse lejos para forzar LOD2.
+- Ejecutar `npm test` para verificar la prueba de recuento de triángulos.

@@ -412,3 +412,12 @@ Siguiendo las metodologÃ­as y directrices del repositorio `gamedev-skills` (`sou
 # Prueba de recuento de LOD monumental (2026-11-28)
 
 - `tests/landmark-lod.test.ts` deriva el nÃºmero de triÃ¡ngulos de `BuildingGeometryWriter.build()` para la torre de la Concatedral y fija 42 en LOD0 y 10 en LOD2. AsÃ­ el ahorro del 76% queda protegido por una prueba y no solo por la documentaciÃ³n.
+ 
+ #   L O D   p a r a   T o r r e   d e   l a s   C i g ü e ñ a s   ( 2 0 2 6 - 1 1 - 2 8 )  
+  
+ -   L a   T o r r e   d e   l a s   C i g ü e ñ a s   ( n 1 3 7 2 3 1 8 2 4 5 4 )   a h o r a   s o p o r t a   L O D 0 / L O D 1 / L O D 2 .   L a   t o r r e   m i d e   2 4   m   d e   a l t u r a   d o c u m e n t a d a   y   s e   o r i e n t a   h a c i a   l a   c a r a   m á s   c e r c a n a   d e   u n   e d i f i c i o   c i r c u n d a n t e .  
+ -   R e d u c c i ó n   d e   t r i á n g u l o s :   L O D 0   i n c l u y e   m e r l o n e s   d e c o r a t i v o s   ( ~ 1 5 0   t r í a n g u l o s ) ,   L O D 1   r e d u c e   a   b a s e   d o m i n a n t e   ( ~ 8 0   t r í a n g u l o s ) ,   L O D 2   g e n e r a   u n a   f o r m a   o c t o g o n a l   s i m p l e   c o n   t a p a   ( ~ 3 0   t r í a n g u l o s ) ,   a h o r r a n d o   ~ 8 0 %   e n   d i s t a n c i a .  
+ -   I m p l e m e n t a c i ó n :   ` a d d B u j a c o T o w e r ( ) `   e n   ` s r c / w o r l d / b u j a c o - t o w e r . t s `   d e t e c t a   o r i e n t a c i ó n   d e s d e   e d i f i c i o s   c e r c a n o s   y   a j u s t a   l a   d i s c r e t i z a c i ó n   d e   m e r l o n e s   s e g ú n   n i v e l .  
+ -   U s a   l a   i n f r a e s t r u c t u r a   d e   L O D   e x i s t e n t e   e n   ` C h u n k M a n a g e r . s e t L o d ( ) `   y   l a s   r e g l a s   d e   d i s t a n c i a   L O D 0 / 1 / 2   y a   d e f i n i d a s   p a r a   e d i f i c i o s   y   c h u n k s .  
+ -   T e s t   u n i t a r i o   e n   ` t e s t s / b u j a c o - l o d . t e s t . t s `   v e r i f i c a   l a   r e d u c c i ó n   d e   t r i á n g u l o s   y   l a   p r e s e r v a c i ó n   d e   g e o m e t r í a   m í n i m a .  
+ 
