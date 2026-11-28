@@ -3,6 +3,7 @@ export interface DebugConsoleActions {
   spawnVehicle(): string;
   toggleNoclip(): string;
   resetCurrency(): string;
+  modifyMoney(amount: number): string;
 }
 
 export class DebugConsole {

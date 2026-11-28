@@ -66,7 +66,12 @@ export class CurrencySystem {
     this.balance -= actual;
     this.bank += actual;
     if (actual > 0) {
-      const event: CurrencyEvent = { type: 'deposit', amount: actual, timestamp: Date.now(), source };
+      const event: CurrencyEvent = {
+        type: 'deposit',
+        amount: actual,
+        timestamp: Date.now(),
+        source,
+      };
       this.events.push(event);
       this.trimEvents();
       this.save();
