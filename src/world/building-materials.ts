@@ -421,7 +421,7 @@ function drawRoof(tile: boolean): HTMLCanvasElement {
   if (!ctx) throw new Error('Could not create procedural roof texture.');
   canvas.width = 256;
   canvas.height = 256;
-  ctx.fillStyle = tile ? '#b96441' : '#969a9f';
+  ctx.fillStyle = tile ? '#a85a38' : '#969a9f';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   if (tile) {
@@ -429,7 +429,7 @@ function drawRoof(tile: boolean): HTMLCanvasElement {
     const tileH = 26;
     const cols = Math.ceil(256 / colW);
     const rows = Math.ceil(256 / tileH) + 1;
-    const tones = ['#c36943', '#cf744b', '#b15c38', '#d77d53', '#bc633e'];
+    const tones = ['#b56240', '#c57c52', '#a35436', '#d08a62', '#9e5835'];
     for (let col = 0; col < cols; col += 1) {
       const x = col * colW;
       for (let row = -1; row < rows; row += 1) {
