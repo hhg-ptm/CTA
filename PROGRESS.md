@@ -906,4 +906,13 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 - `src/main.ts`: `fog: false` en `skyMaterial`, `sunDiskMat` y `sunCoronaMat`. La niebla expacial ya no lava el degradado ni el disco solar. Sin cambios en geometría, luces ni datos.
 
 ### Verificación
-- `npx prettier --check --end-of-line auto src/main.ts`, `npm run lint`, `npm run typecheck`, `npm test` (101 pruebas / 24 suites) y `npm run build` pasan. Captura en navegador pendiente de revisión visual.
+- `npx prettier --check --end-of-line auto src/main.ts`, `npm run lint`, `npm run typecheck`, `npm test` (101 pruebas / 24 suites) y `npm run build` pasan. Captura en navegador revisada: sky azul con degradado tenue y disco solar claro visibles.
+
+## Vuelta 31 - Ciclo día/noche
+
+### Hecho
+- `src/world/time-of-day.ts` nuevo: luz direccional/hemisférica, niebla, color del cielo y sol según la hora; 1 hora cada 90 s y `?hour=` para fijar la hora. `src/main.ts` delega en él el bucle de render. Irradiación nocturna corregida tras medir la primera captura.
+- `tests/time-of-day.test.ts` comprueba mediodía, medianoche y avance; 104 pruebas / 25 suites.
+
+### Verificación
+- Prettier, lint, typecheck, `npm test` (104/25) y build pasan. Capturas: brillo medio 172,7 a las 12 h y 46,1 a las 22 h; sin errores de consola.

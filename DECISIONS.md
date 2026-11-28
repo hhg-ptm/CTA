@@ -468,3 +468,7 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 # Cielo y sol fuera de la niebla (2026-11-29)
 
 - `skyMaterial`, `sunDiskMat` y `sunCoronaMat` usan ahora `fog: false`. La cúpula y el sol están dentro del volumen de niebla expacial; con `fog` activo se mezclaban casi por completo con `fogColor`, lo que explicaba un cielo plano y un sol invisible. Es una corrección de render verificable con captura, no un cambio de datos geográficos.
+
+# Ciclo día/noche (2026-11-29)
+
+- `src/world/time-of-day.ts` calcula luz, cielo, niebla y disco solar a partir de una hora; el bucle avanza 1 hora cada 90 s y `?hour=12` fija la hora inicial para capturas. La luz lunar se mantuvo deliberadamente legible (no negra) para no romper la jugabilidad nocturna. No cambia geografía ni assets.
