@@ -353,4 +353,5 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 - Se extiende `MinimapBlip` con propiedades opcionales `heading` (ángulo en radianes) y `speed` (m/s) para mostrar conos de dirección en los blips de tráfico y policía.
 - Los conos son semicírculos de 60° apuntando hacia la dirección del vehículo, con color amarillo para tráfico y rojo/azul pulsante para policía.
 - Esta visualización ayuda al jugador a anticipar movimientos de agentes y es compatible con la arquitectura radar existente de bajo coste.
+- Los blips reciben el `heading` real de `NpcSystem` y `PoliceSystem` (misma convención: delantero `(sin h, cos h)`). El cono se dibuja en el espacio XZ del contexto ya rotado del radar; por eso no se le aplica dos veces la rotación de la vista.
 - La integración se hará en `NpcSystem` y `PoliceSystem` al exponer la cabecera de cada vehículo; no se modifica el renderizado 3D ni se añaden assets externos.

@@ -10,7 +10,7 @@
 export interface MinimapBlip {
   readonly x: number;
   readonly z: number;
-  /** Heading angle in radians, 0 = north (Up), positive = clockwise */
+  /** World heading in radians; forward = (sin(heading), cos(heading)), as in NPC/police systems. */
   readonly heading?: number;
   /** Speed in meters per second for visual scaling */
   readonly speed?: number;
@@ -112,18 +112,20 @@ export class Minimap {
       if (item.heading !== undefined) {
         const coneAngle = Math.PI / 3; // 60 degrees
         const coneLength = 4;
-        const heading = -item.heading - Math.PI / 2; // Convert to radar space
+        // This canvas is already rotated by `rotation`; draw in world XZ space.
+        // NPC forward is (sin(heading), cos(heading)), i.e. canvas angle PI/2 - heading.
+        const forwardAngle = Math.PI / 2 - item.heading;
         ctx.strokeStyle = 'rgba(212, 200, 152, 0.6)';
         ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.moveTo(blipX, blipZ);
         ctx.lineTo(
-          blipX + Math.cos(heading - coneAngle) * coneLength,
-          blipZ + Math.sin(heading - coneAngle) * coneLength,
+          blipX + Math.cos(forwardAngle - coneAngle) * coneLength,
+          blipZ + Math.sin(forwardAngle - coneAngle) * coneLength,
         );
         ctx.lineTo(
-          blipX + Math.cos(heading + coneAngle) * coneLength,
-          blipZ + Math.sin(heading + coneAngle) * coneLength,
+          blipX + Math.cos(forwardAngle + coneAngle) * coneLength,
+          blipZ + Math.sin(forwardAngle + coneAngle) * coneLength,
         );
         ctx.closePath();
         ctx.stroke();
@@ -151,18 +153,19 @@ export class Minimap {
       if (item.heading !== undefined) {
         const coneAngle = Math.PI / 3;
         const coneLength = 4;
-        const heading = -item.heading - Math.PI / 2;
+        // Same world-space convention as traffic blips; rotation is applied by the canvas.
+        const forwardAngle = Math.PI / 2 - item.heading;
         ctx.strokeStyle = isRedFlash ? 'rgba(255, 50, 50, 0.5)' : 'rgba(50, 130, 255, 0.5)';
         ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.moveTo(blipX, blipZ);
         ctx.lineTo(
-          blipX + Math.cos(heading - coneAngle) * coneLength,
-          blipZ + Math.sin(heading - coneAngle) * coneLength,
+          blipX + Math.cos(forwardAngle - coneAngle) * coneLength,
+          blipZ + Math.sin(forwardAngle - coneAngle) * coneLength,
         );
         ctx.lineTo(
-          blipX + Math.cos(heading + coneAngle) * coneLength,
-          blipZ + Math.sin(heading + coneAngle) * coneLength,
+          blipX + Math.cos(forwardAngle + coneAngle) * coneLength,
+          blipZ + Math.sin(forwardAngle + coneAngle) * coneLength,
         );
         ctx.closePath();
         ctx.stroke();
