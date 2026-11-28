@@ -374,7 +374,7 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 
 # LOD de monumentos (2026-11-28)
 
-- La función `addStarArch` refactoriza el cálculo de segmentos del anillo arqueado para usar un número explícito por nivel de detalle: LOD0 10 segmentos (full detail), LOD1 5 segmentos (reducido), LOD2+ 2 segmentos (mínimo).
-- La silueta del Arco de la Estrella se preserva a distancia mientras se reduce la carga geométrica en LOD alto.
-- La mejora es puramente geométrica, sin nuevos assets ni cambios en la pipeline de datos oficiales.
+- La función `addStarArch` extrae a una variable nombrada el cálculo de segmentos del anillo arqueado: LOD0 10 segmentos, LOD1 5 segmentos, LOD2+ 2 segmentos. Son los mismos valores que se usaban en la expresión en línea; el cambio es de legibilidad, no de rendimiento.
+- La silueta del Arco de la Estrella ya se preservaba a distancia con esos valores; no se ha modificado la geometría generada.
+- No se añaden assets ni se cambia la pipeline de datos oficiales.
 - Usa la infraestructura de LOD existente en `ChunkManager.setLod()` y las reglas de LOD0/1/2 ya definidas para edificios y chunks.

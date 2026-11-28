@@ -682,10 +682,9 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 ## Vuelta 12 - Mejora de LOD para monumentos (actualización)
 
 ### Hecho
-- **LOD del Arco de la Estrella:** Se refactoriza la función `addStarArch` para extraer el recuento de segmentos del anillo arqueado en una variable con nombre explícito.
-- **Segmentos por LOD:** LOD0: 10 segmentos (full detail), LOD1: 5 segmentos (reducido), LOD2+: 2 segmentos (mínimo).
-- **Silueta preservada:** La geometría mantiene su forma reconocible a distancia, pero reduce la carga geométrica en LOD alto.
-- **Sin nuevos assets:** La mejora es puramente geométrica, no requiere modelos GLB adicionales.
+- **LOD del Arco de la Estrella:** Se refactoriza `addStarArch` para extraer el recuento de segmentos del anillo en una variable con nombre explícito. No cambia el comportamiento: antes se usaba la misma expresión en línea.
+- **Segmentos por LOD:** LOD0: 10 segmentos, LOD1: 5 segmentos, LOD2+: 2 segmentos (valores ya existentes, ahora documentados en el código).
+- **Sin nuevos assets:** El cambio es de legibilidad; no modifica la geometría generada ni requiere modelos GLB adicionales.
 
 ### Verificación
 - `npx prettier --check --end-of-line auto`, `npm run lint`, `npm run typecheck`, `npm test` (96 pruebas / 20 suites) y `npm run build` pasan correctamente.
