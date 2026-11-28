@@ -97,8 +97,7 @@ describe('Minimap', () => {
     expect(hasClass('pursuit')).toBe(false);
   });
 
-  it('renders direction cones for traffic and police with heading data', () => {
-    // Create mock canvas with spy on stroke and lineTo to verify cone drawing
+  it('draws one extra cone per blip that carries a world heading', () => {
     let strokeCalls = 0;
     let lineToCalls = 0;
     const mockCtx = {
@@ -112,8 +111,12 @@ describe('Minimap', () => {
       translate: () => {},
       rotate: () => {},
       moveTo: () => {},
-      lineTo: () => { lineToCalls += 1; },
-      stroke: () => { strokeCalls += 1; },
+      lineTo: () => {
+        lineToCalls += 1;
+      },
+      stroke: () => {
+        strokeCalls += 1;
+      },
       fill: () => {},
       fillText: () => {},
       closePath: () => {},
@@ -126,27 +129,21 @@ describe('Minimap', () => {
       parentElement: { classList: { add: () => {}, remove: () => {} } },
     } as unknown as HTMLCanvasElement;
 
-    const minimap = new Minimap(canvas);
+    const render = (
+      traffic: { x: number; z: number; heading?: number }[],
+      police: { x: number; z: number; heading?: number }[],
+    ) => {
+      strokeCalls = 0;
+      lineToCalls = 0;
+      new Minimap(canvas).update(0, 0, 0, false, 0, traffic, police, 0.016);
+      return { strokes: strokeCalls, lines: lineToCalls };
+    };
 
-    // Test with heading values (north = 0, east = PI/2, south = PI, west = 3PI/2)
-    minimap.update(
-      0,
-      0,
-      0,
-      false,
-      0,
-      [
-        { x: 10, z: 0, heading: 0 }, // North - should render cone pointing up
-      ],
-      [
-        { x: 0, z: 10, heading: Math.PI }, // South - should render cone pointing down
-      ],
-      0.016,
-    );
-
-    // Direction cones should trigger additional stroke() calls
-    // Each vehicle with heading draws a cone (3 lineTo calls + 1 stroke)
-    expect(strokeCalls).toBeGreaterThan(0);
-    expect(lineToCalls).toBeGreaterThan(0);
+    // Heading 0 means forward = +Z; PI means forward = -Z (NPC/police convention).
+    const plain = render([{ x: 10, z: 0 }], [{ x: 0, z: 10 }]);
+    const directed = render([{ x: 10, z: 0, heading: 0 }], [{ x: 0, z: 10, heading: Math.PI }]);
+    // Each cone adds two lineTo calls and one stroke over the identical baseline.
+    expect(directed.lines - plain.lines).toBe(4);
+    expect(directed.strokes - plain.strokes).toBe(2);
   });
 });
