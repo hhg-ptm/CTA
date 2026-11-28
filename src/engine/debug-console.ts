@@ -2,6 +2,7 @@ export interface DebugConsoleActions {
   teleport(query: string): Promise<string>;
   spawnVehicle(): string;
   toggleNoclip(): string;
+  resetCurrency(): string;
 }
 
 export class DebugConsole {
@@ -59,7 +60,7 @@ export class DebugConsole {
     try {
       if (command === 'help') {
         this.append(
-          'Comandos: tp <hito>, spawn vehicle, noclip. time/weather/god/wanted aún no tienen sistema asociado.',
+          'Comandos: tp <hito>, spawn vehicle, noclip, money <amount>. time/weather/god/wanted aún no tienen sistema asociado.',
         );
       } else if (command === 'tp' && argument) {
         this.append(await this.actions.teleport(argument));
@@ -67,6 +68,17 @@ export class DebugConsole {
         this.append(this.actions.spawnVehicle());
       } else if (command === 'noclip') {
         this.append(this.actions.toggleNoclip());
+      } else if (command === 'money' && argument) {
+        const amount = parseInt(argument, 10);
+        if (!Number.isInteger(amount) || amount < 0) {
+          this.append('Uso: money <cantidad>');
+          return;
+        }
+        if (amount !== 0) {
+          this.actions.modifyMoney(amount);
+        } else {
+          this.append(this.actions.resetCurrency());
+        }
       } else if (['time', 'weather', 'god', 'wanted'].includes(command ?? '')) {
         this.append(
           `«${command}» no está disponible: el sistema correspondiente aún no existe en esta versión.`,

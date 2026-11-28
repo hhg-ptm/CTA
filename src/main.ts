@@ -11,6 +11,7 @@ import { SHADOW_PROXY_LAYER } from './world/blender-building-renderer';
 import { ChunkManager, type BlenderShadowStats } from './world/chunk-manager';
 import { Character } from './world/character';
 import { CrimeSystem } from './world/crime-system';
+import { getCurrencySystem } from './economy/currency';
 import { NpcSystem } from './world/npc-system';
 import { PoliceSystem } from './world/police-system';
 import { RoadGraph } from './world/road-graph';
@@ -43,6 +44,7 @@ const agentsLabel = requiredElement<HTMLElement>('#agents');
 const agentsLodLabel = requiredElement<HTMLElement>('#agents-lod');
 const systemTimesLabel = requiredElement<HTMLElement>('#system-times');
 const debugModesLabel = requiredElement<HTMLElement>('#debug-modes');
+const balanceLabel = requiredElement<HTMLElement>('#balance');
 const wantedLabel = requiredElement<HTMLElement>('#wanted');
 const noticeLabel = requiredElement<HTMLElement>('#notice');
 const statusLabel = requiredElement<HTMLElement>('#world-status');
@@ -50,6 +52,8 @@ const debugPanel = requiredElement<HTMLElement>('.debug-panel');
 const minimapCanvas = requiredElement<HTMLCanvasElement>('#minimap');
 const minimap = new Minimap(minimapCanvas);
 const audio = new AudioSystem();
+const currency = getCurrencySystem();
+requiredElement<HTMLElement>('#balance-label').textContent = t('hud.balance');
 requiredElement<HTMLElement>('#wanted-label').textContent = t('hud.wanted');
 requiredElement<HTMLElement>('#controls-hint').textContent = t('controls.hint');
 const query = new URLSearchParams(window.location.search);
@@ -396,6 +400,14 @@ const debugConsole = new DebugConsole(
       noclipEnabled = !noclipEnabled;
       cameraRig.mode = noclipEnabled ? 'free' : 'thirdPerson';
       return `Cámara noclip ${noclipEnabled ? 'activada' : 'desactivada'}.`;
+    },
+    modifyMoney: (amount: number) => {
+      const newBalance = currency.modifyBalance(amount, 'comando consola');
+      return `Saldo ${amount >= 0 ? 'incrementado' : 'reducido'} en ${Math.abs(amount)} €. Nuevo saldo: ${newBalance} €`;
+    },
+    resetCurrency: () => {
+      currency.reset();
+      return 'Saldo reiniciado a 0 €';
     },
   },
 );
@@ -780,6 +792,9 @@ function updateDebug(timestamp: number): void {
   agentsLodLabel.textContent = (npcs?.lodCounts ?? [0, 0, 0]).join(' / ');
   const stars = crime.stars;
   wantedLabel.textContent = stars > 0 ? `${'★'.repeat(stars)}${'☆'.repeat(5 - stars)}` : '—';
+  // Update currency display
+  const balance = currency.getBalance();
+  balanceLabel.textContent = `${balance} €`;
   statusLabel.textContent =
     chunks.loadedCount > 0
       ? 'Edificios, calles y terreno MDT05 en streaming'

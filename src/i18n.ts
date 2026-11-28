@@ -2,23 +2,27 @@
 export type TranslationKey =
   | 'hud.wanted'
   | 'hud.busted'
+  | 'hud.balance'
   | 'notice.vehicleTheft'
   | 'notice.pedestrianImpact'
   | 'notice.busted'
   | 'notice.noVehicle'
   | 'notice.audioMuted'
   | 'notice.audioUnmuted'
+  | 'notice.currencyReset'
   | 'controls.hint';
 
 const SPANISH: Readonly<Record<TranslationKey, string>> = {
   'hud.wanted': 'Búsqueda',
   'hud.busted': 'DETENIDO',
+  'hud.balance': 'Dinero',
   'notice.vehicleTheft': 'Vehículo requisado. La policía va detrás de ti.',
   'notice.pedestrianImpact': 'Has atropellado a un peatón. Huye.',
   'notice.busted': 'Detenido. Volviendo a Plaza Mayor…',
   'notice.noVehicle': 'No hay ningún vehículo cerca.',
   'notice.audioMuted': 'Audio silenciado (M para activar)',
   'notice.audioUnmuted': 'Audio activado',
+  'notice.currencyReset': 'Saldo reiniciado',
   'controls.hint': 'WASD camina/conduce · E entra/sale · Espacio frena · H claxon · M audio',
 };
 
