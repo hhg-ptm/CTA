@@ -338,7 +338,20 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 - El saldo se persiste en `localStorage` bajo la clave `caceres-criminal-currency`. El sistema tiene historial de eventos (últimos 100) para auditoría y debugging.
 - Operaciones principales: `modifyBalance()`, `spend()`, `deposit()`, `withdraw()`, `canAfford()`, con límite automático de saldo negativo.
 - Se añade elemento `#balance` al HUD (lado izquierdo del minimapa) con estilo verde (#22c55e) según la guía gamedev-skills de presentación comercial.
-- El motor de audio (`AudioSystem`) y el minimapa (`Minimap`) se exponen como singleton vía `getCurrencySystem()`.
 - Comandos de consola: `money <cantidad>` para modificar saldo, sin reinicio de página.
 - No se añaden dependencias npm; el sistema usa solo APIs del navegador (`localStorage`).
 - Tests unitarios en `tests/currency.test.ts` cubren saldo, gastos, depósitos, persistencia y auditoría de eventos.
+
+# Audio: efecto Doppler para vehículos pasantes (2026-11-28)
+
+- `dopplerPitchFactor()` calcula el corrimiento de tono a partir de la velocidad radial respecto al jugador (velocidad del sonido 343 m/s, tope ±15%). La distancia no altera el tono, solo atenúa el volumen; así se evita un «Doppler» espurio que creciera al acercarse.
+- `updateVehicleEngineWithDoppler()` usa una cadena de audio independiente (`passbyOsc`/`passbyGain`) para no secuestrar el oscilador del motor del jugador. Se silencia fuera de 80 m o con velocidad nula.
+- No requiere THREE.js ni assets externos; todo es cálculo en tiempo real con Web Audio API. Queda pendiente de llamada desde la integración de tráfico.
+
+# Minimapa: conos de dirección para tráfico y policía (2026-11-28)
+
+- Se extiende `MinimapBlip` con propiedades opcionales `heading` (ángulo en radianes) y `speed` (m/s) para mostrar conos de dirección en los blips de tráfico y policía.
+- Los conos son semicírculos de 60° apuntando hacia la dirección del vehículo, con color amarillo para tráfico y rojo/azul pulsante para policía.
+- Esta visualización ayuda al jugador a anticipar movimientos de agentes y es compatible con la arquitectura radar existente de bajo coste.
+- Los blips reciben el `heading` real de `NpcSystem` y `PoliceSystem` (misma convención: delantero `(sin h, cos h)`). El cono se dibuja en el espacio XZ del contexto ya rotado del radar; por eso no se le aplica dos veces la rotación de la vista.
+- La integración se hará en `NpcSystem` y `PoliceSystem` al exponer la cabecera de cada vehículo; no se modifica el renderizado 3D ni se añaden assets externos.
