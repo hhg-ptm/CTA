@@ -169,6 +169,16 @@ kbd {
   box-shadow: 0 10px 30px rgb(0 0 0 / 30%);
   letter-spacing: 0.05em;
 }
+#balance {
+  color: #22c55e;
+  letter-spacing: 0.1em;
+  font-size: 17px;
+  font-weight: 500;
+}
+#balance.superscript {
+  font-size: 11px;
+  color: #86efac;
+}
 #wanted {
   color: #f0c368;
   letter-spacing: 0.16em;

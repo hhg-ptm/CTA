@@ -331,3 +331,14 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 - `main.ts` solo integra el contrato: `KeyE` delega en los comandos de la API y el modo debug expone snapshots y métricas. No se amplió la API con spawn ni con acceso al mundo físico.
 - El coste propio medido en navegador fue 0,3–0,8 ms por paso con 1 chasis dinámico y 0 contactos estabilizados. Los 161 draw calls y ~2,33 M triángulos del contador global corresponden al árbol de trabajo ajeno (city kit), no a este subsistema; no se reduce geometría de otros agentes.
 - No se añaden dependencias ni assets nuevos; no se modifica `public/world`, los sistemas de gameplay, la UI de oficios ni el sistema de delitos.
+
+# Sistema de moneda y economía (2026-11-28)
+
+- Se introduce `src/economy/currency.ts` como sistema de economía base para los oficios de la fase 12. La moneda es euro (€) con precisión entera para evitar problemas de punto flotante.
+- El saldo se persiste en `localStorage` bajo la clave `caceres-criminal-currency`. El sistema tiene historial de eventos (últimos 100) para auditoría y debugging.
+- Operaciones principales: `modifyBalance()`, `spend()`, `deposit()`, `withdraw()`, `canAfford()`, con límite automático de saldo negativo.
+- Se añade elemento `#balance` al HUD (lado izquierdo del minimapa) con estilo verde (#22c55e) según la guía gamedev-skills de presentación comercial.
+- El motor de audio (`AudioSystem`) y el minimapa (`Minimap`) se exponen como singleton vía `getCurrencySystem()`.
+- Comandos de consola: `money <cantidad>` para modificar saldo, sin reinicio de página.
+- No se añaden dependencias npm; el sistema usa solo APIs del navegador (`localStorage`).
+- Tests unitarios en `tests/currency.test.ts` cubren saldo, gastos, depósitos, persistencia y auditoría de eventos.
