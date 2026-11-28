@@ -701,14 +701,14 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 ## Vuelta 13 - LOD para Torres de San Francisco
 
 ### Hecho
-- **LOD para Torres de San Francisco:** Las Torres de San Francisco (monumentos blancos en Plaza de San Jorge) ahora soportan LOD0/LOD1/LOD2.
-- **Reducción de triángulos:** LOD2 genera una geometría simplificada de 10 triángulos por torre (vs 12 en LOD0), ahorrando ~18% en geometría distante.
+- **LOD para Torres de San Francisco:** Las torres blancas de Plaza de San Jorge usan geometría completa en LOD0/LOD1 y una silueta simplificada en LOD2.
+- **Reducción de triángulos:** LOD2 genera 8 triángulos por torre (4 caras, sin aguja) frente a 12 en LOD0, un 33% menos; las cuatro caras se conservan para no dejar huecos laterales.
 - **Implementación:** `addSquareTower` ahora recibe parámetro opcional `lod?: number` y genera geometría diferente según nivel. `addSanFranciscoTowers` expone el parámetro `lod` y lo pasa a `addSquareTower`.
 - **Uso del sistema existente:** Aprovecha la infraestructura de LOD en `ChunkManager.setLod()` y las reglas de distancia ya definidas (LOD0 < 42m, LOD1 < 115m, LOD2 > 115m en profile "balanced").
 
 ### Verificación
 - `npx prettier --check --end-of-line auto`, `npm run lint`, `npm run typecheck`, `npm test` (96 pruebas / 20 suites) y `npm run build` pasan correctamente.
-- Geometría verificada: acercarse a las Torres de San Francisco y observar que LOD2 genera menos triángulos.
+- El recuento de triángulos se deriva del código (4 quads + 4 triángulos de aguja en LOD0; 4 quads en LOD2). Queda pendiente la comparación visual en GPU real.
 
 ### Pendiente
 - N/A - incremento visual completado.

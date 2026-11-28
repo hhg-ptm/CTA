@@ -361,9 +361,9 @@ function addSquareTower(
   white: BuildingColor,
   lod?: number,
 ): void {
-  // LOD: full detail (12 tris), medium (8 tris), silhouette proxy (6 tris)
+  // LOD2 keeps the four tower faces (8 tris) and drops the spire; LOD0/LOD1
+  // keep the four faces plus four roof triangles (12 tris).
   if (lod === 2) {
-    // Ultra-low LOD2 silhouette: simple capped cylinder ~6 triangles
     const size = 1.55;
     const half = size / 2;
     const corners = [
@@ -372,39 +372,15 @@ function addSquareTower(
       framePoint(center, axis, normal, half, half, baseY),
       framePoint(center, axis, normal, -half, half, baseY),
     ] as const;
-    const top = corners.map((p) => [p[0], p[1] + 7.5, p[2]]) as RoadPoint3[];
-    // Bottom face (2 tri)
-    if (corners[0] && corners[1] && corners[2])
-      writer.addTriangle('monument_stone', [corners[0], corners[1], corners[2]], white, [
-        [0, 0],
-        [1, 0],
-        [1, 1],
-      ]);
-    if (corners[0] && corners[2] && corners[3])
-      writer.addTriangle('monument_stone', [corners[0], corners[2], corners[3]], white, [
-        [0, 0],
-        [1, 1],
-        [0, 1],
-      ]);
-    // Top face (2 tri)
-    if (top[0] && top[1] && top[2])
-      writer.addTriangle('monument_stone', [top[0], top[1], top[2]], white, [
-        [0, 0],
-        [1, 0],
-        [1, 1],
-      ]);
-    if (top[0] && top[2] && top[3])
-      writer.addTriangle('monument_stone', [top[0], top[2], top[3]], white, [
-        [0, 0],
-        [1, 1],
-        [0, 1],
-      ]);
-    // Simplified sides (2 quad = 4 tri)
-    for (let i = 0; i < 2; i++) {
-      const idx = i * 2;
-      const next = (idx + 1) % 4;
-      const lower0 = corners[idx], lower1 = corners[next], upper0 = top[idx], upper1 = top[next];
-      if (lower0 && lower1 && upper0 && upper1) writer.addQuad('monument_stone', [lower0, lower1, upper1, upper0], white, UV);
+    const top = corners.map((point) => [point[0], point[1] + 7.5, point[2]]) as RoadPoint3[];
+    for (let index = 0; index < 4; index += 1) {
+      const next = (index + 1) % 4;
+      const lower = corners[index];
+      const lowerNext = corners[next];
+      const upper = top[index];
+      const upperNext = top[next];
+      if (lower && lowerNext && upper && upperNext)
+        writer.addQuad('monument_stone', [lower, lowerNext, upperNext, upper], white, UV);
     }
     return;
   }
