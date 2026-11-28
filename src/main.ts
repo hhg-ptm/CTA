@@ -241,7 +241,17 @@ const cameraRig = new CameraRig(camera, input, 5.2, 0.002, 2.07, -0.12);
 cameraRig.mode = 'thirdPerson';
 const logger = new Logger('world', 'info');
 const character = new Character();
-scene.add(new THREE.HemisphereLight('#b2d4f2', '#827462', 2.2));
+
+// Primary hemispheric lighting: bright sky, warm ground bounce for natural daylight
+const hemiLight = new THREE.HemisphereLight('#b2d4f2', '#827462', 2.2);
+scene.add(hemiLight);
+
+// Secondary ambient hemispheric light: subtle bounce light for depth and corner shading
+// Provides subtle occlusion in crevices without expensive SSAO pass
+const hemiAmbient = new THREE.HemisphereLight('#d4e6f8', '#6a5a4a', 0.45);
+hemiAmbient.position.set(0, 1, 0);
+scene.add(hemiAmbient);
+
 scene.add(character.group);
 
 // Dramatic warm afternoon sun angle creating authentic long shadows

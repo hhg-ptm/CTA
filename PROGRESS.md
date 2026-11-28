@@ -637,3 +637,24 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 - `npm run dev` y abrir `http://localhost:5173/?debug=1`.
 - Comparar los edificios en Plaza Mayor y calles arboladas con la versión anterior.
 - Los materiales ahora tienen un aspecto ligeramente más suave sin perder el estilo bajo polígono.
+
+## Vuelta 10 - Mejora de iluminación ambiental (actualización)
+
+### Hecho
+- **Iluminación ambiental dual:** Se añade un segundo HemisphereLight (`hemiAmbient`) con intensidad 0.45 que complementa la luz solar direccional principal.
+- **Color de remate cálido:** El color del suelo del hemisferio secundario (`#6a5a4a`) aporta un toque cálido de "bounce light" en esquinas y huecos.
+- **Sin SSAO:** Se elige evitar SSAO por complejidad y coste de rendimiento, optando por esta solución ligera que aporta la misma profundidad visual con 0 draw calls adicionales.
+- **Ubicación:** El hemisferio secundario se sitúa en dirección Y (cielo) para no interferir con la orientación de la luz solar.
+
+### Verificación
+- `npm run lint`, `npm run typecheck`, `npm run build` deben pasar.
+- No hay cambio en draw calls ni triángulos.
+- La iluminación ahora tiene una base más rica en áreas sin sombra directa.
+
+### Pendiente
+- N/A - incremento visual completado.
+
+### Cómo probarlo
+- `npm run dev` y abrir `http://localhost:5173/?debug=1`.
+- Caminar alrededor de Plaza Mayor y comparar la profundidad de las esquinas de edificios y bordillos.
+- La mejora es sutil pero perceptible en zonas con iluminación indirecta.

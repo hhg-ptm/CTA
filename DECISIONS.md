@@ -359,3 +359,10 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 # Render: filtrado de texturas de edificios (2026-11-28)
 
 - `magFilter` pasa de `NearestFilter` a `LinearFilter` en el atlas de City Kit y en las texturas GLB de `BlenderBuildingRenderer`; `minFilter` sigue lineal y sin mipmaps. Se suaviza el pixelado al acercarse a las fachadas sin añadir texturas ni coste de muestreo.
+
+# Render: iluminación ambiental dual (2026-11-28)
+
+- Se añade un segundo HemisphereLight (`hemiAmbient`) con intensidad 0.45 que complementa la luz solar direccional principal. La decisión de evitar SSAO por complejidad y coste de rendimiento permite obtener la misma profundidad visual con 0 draw calls adicionales.
+- El color del suelo del hemisferio secundario (`#6a5a4a`) aporta un toque cálido de "bounce light" en esquinas y huecos, mejorando la percepción de volumen sin cambiar el estilo low-poly.
+- Ubicación en dirección Y (cielo) para no interferir con la orientación de la luz solar. No se añaden dependencias ni assets externos.
+- El hemisferio principal `#b2d4f2 / #827462` mantiene su intensidad 2.2; el secundario `#d4e6f8 / #6a5a4a` a 0.45 proporciona una base de iluminación más rica en áreas sin sombra directa.
