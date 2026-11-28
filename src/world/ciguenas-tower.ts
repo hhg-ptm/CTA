@@ -99,6 +99,13 @@ export function addCiguenasTower(
     return;
   const center: RoadPoint = [location[0], location[1]];
   const ground = sampleHeight(terrain, center[0], center[1]);
+  // LOD2 keeps the same silhouette and height but drops corbels and merlons,
+  // which are only readable up close. The existing tower already has a real
+  // OSM anchor and palace check, so detail tiers belong here, not in a second tower.
+  if (lod === 2) {
+    addStoneBox(writer, center, ground, 6.8, 6.8, 20.55);
+    return;
+  }
   addStoneBox(writer, center, ground, 6, 6, 15.5);
   addCorbels(writer, center, ground + 15.3);
   addStoneBox(writer, center, ground + 15.5, 6.8, 6.8, 4.2);

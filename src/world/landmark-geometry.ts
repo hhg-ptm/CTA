@@ -8,7 +8,6 @@ import {
 } from './landmark-details';
 import { addConcatedralTower } from './concatedral-tower';
 import { addCiguenasTower } from './ciguenas-tower';
-import { addBujacoTower } from './bujaco-tower';
 
 const STONE_COLOR: BuildingColor = [0.92, 0.86, 0.73];
 const QUAD_UV: readonly [BuildingUv, BuildingUv, BuildingUv, BuildingUv] = [
@@ -333,7 +332,6 @@ export function addLandmarkGeometry(
   addConcatedralPortal(writer, features, terrain, bounds);
   addConcatedralTower(writer, features, terrain, bounds, lod);
   addCiguenasTower(writer, features, terrain, bounds, lod);
-  addBujacoTower(writer, features, terrain, bounds, lod);
   addSanFranciscoTowers(writer, features, terrain, bounds, lod);
   addStarArch(writer, features, terrain, bounds, lod);
   addHistoricWalls(writer, features, terrain, bounds, lod);
