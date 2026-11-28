@@ -257,8 +257,10 @@ sun.shadow.camera.left = -shadowSpan;
 sun.shadow.camera.right = shadowSpan;
 sun.shadow.camera.top = shadowSpan;
 sun.shadow.camera.bottom = -shadowSpan;
-sun.shadow.bias = -0.0003;
-sun.shadow.normalBias = 0.035;
+const shadowBias = -0.00025;
+const shadowNormalBias = 0.04;
+sun.shadow.bias = shadowBias;
+sun.shadow.normalBias = shadowNormalBias;
 scene.add(sun);
 scene.add(sun.target);
 
