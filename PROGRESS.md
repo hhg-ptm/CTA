@@ -854,8 +854,12 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 ### Verificación
 
 - `npx prettier --check --end-of-line auto src/world/building-materials.ts`, `npm run lint`, `npm run typecheck`, `npm test` (101 pruebas / 24 suites) y `npm run build` pasan. Commit `357d4e9` pusheado.
- 
- # #   V u e l t a   2 5   -   C o h e r e n c i a   d e   c o l o r e s   e n   m u r o   c o r t i n a  
-  
- -   E n   \ d r a w M a s o n r y T e x t u r e \ ,   s e   a j u s t a n   l o s   t r e s   c o l o r e s   d e l   d e g r a d a d o   c o r t i n a   a   l o s   m i s m o s   t o n o s   a z u l - v i d r i o   a p a g a d o s   q u e   \ d r a w G l a s s P a n e \   ( \ # 6 f a 5 c 2 \ ,   \ # 4 a 6 f 9 e \ ,   \ # 3 3 5 4 7 a \ ) .  
- 
+
+## Vuelta 25 - Coherencia del muro cortina
+
+### Hecho
+- En `drawMasonryTexture`, rama `curtain`, los tres colores del degradado pasan a `#6fa5c2`/`#4a6f9e`/`#33547a`, los mismos que `drawGlassPane` desde la vuelta 24. Fondo, `theme.trim` y otras ramas intactos.
+- El commit de docs del agente (`ef0d442`) reescribió ambos archivos en UTF‑16 y reformateó ~2.600 líneas; se restaura el contenido anterior y se escriben estas notas mínimas.
+
+### Verificación
+- `npx prettier --check --end-of-line auto src/world/building-materials.ts`, `npm run lint`, `npm run typecheck`, `npm test` (101 pruebas / 24 suites) y `npm run build` pasan. Commit de código `c4ec676`.

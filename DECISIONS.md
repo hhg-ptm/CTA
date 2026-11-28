@@ -444,8 +444,7 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 # Ajuste estilístico de degradado de cristal (2026-11-28)
 
 - En `drawGlassPane`, se ajustan los tres colores del degradado del vidrio a tonos más apagados y neutros (`#6fa5c2`, `#4a6f9e`, `#33547a`) coherentes con el cielo de Cáceres. Se preserva el borde `#25292e`, el reflejo `rgb(240 251 255 / 38%)` y el marco. Es una decisión estilística, no una medición.
- 
- #   A j u s t e   e s t i l � s t i c o   d e   m u r o   c o r t i n a   ( 2 0 2 6 - 1 1 - 2 8 )  
-  
- -   E n   l a   r a m a   \ 	 h e m e . m a s o n r y   = = =   ' c u r t a i n ' \   d e   \ d r a w M a s o n r y T e x t u r e \ ,   s e   a j u s t a n   l o s   t r e s   c o l o r e s   d e l   d e g r a d a d o   a   \ # 6 f a 5 c 2 \ ,   \ # 4 a 6 f 9 e \ ,   \ # 3 3 5 4 7 a \   p a r a   c o h e r e n c i a   v i s u a l   c o n   \ d r a w G l a s s P a n e \ .   E s   u n a   d e c i s i � n   e s t i l � s t i c a   d o c u m e n t a d a .  
- 
+
+# Coherencia del muro cortina (2026-11-28)
+
+- La rama `curtain` de `drawMasonryTexture` adopta los mismos tres colores del degradado que `drawGlassPane` (`#6fa5c2`, `#4a6f9e`, `#33547a`) para evitar cristales de tonos dispares en el ensanche. Es una decisión estilística documentada, no una medición.
