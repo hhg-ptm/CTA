@@ -760,6 +760,7 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 ### Verificación
 - `npx prettier --check --end-of-line auto`, `npm run lint`, `npm run typecheck`, `npm test` (96 pruebas / 20 suites) y `npm run build` pasan correctamente.
 - Se restauran `DECISIONS.md` y `PROGRESS.md` a UTF-8: el commit del agente los había reescrito por completo y añadió una sección en UTF-16LE.
+- Nota: PR #30 fue mergeado el 2026-11-28 a las 18:20 UTC; los commits posteriores de esta rama no están en ningún PR. No hacer `reset` ni crear un PR nuevo sin autorización humana.
 
 ### Cómo probarlo
 - `npm run dev` y recorrer la periferia (campus, hospital, avenidas) comparando el tono de los edificios de ladrillo.
