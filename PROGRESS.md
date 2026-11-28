@@ -916,3 +916,12 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier, lint, typecheck, `npm test` (104/25) y build pasan. Capturas: brillo medio 172,7 a las 12 h y 46,1 a las 22 h; sin errores de consola.
+
+## Vuelta 32 - Tejados con city kit en edificios GLB
+
+### Hecho
+- `src/world/blender-roof-details.ts` nuevo; `building-builder.ts` fusiona sus batches con los procedurales. Chimeneas y buhardillas en tejados inclinados; HVAC, paneles solares y casetas en planos. `maxLod: 1` y topes por presupuesto.
+- `tests/blender-roof-details.test.ts`: 3 pruebas nuevas (107 pruebas / 26 suites). OmniRoute recomendó reactivar estos detalles del city kit.
+
+### Verificación
+- Prettier, lint, typecheck, `npm test` (107/26) y build pasan. Captura `?hour=12`: 116 draw calls, sin errores de consola, gradiente medio de la zona alta 9,10 frente a 7,02 antes; comparativo 59,7 % de píxeles cambiados >10. La entrega de imágenes a los subagentes de visión fue inconsistente, así que no se afirma inspección visual humana.

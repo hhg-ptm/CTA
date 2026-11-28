@@ -472,3 +472,7 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 # Ciclo día/noche (2026-11-29)
 
 - `src/world/time-of-day.ts` calcula luz, cielo, niebla y disco solar a partir de una hora; el bucle avanza 1 hora cada 90 s y `?hour=12` fija la hora inicial para capturas. La luz lunar se mantuvo deliberadamente legible (no negra) para no romper la jugabilidad nocturna. No cambia geografía ni assets.
+
+# Detalles de tejado en edificios GLB (2026-11-29)
+
+- `src/world/blender-roof-details.ts` deriva chimeneas, buhardillas, HVAC, paneles y casetas de cada placement GLB con el city kit CC0 existente. `building-builder.ts` excluía esos edificios de `detailVolumes`, por lo que sus tejados quedaban vacíos. No se añaden assets ni se inventa orientación: se usan `heading`, escalas y altura del placement.
