@@ -335,6 +335,12 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 # Sistema de moneda y economía (2026-11-28)
 
 - Se introduce `src/economy/currency.ts` como sistema de economía base para los oficios de la fase 12. La moneda es euro (€) con precisión entera para evitar problemas de punto flotante.
+
+# Audio: efecto Doppler para vehículos pasantes (2026-11-28)
+
+- Se añade `updateVehicleEngineWithDoppler()` en `AudioSystem` para aplicar un ligero corrimiento de tono cuando el jugador oye otros vehículos a proximidad. El efecto usa la velocidad del vehículo y la dirección relativa (apromjando o alejándose) para modificar la frecuencia del motor en ±15% máximo.
+- El cálculo usa distancia al jugador (<80m para efecto activo) y proyección de la velocidad sobre el vector dirección-vehículo. No requiere THREE.js ni assets externos; todo es cálculo en tiempo real con Web Audio API.
+- La función expone parámetros claros: posición del jugador, posición del vehículo, heading del vehículo y velocidad. Diseñada para ser llamada desde `NpcSystem.update()` o `PoliceSystem.update()`.
 - El saldo se persiste en `localStorage` bajo la clave `caceres-criminal-currency`. El sistema tiene historial de eventos (últimos 100) para auditoría y debugging.
 - Operaciones principales: `modifyBalance()`, `spend()`, `deposit()`, `withdraw()`, `canAfford()`, con límite automático de saldo negativo.
 - Se añade elemento `#balance` al HUD (lado izquierdo del minimapa) con estilo verde (#22c55e) según la guía gamedev-skills de presentación comercial.
