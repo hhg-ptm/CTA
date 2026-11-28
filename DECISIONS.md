@@ -347,3 +347,10 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 - `dopplerPitchFactor()` calcula el corrimiento de tono a partir de la velocidad radial respecto al jugador (velocidad del sonido 343 m/s, tope ±15%). La distancia no altera el tono, solo atenúa el volumen; así se evita un «Doppler» espurio que creciera al acercarse.
 - `updateVehicleEngineWithDoppler()` usa una cadena de audio independiente (`passbyOsc`/`passbyGain`) para no secuestrar el oscilador del motor del jugador. Se silencia fuera de 80 m o con velocidad nula.
 - No requiere THREE.js ni assets externos; todo es cálculo en tiempo real con Web Audio API. Queda pendiente de llamada desde la integración de tráfico.
+
+# Minimapa: conos de dirección para tráfico y policía (2026-11-28)
+
+- Se extiende `MinimapBlip` con propiedades opcionales `heading` (ángulo en radianes) y `speed` (m/s) para mostrar conos de dirección en los blips de tráfico y policía.
+- Los conos son semicírculos de 60° apuntando hacia la dirección del vehículo, con color amarillo para tráfico y rojo/azul pulsante para policía.
+- Esta visualización ayuda al jugador a anticipar movimientos de agentes y es compatible con la arquitectura radar existente de bajo coste.
+- La integración se hará en `NpcSystem` y `PoliceSystem` al exponer la cabecera de cada vehículo; no se modifica el renderizado 3D ni se añaden assets externos.

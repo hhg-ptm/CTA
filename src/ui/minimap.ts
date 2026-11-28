@@ -10,6 +10,10 @@
 export interface MinimapBlip {
   readonly x: number;
   readonly z: number;
+  /** Heading angle in radians, 0 = north (Up), positive = clockwise */
+  readonly heading?: number;
+  /** Speed in meters per second for visual scaling */
+  readonly speed?: number;
 }
 
 export class Minimap {
@@ -93,7 +97,7 @@ export class Minimap {
       ctx.stroke();
     }
 
-    // 3. Ambient traffic blips
+    // 3. Ambient traffic blips (yellow dots with optional direction cone)
     ctx.fillStyle = '#d4c898';
     for (let i = 0; i < traffic.length; i += 1) {
       const item = traffic[i];
@@ -103,12 +107,34 @@ export class Minimap {
       if (dx * dx + dz * dz > radarRange * radarRange) continue;
       const blipX = (dx / radarRange) * radius;
       const blipZ = (dz / radarRange) * radius;
+
+      // Direction cone for vehicles with heading
+      if (item.heading !== undefined) {
+        const coneAngle = Math.PI / 3; // 60 degrees
+        const coneLength = 4;
+        const heading = -item.heading - Math.PI / 2; // Convert to radar space
+        ctx.strokeStyle = 'rgba(212, 200, 152, 0.6)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(blipX, blipZ);
+        ctx.lineTo(
+          blipX + Math.cos(heading - coneAngle) * coneLength,
+          blipZ + Math.sin(heading - coneAngle) * coneLength,
+        );
+        ctx.lineTo(
+          blipX + Math.cos(heading + coneAngle) * coneLength,
+          blipZ + Math.sin(heading + coneAngle) * coneLength,
+        );
+        ctx.closePath();
+        ctx.stroke();
+      }
+
       ctx.beginPath();
       ctx.arc(blipX, blipZ, 2.5, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // 4. Police vehicle blips (pulsing red/blue strobe)
+    // 4. Police vehicle blips (pulsing red/blue strobe with direction cone)
     this.pursuitFlash += deltaSeconds * 6;
     const isRedFlash = Math.sin(this.pursuitFlash) > 0;
     ctx.fillStyle = isRedFlash ? '#ff3333' : '#3388ff';
@@ -120,6 +146,27 @@ export class Minimap {
       if (dx * dx + dz * dz > radarRange * radarRange) continue;
       const blipX = (dx / radarRange) * radius;
       const blipZ = (dz / radarRange) * radius;
+
+      // Direction cone for police with heading
+      if (item.heading !== undefined) {
+        const coneAngle = Math.PI / 3;
+        const coneLength = 4;
+        const heading = -item.heading - Math.PI / 2;
+        ctx.strokeStyle = isRedFlash ? 'rgba(255, 50, 50, 0.5)' : 'rgba(50, 130, 255, 0.5)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(blipX, blipZ);
+        ctx.lineTo(
+          blipX + Math.cos(heading - coneAngle) * coneLength,
+          blipZ + Math.sin(heading - coneAngle) * coneLength,
+        );
+        ctx.lineTo(
+          blipX + Math.cos(heading + coneAngle) * coneLength,
+          blipZ + Math.sin(heading + coneAngle) * coneLength,
+        );
+        ctx.closePath();
+        ctx.stroke();
+      }
 
       // Glow halo
       ctx.beginPath();
