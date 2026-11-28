@@ -428,3 +428,7 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 # Presupuesto de LOD en GLB (2026-11-28)
 
 - `tests/model-lod-budget.test.ts` lee los GLB locales y deriva los triángulos de los accesores de índices; no necesita GPU ni red. Los 48 grupos comprobados bajan de triángulos en cada nivel (máximos 12.146 / 5.278 / 336), por lo que los topes 15.000 / 6.000 / 500 dejan margen sin permitir regresiones grandes.
+
+# Ajuste estilístico de colores en fachada ensanche (2026-11-28)
+
+- Ajuste de colores en `BANDS.ensanche`: banda 0 (ladrillo caravista) y banda 2 (residencial coral) se maturan ligeramente para acercarse a tonos de ladrillo/chal de Cáceres. Valores: banda 0 muros `#a04233` → `#943a2d`, `#a5432e` → `#943a2d`; banda 2 muros `#dfbaa2`/`#d6ae95`/`#e6c5af`/`#cda48b` → `#c89a7a`/`#bf8e6d`/`#cba58e`/`#b17863`. No se modifican `accent`, `trim`, `sill`, `windowStyle` ni `masonry`. Es una decisión estilística, no una medición.

@@ -816,3 +816,14 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Cómo probarlo
 - `npm test` comprueba el presupuesto de los 48 grupos de LOD sin cargar el navegador.
+
+## Vuelta 21 - Ajuste de colores en fachada ensanche
+
+### Hecho
+
+- Ajuste estilístico de colores en `BANDS.ensanche`: banda 0 (ladrillo caravista) y banda 2 (residencial coral) se maturan para acercarse a tonos de ladrillo/chal de Cáceres. Valores: banda 0 `#b14b34` → `#a04233` (menos saturado); banda 2 `#dfbaa2`/`#d6ae95`/`#e6c5af`/`#cda48b` → `#c89a7a`/`#bf8e6d`/`#cba58e`/`#b17863`. Mantienen `accent`, `trim`, `sill`, `windowStyle` y `masonry` intactos.
+
+### Verificación
+
+- `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` pasan correctamente.
+- Commit pendiente en `agent/opencode-full-game`.

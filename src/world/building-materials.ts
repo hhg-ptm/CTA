@@ -54,7 +54,7 @@ const BANDS: Readonly<Record<ZoneKind, readonly [BandTheme, BandTheme, BandTheme
   ensanche: [
     // Band 0: Red exposed brick ("ladrillo caravista") + crisp white slab bands
     {
-      walls: ['#b14b34', '#a5432e', '#bc543c', '#9c3e2a'],
+      walls: ['#a04233', '#943a2d', '#aa493a', '#8a3524'],
       accent: '#f0ebe1',
       trim: '#ebe6dc',
       sill: '#dad4c8',
@@ -72,7 +72,7 @@ const BANDS: Readonly<Record<ZoneKind, readonly [BandTheme, BandTheme, BandTheme
     },
     // Band 2: Coral / peach Mediterranean residential facade
     {
-      walls: ['#dfbaa2', '#d6ae95', '#e6c5af', '#cda48b'],
+      walls: ['#c89a7a', '#bf8e6d', '#cba58e', '#b17863'],
       accent: '#4a4a4c',
       trim: '#f0e6dc',
       sill: '#d4ccc2',
