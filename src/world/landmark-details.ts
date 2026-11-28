@@ -359,7 +359,32 @@ function addSquareTower(
   normal: Axis,
   baseY: number,
   white: BuildingColor,
+  lod?: number,
 ): void {
+  // LOD2 keeps the four tower faces (8 tris) and drops the spire; LOD0/LOD1
+  // keep the four faces plus four roof triangles (12 tris).
+  if (lod === 2) {
+    const size = 1.55;
+    const half = size / 2;
+    const corners = [
+      framePoint(center, axis, normal, -half, -half, baseY),
+      framePoint(center, axis, normal, half, -half, baseY),
+      framePoint(center, axis, normal, half, half, baseY),
+      framePoint(center, axis, normal, -half, half, baseY),
+    ] as const;
+    const top = corners.map((point) => [point[0], point[1] + 7.5, point[2]]) as RoadPoint3[];
+    for (let index = 0; index < 4; index += 1) {
+      const next = (index + 1) % 4;
+      const lower = corners[index];
+      const lowerNext = corners[next];
+      const upper = top[index];
+      const upperNext = top[next];
+      if (lower && lowerNext && upper && upperNext)
+        writer.addQuad('monument_stone', [lower, lowerNext, upperNext, upper], white, UV);
+    }
+    return;
+  }
+
   const size = 1.55;
   const half = size / 2;
   const corners = [
@@ -368,7 +393,7 @@ function addSquareTower(
     framePoint(center, axis, normal, half, half, baseY),
     framePoint(center, axis, normal, -half, half, baseY),
   ] as const;
-  const top = corners.map((point) => [point[0], point[1] + 7.5, point[2]] as RoadPoint3);
+  const top = corners.map((point) => [point[0], point[1] + 7.5, point[2]]) as RoadPoint3[];
   for (let index = 0; index < 4; index += 1) {
     const next = (index + 1) % 4;
     const lower = corners[index];
@@ -398,6 +423,7 @@ export function addSanFranciscoTowers(
   features: readonly ChunkFeature[],
   terrain: BuiltTerrainChunk,
   bounds: ProjectedBounds,
+  lod?: number,
 ): void {
   const plaza = plazaCenter(features, 'Plaza de San Jorge');
   if (!plaza) return;
@@ -423,6 +449,7 @@ export function addSanFranciscoTowers(
       edge.normal,
       sampleHeight(terrain, center[0], center[1]) + baseHeight,
       color,
+      lod,
     );
   }
 }

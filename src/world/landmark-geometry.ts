@@ -227,7 +227,9 @@ function addStarArch(
     ];
     addStoneBox(writer, pier, axis, pierWidth, ARCH_DEPTH_METERS, ground, ARCH_SPRING_METERS);
   }
-  addArchRing(writer, center, axis, ground, lod === 0 ? 10 : lod === 1 ? 5 : 2);
+  // LOD: full arch ring at lod 0, half segments at lod 1, minimal at lod 2+
+  const archRingSegments = lod === 0 ? 10 : lod === 1 ? 5 : 2;
+  addArchRing(writer, center, axis, ground, archRingSegments);
 }
 
 export function isTowerLandmark(feature: ChunkFeature): boolean {
@@ -328,9 +330,9 @@ export function addLandmarkGeometry(
 ): void {
   addPlazaMayorArcade(writer, features, terrain, bounds, lod);
   addConcatedralPortal(writer, features, terrain, bounds);
-  addConcatedralTower(writer, features, terrain, bounds);
+  addConcatedralTower(writer, features, terrain, bounds, lod);
   addCiguenasTower(writer, features, terrain, bounds, lod);
-  addSanFranciscoTowers(writer, features, terrain, bounds);
+  addSanFranciscoTowers(writer, features, terrain, bounds, lod);
   addStarArch(writer, features, terrain, bounds, lod);
   addHistoricWalls(writer, features, terrain, bounds, lod);
   for (const feature of features) {

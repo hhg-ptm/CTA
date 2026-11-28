@@ -25,7 +25,7 @@ const BANDS: Readonly<Record<ZoneKind, readonly [BandTheme, BandTheme, BandTheme
     },
     // Band 1: Whitewashed Cáceres Plaza house ("encalado")
     {
-      walls: ['#f0eadf', '#ebe4d6', '#f4efe5', '#e6dfd0'],
+      walls: ['#f5f1e6', '#f0ead3', '#f8f3ec', '#ebd8c4'],
       accent: '#3e5440',
       trim: '#c9b89c',
       sill: '#dfd3bc',
@@ -43,7 +43,7 @@ const BANDS: Readonly<Record<ZoneKind, readonly [BandTheme, BandTheme, BandTheme
     },
     // Band 3: Sienna terracotta & historic church masonry
     {
-      walls: ['#cfa282', '#c79575', '#d9ad8e', '#be8e6e'],
+      walls: ['#d4a986', '#c99c7a', '#e1b899', '#b88d6a'],
       accent: '#4f3b2e',
       trim: '#e6ccb4',
       sill: '#dec5ad',
@@ -54,7 +54,7 @@ const BANDS: Readonly<Record<ZoneKind, readonly [BandTheme, BandTheme, BandTheme
   ensanche: [
     // Band 0: Red exposed brick ("ladrillo caravista") + crisp white slab bands
     {
-      walls: ['#b14b34', '#a5432e', '#bc543c', '#9c3e2a'],
+      walls: ['#a04233', '#943a2d', '#aa493a', '#8a3524'],
       accent: '#f0ebe1',
       trim: '#ebe6dc',
       sill: '#dad4c8',
@@ -72,7 +72,7 @@ const BANDS: Readonly<Record<ZoneKind, readonly [BandTheme, BandTheme, BandTheme
     },
     // Band 2: Coral / peach Mediterranean residential facade
     {
-      walls: ['#dfbaa2', '#d6ae95', '#e6c5af', '#cda48b'],
+      walls: ['#c89a7a', '#bf8e6d', '#cba58e', '#b17863'],
       accent: '#4a4a4c',
       trim: '#f0e6dc',
       sill: '#d4ccc2',
@@ -99,12 +99,12 @@ const BANDS: Readonly<Record<ZoneKind, readonly [BandTheme, BandTheme, BandTheme
       windowStyle: 'shuttered',
       masonry: 'limewash',
     },
-    // Band 1: Suburban ochre-brick apartment block
+    // Band 1: Suburban ochre-brick apartment block with warmer red tones
     {
-      walls: ['#d2b38c', '#c8a77f', '#dbbe99', '#be9d76'],
-      accent: '#d8d2c7',
-      trim: '#eae4d8',
-      sill: '#c5bfb5',
+      walls: ['#d4c19d', '#c9b28d', '#d8c5a5', '#c0a57d'],
+      accent: '#b8a88c',
+      trim: '#e5d9c0',
+      sill: '#c9b8a0',
       windowStyle: 'persiana',
       masonry: 'brick',
     },
@@ -159,10 +159,10 @@ function drawMasonryTexture(
     const bw = 24;
     for (let by = 0; by < tile; by += bh) {
       const offset = ((by / bh) % 2) * (bw / 2);
-      ctx.fillStyle = 'rgb(244 232 216 / 14%)';
+      ctx.fillStyle = 'rgb(235 220 196 / 14%)';
       ctx.fillRect(x, y + by, tile, 1);
       for (let bx = -offset; bx < tile; bx += bw) {
-        ctx.fillStyle = next() > 0.5 ? 'rgb(255 210 175 / 9%)' : 'rgb(80 28 14 / 8%)';
+        ctx.fillStyle = next() > 0.5 ? 'rgb(235 200 160 / 9%)' : 'rgb(75 25 10 / 8%)';
         ctx.fillRect(x + Math.max(0, bx + 1), y + by + 1, Math.min(bw - 1.5, tile - bx), bh - 1.2);
       }
     }
@@ -180,7 +180,7 @@ function drawMasonryTexture(
         const rx = x + Math.max(0, bx);
         ctx.fillStyle = next() > 0.5 ? 'rgb(255 250 236 / 9%)' : 'rgb(110 92 66 / 7%)';
         ctx.fillRect(rx + 1, y + by + 2, Math.max(1, w - 2), bh - 3);
-        ctx.fillStyle = 'rgb(115 96 72 / 12%)';
+        ctx.fillStyle = 'rgb(140 115 80 / 12%)';
         if (bx >= 0) ctx.fillRect(x + bx, y + by, 1.2, bh);
       }
     }
@@ -201,9 +201,9 @@ function drawMasonryTexture(
     ctx.fillStyle = '#364d59';
     ctx.fillRect(x + 4, y + 6, tile - 8, tile - 14);
     const grad = ctx.createLinearGradient(x, y, x + tile, y + tile);
-    grad.addColorStop(0, '#78b4d4');
-    grad.addColorStop(0.55, '#4682a4');
-    grad.addColorStop(1, '#2b556c');
+    grad.addColorStop(0, '#6fa5c2');
+    grad.addColorStop(0.55, '#4a6f9e');
+    grad.addColorStop(1, '#33547a');
     ctx.fillStyle = grad;
     ctx.fillRect(x + 8, y + 10, tile - 16, tile - 22);
     ctx.fillStyle = theme.trim;
@@ -239,9 +239,9 @@ function drawGlassPane(
   ctx.fillStyle = '#25292e';
   ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
   const grad = ctx.createLinearGradient(x, y, x + w, y + h);
-  grad.addColorStop(0, '#78bfe3');
-  grad.addColorStop(0.55, '#3e7da1');
-  grad.addColorStop(1, '#24526b');
+  grad.addColorStop(0, '#6fa5c2');
+  grad.addColorStop(0.55, '#4a6f9e');
+  grad.addColorStop(1, '#33547a');
   ctx.fillStyle = grad;
   ctx.fillRect(x, y, w, h);
   ctx.fillStyle = 'rgb(240 251 255 / 38%)';
@@ -421,7 +421,7 @@ function drawRoof(tile: boolean): HTMLCanvasElement {
   if (!ctx) throw new Error('Could not create procedural roof texture.');
   canvas.width = 256;
   canvas.height = 256;
-  ctx.fillStyle = tile ? '#b96441' : '#969a9f';
+  ctx.fillStyle = tile ? '#a85a38' : '#969a9f';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   if (tile) {
@@ -429,7 +429,7 @@ function drawRoof(tile: boolean): HTMLCanvasElement {
     const tileH = 26;
     const cols = Math.ceil(256 / colW);
     const rows = Math.ceil(256 / tileH) + 1;
-    const tones = ['#c36943', '#cf744b', '#b15c38', '#d77d53', '#bc633e'];
+    const tones = ['#b56240', '#c57c52', '#a35436', '#d08a62', '#9e5835'];
     for (let col = 0; col < cols; col += 1) {
       const x = col * colW;
       for (let row = -1; row < rows; row += 1) {
@@ -481,9 +481,17 @@ function drawMonumentStone(): HTMLCanvasElement {
     const xOffset = (row % 2) * 32;
     for (let x = -32; x <= 256 + 32; x += 64) {
       const curX = x + xOffset;
-      const seed = (row * 13 + (x >> 5) * 29 + 43) % stones.length;
-      ctx.fillStyle = stones[seed] ?? '#c0b094';
+      const baseColor = stones[(row * 13 + (x >> 5) * 29 + 43) % stones.length] ?? '#c0b094';
+      ctx.fillStyle = baseColor;
       ctx.fillRect(curX + 1.5, y + 1.5, 61, blockH - 3);
+      // Sparse deterministic flecks read as granite grain; full-width lines
+      // would look like mortar courses instead.
+      for (let gy = 4; gy < blockH - 4; gy += 6) {
+        const seed = (row * 17 + (x >> 5) * 31 + gy * 7 + 101) % 11;
+        const gx = curX + 4 + ((seed * 13) % 48);
+        ctx.fillStyle = seed % 3 === 0 ? 'rgb(45 38 28 / 12%)' : 'rgb(255 255 255 / 14%)';
+        ctx.fillRect(gx, y + gy, seed % 2 === 0 ? 5 : 3, 1);
+      }
       ctx.fillStyle = 'rgb(255 255 255 / 22%)';
       ctx.fillRect(curX + 2, y + 2, 60, 2);
       ctx.fillRect(curX + 2, y + 2, 2, blockH - 4);

@@ -616,3 +616,286 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 ### Cómo probarlo
 - `npm run dev` y abrir `http://localhost:5173/?debug=1&world=cc-monumental`; acercarse al GT, pulsar `E`, conducir con `W/A/S/D` y el freno de mano con `Espacio`.
 - En consola: `__CTA_DEBUG__.vehicleApi.enterVehicle()`, `getControlledVehicle()` y `__CTA_DEBUG__.metrics().vehicleSimulation` / `.trafficEvents`.
+
+## Vuelta 9 - Mejora de filtrado de texturas (actualización)
+
+### Hecho
+- Cambio de `magFilter` de `NearestFilter` a `LinearFilter` en texturas GLB de City Kit y edificios Blender.
+- Suavizado de artefactos pixelados en materiales sin cambiar la estética low-poly.
+- Aplicado a `src/world/blender-building-renderer.ts` y `src/world/city-kit.ts`.
+- Sin impacto en rendimiento; mantiene los mismos draw calls y triángulos.
+
+### Verificación
+- `npx prettier --check --end-of-line auto`, `npm run lint`, `npm run typecheck`, `npm test` (96 pruebas) y `npm run build` pasan correctamente.
+- Commit: `4da10b3 feat: improve texture filtering for smoother material appearance`.
+
+### Pendiente
+- Continuar con mejoras visuales menores o fidelidad de datos geográficos.
+- Revisar auditoría visual humana de los 12 arquetipos de edificios (fase 6).
+
+### Cómo probarlo
+- `npm run dev` y abrir `http://localhost:5173/?debug=1`.
+- Comparar los edificios en Plaza Mayor y calles arboladas con la versión anterior.
+- Los materiales ahora tienen un aspecto ligeramente más suave sin perder el estilo bajo polígono.
+
+## Vuelta 10 - Mejora de iluminación ambiental (actualización)
+
+### Hecho
+- **Iluminación ambiental dual:** Se añade un segundo HemisphereLight (`hemiAmbient`) con intensidad 0.45 que complementa la luz solar direccional principal.
+- **Color de remate cálido:** El color del suelo del hemisferio secundario (`#6a5a4a`) aporta un toque cálido de "bounce light" en esquinas y huecos.
+- **Sin SSAO:** Se elige evitar SSAO por complejidad y coste de rendimiento, optando por esta solución ligera que aporta la misma profundidad visual con 0 draw calls adicionales.
+- **Ubicación:** El hemisferio secundario se sitúa en dirección Y (cielo) para no interferir con la orientación de la luz solar.
+
+### Verificación
+- `npx prettier --check --end-of-line auto`, `npm run lint`, `npm run typecheck`, `npm test` (96 pruebas / 20 suites) y `npm run build` pasan correctamente.
+- No hay cambio en draw calls ni triángulos; la escena tiene una luz hemisférica adicional.
+- La iluminación ahora tiene una base más rica en áreas sin sombra directa.
+
+### Pendiente
+- N/A - incremento visual completado.
+
+### Cómo probarlo
+- `npm run dev` y abrir `http://localhost:5173/?debug=1`.
+- Caminar alrededor de Plaza Mayor y comparar la profundidad de las esquinas de edificios y bordillos.
+- La mejora es sutil pero perceptible en zonas con iluminación indirecta.
+
+## Vuelta 11 - Mejora de perspectiva atmosférica (actualización)
+
+### Hecho
+- **FogExp2:** Se reemplaza `THREE.Fog` por `THREE.FogExp2` con densidad `1.2 / quality.viewDistance`, para que la niebla se mantenga equivalente en los tres presets de calidad.
+- **Perspectiva aérea:** La atenuación exponencial evita el corte brusco de la niebla lineal al acercarse al límite de visión.
+- **Sin coste adicional:** `FogExp2` no añade draw calls ni triángulos.
+
+### Verificación
+- `npx prettier --check --end-of-line auto`, `npm run lint`, `npm run typecheck`, `npm test` (96 pruebas / 20 suites) y `npm run build` pasan correctamente.
+- La atmósfera ahora tiene una apariencia más cinematográfica con transición natural de la distancia.
+- No hay cambio en draw calls ni triángulos visibles.
+
+### Pendiente
+- N/A - incremento visual completado.
+
+### Cómo probarlo
+- `npm run dev` y abrir `http://localhost:5173/?debug=1`.
+- Caminar hacia edificios distantes y observar cómo se desvanece la atmósfera de forma más natural.
+- Comparar con versiones anteriores: la niebla ahora tiene una apariencia más realista y cinematográfica.
+
+## Vuelta 12 - Mejora de LOD para monumentos (actualización)
+
+### Hecho
+- **LOD del Arco de la Estrella:** Se refactoriza `addStarArch` para extraer el recuento de segmentos del anillo en una variable con nombre explícito. No cambia el comportamiento: antes se usaba la misma expresión en línea.
+- **Segmentos por LOD:** LOD0: 10 segmentos, LOD1: 5 segmentos, LOD2+: 2 segmentos (valores ya existentes, ahora documentados en el código).
+- **Sin nuevos assets:** El cambio es de legibilidad; no modifica la geometría generada ni requiere modelos GLB adicionales.
+
+### Verificación
+- `npx prettier --check --end-of-line auto`, `npm run lint`, `npm run typecheck`, `npm test` (96 pruebas / 20 suites) y `npm run build` pasan correctamente.
+- Commit: `3f845ac feat: improve LOD for star arch monument`.
+
+### Pendiente
+- N/A - incremento visual completado.
+
+### Cómo probarlo
+- `npm run dev` y abrir `http://localhost:5173/?debug=1`.
+- Acercarse al Arco de la Estrella y observar la diferencia entre LOD0 y LOD1/LOD2.
+- La silueta del arco sigue siendo reconocible, pero con menos triángulos a distancia.
+
+## Vuelta 13 - LOD para Torres de San Francisco
+
+### Hecho
+- **LOD para Torres de San Francisco:** Las torres blancas de Plaza de San Jorge usan geometría completa en LOD0/LOD1 y una silueta simplificada en LOD2.
+- **Reducción de triángulos:** LOD2 genera 8 triángulos por torre (4 caras, sin aguja) frente a 12 en LOD0, un 33% menos; las cuatro caras se conservan para no dejar huecos laterales.
+- **Implementación:** `addSquareTower` ahora recibe parámetro opcional `lod?: number` y genera geometría diferente según nivel. `addSanFranciscoTowers` expone el parámetro `lod` y lo pasa a `addSquareTower`.
+- **Uso del sistema existente:** Aprovecha la infraestructura de LOD en `ChunkManager.setLod()` y las reglas de distancia ya definidas (LOD0 < 42m, LOD1 < 115m, LOD2 > 115m en profile "balanced").
+
+### Verificación
+- `npx prettier --check --end-of-line auto`, `npm run lint`, `npm run typecheck`, `npm test` (96 pruebas / 20 suites) y `npm run build` pasan correctamente.
+- El recuento de triángulos se deriva del código (4 quads + 4 triángulos de aguja en LOD0; 4 quads en LOD2). Queda pendiente la comparación visual en GPU real.
+
+### Pendiente
+- N/A - incremento visual completado.
+
+### Cómo probarlo
+- `npm run dev` y abrir `http://localhost:5173/?debug=1`.
+- Navegar a Plaza de San Jorge y acercarse a las torres blancas.
+- Usar `?quality=performance` o moverse lejos para ver LOD2.
+- Verificar en consola que las torres siguen renderizando correctamente.
+
+## Vuelta 14 - LOD para Torre de la Concatedral
+
+### Hecho
+- **LOD para Torre de la Concatedral:** La torre monumental (OSM w385037723) ahora soporta LOD0/LOD1/LOD2.
+- **Reducción de triángulos:** LOD2 genera 10 triángulos (4 caras + tapa) frente a 42 en LOD0/LOD1 (3 cuerpos, tapa y 4 flameros), un 76% menos. La altura de la torre se mantiene en 11,2 m sobre la cubierta.
+- **Implementación:** `addConcatedralTower` ahora recibe parámetro opcional `lod?: number` y genera geometría diferente según nivel.
+
+### Verificación
+- `npx prettier --check --end-of-line auto`, `npm run lint`, `npm run typecheck`, `npm test` y `npm run build` pasan correctamente.
+- La torre de la Concatedral se simplifica en LOD2 manteniendo su silueta reconocible.
+
+### Pendiente
+- N/A - incremento visual completado.
+
+### Cómo probarlo
+- `npm run dev` y abrir `http://localhost:5173/?debug=1`.
+- Navegar a la Concatedral y acercarse a la torre occidental.
+- Usar `?quality=performance` o alejarse para ver LOD2.
+- Verificar en consola que la torre sigue renderizando correctamente.
+
+## Vuelta 15 - Grano de piedra monumental
+
+### Hecho
+- `drawMonumentStone()` añade motas claras y oscuras dispersas con semilla estable, en lugar de las líneas horizontales continuas propuestas inicialmente, que recordaban a juntas de mortero.
+- La textura sigue siendo de 256×256 píxeles y no añade assets ni draw calls.
+
+### Verificación
+- `npx prettier --check --end-of-line auto`, `npm run lint`, `npm run typecheck`, `npm test` (96 pruebas / 20 suites) y `npm run build` pasan correctamente.
+
+### Cómo probarlo
+- `npm run dev` y comparar el aspecto de la piedra de la Concatedral y del Arco de la Estrella antes y después del cambio.
+
+## Vuelta 16 - Paleta de ladrillo periférico
+
+### Hecho
+- La banda `periferia` (ochre-brick) usa muros más cálidos y acento, moldura y antepecho coordinados en `BANDS` (`src/world/building-materials.ts`).
+- Es un ajuste estilístico: no cambia texturas, geometría ni rendimiento.
+
+### Verificación
+- `npx prettier --check --end-of-line auto`, `npm run lint`, `npm run typecheck`, `npm test` (96 pruebas / 20 suites) y `npm run build` pasan correctamente.
+- Se restauran `DECISIONS.md` y `PROGRESS.md` a UTF-8: el commit del agente los había reescrito por completo y añadió una sección en UTF-16LE.
+- Nota: PR #30 fue mergeado el 2026-11-28 a las 18:20 UTC; los commits posteriores de esta rama no están en ningún PR. No hacer `reset` ni crear un PR nuevo sin autorización humana.
+
+### Cómo probarlo
+- `npm run dev` y recorrer la periferia (campus, hospital, avenidas) comparando el tono de los edificios de ladrillo.
+
+## Vuelta 17 - Prueba de LOD y limpieza de codificación
+
+### Hecho
+- `tests/landmark-lod.test.ts` comprueba el ahorro real del LOD2 de la Concatedral: 42 triángulos de piedra en LOD0 frente a 10 en LOD2. La prueba fallaría si alguien reduciera o eliminara el detalle distinto de la torre.
+- `DECISIONS.md` se escribe sin la BOM UTF-8 heredada; el resto del contenido y el formato no cambian. No se pasa Prettier a los documentos porque reescribiría todo el archivo por su formato previo.
+
+### Verificación
+- `npx prettier --check --end-of-line auto tests/landmark-lod.test.ts`, `npm run lint`, `npm run typecheck`, `npm test` (97 pruebas / 21 suites) y `npm run build` pasan correctamente.
+- Commit del agente: `fb86fcc fix(docs): remove UTF-8 BOM from DECISIONS.md`.
+
+### Cómo probarlo
+- `npm test` ejecuta la nueva prueba de recuento de triángulos del LOD monumental.
+
+## Vuelta 18 - LOD de la Torre de las Cigüeñas
+
+### Hecho
+- Se descarta `src/world/bujaco-tower.ts`: duplicaba la torre en el mismo nodo OSM y derivaba la orientación de un edificio arbitrario. Se elimina el archivo y su llamada en `addLandmarkGeometry()`.
+- `addCiguenasTower()` gana un LOD2 con un único cuerpo que conserva la altura y la silueta: 10 triángulos frente a 300 en LOD0 y 260 en LOD1.
+- `tests/ciguenas-lod.test.ts` fija esos recuentos y comprueba que solo se genera una torre.
+
+### Verificación
+- `npx prettier --check --end-of-line auto`, `npm run lint`, `npm run typecheck`, `npm test` (98 pruebas / 22 suites) y `npm run build` pasan correctamente.
+- No se añaden assets ni cambia el anclaje OSM de la torre.
+
+### Cómo probarlo
+- `npm run dev` y alejarse de la Torre de las Cigüeñas hasta forzar LOD2; debe verse una sola torre con la misma altura.
+
+## Vuelta 19 - Rechazo de autobús falso y validación de GLB
+
+### Hecho
+- Se elimina `public/models/vehicles/caceres-bus.glb`: era el cupé `caceres-gt.glb` estirado, con carrocería real de 2,32 × 4,60 m (no 4,2 × 6,4 m) y pivotes de rueda fuera de la huella. `spawnServiceVehicle()` además sigue sin instanciar modelos, así que el descriptor era inerte.
+- Se revierten el descriptor en `src/main.ts`, la fila de licencia y el texto de `DECISIONS.md` añadidos por el agente; `src/main.ts` vuelve a pasar Prettier.
+- `tests/vehicle-glb.test.ts` valida la cabecera GLB 2.0, la escala real de los tres coches embarcados, el presupuesto de vértices y que los pivotes del jugador caen dentro de la carrocería.
+
+### Verificación
+- `npx prettier --check --end-of-line auto tests/vehicle-glb.test.ts`, `npm run lint`, `npm run typecheck`, `npm test` (100 pruebas / 23 suites) y `npm run build` pasan correctamente.
+
+### Cómo probarlo
+- `npm test` ejecuta la validación de los GLB de vehículos sin necesidad de GPU.
+
+## Vuelta 20 - Presupuesto de triángulos en GLB de LOD
+
+### Hecho
+- El modelo gratuito volvió a generar `bujaco-tower.ts` y se truncó por exceso de salida; sus cambios sin commitear se descartan. No se acepta un segundo monumento en el nodo OSM de las Cigüeñas.
+- `tests/model-lod-budget.test.ts` recorre los 48 grupos de GLB (`buildings` y `citykit`), valida la cabecera GLB 2.0 y exige que cada nivel de detalle tenga menos triángulos que el anterior, con topes de 15.000 / 6.000 / 500.
+
+### Verificación
+- `npx prettier --check --end-of-line auto tests/model-lod-budget.test.ts`, `npm run lint`, `npm run typecheck`, `npm test` (101 pruebas / 24 suites) y `npm run build` pasan correctamente.
+
+### Cómo probarlo
+- `npm test` comprueba el presupuesto de los 48 grupos de LOD sin cargar el navegador.
+
+## Vuelta 21 - Ajuste de colores en fachada ensanche
+
+### Hecho
+
+- Ajuste estilístico de colores en `BANDS.ensanche`: banda 0 (ladrillo caravista) y banda 2 (residencial coral) se maturan para acercarse a tonos de ladrillo/chal de Cáceres. Valores: banda 0 `#b14b34`/`#a5432e`/`#bc543c`/`#9c3e2a` → `#a04233`/`#943a2d`/`#aa493a`/`#8a3524` (menos saturado); banda 2 `#dfbaa2`/`#d6ae95`/`#e6c5af`/`#cda48b` → `#c89a7a`/`#bf8e6d`/`#cba58e`/`#b17863`. Mantienen `accent`, `trim`, `sill`, `windowStyle` y `masonry` intactos.
+
+### Verificación
+
+- `npx prettier --check --end-of-line auto src/world/building-materials.ts`, `npm run lint`, `npm run typecheck`, `npm test` (101 pruebas / 24 suites) y `npm run build` pasan correctamente.
+- Commits `010de26` y corrección documental siguiente, pusheados a `agent/opencode-full-game`.
+
+## Vuelta 22 - Ajuste de tejas tile (actualización)
+
+- Ajuste estilístico del color base tejado tile a `#a85a38` (más apagado) y la paleta `tones` a tonos de terracota cacereña menos naranja. No afecta al tejado moderno ni a otras geometrías.
+- Verificación real: `npx prettier --check --end-of-line auto src/world/building-materials.ts`, `npm run lint`, `npm run typecheck`, `npm test` (101 pruebas / 24 suites) y `npm run build` pasan. Commits `937c78a` y corrección documental siguiente, pusheados.
+
+## Vuelta 23 - Ajuste de colores en fachada casco
+
+### Hecho
+
+- Ajuste estilístico de colores en `BANDS.casco`: banda 1 (encalado de Plaza Mayor) muros a tonos blanco cálido más suaves (#f5f1e6, #f0ead3, #f8f3ec, #ebd8c4); banda 3 (mampostería histórica/terracota) a siena apagado cacereña (#d4a986, #c99c7a, #e1b899, #b88d6a). Solo se modifican los arrays `walls`; los demás arrays permanecen intactos. Es una decisión estilística, no una medición de fachadas reales.
+
+### Verificación
+
+- Verificación real: `npx prettier --check --end-of-line auto src/world/building-materials.ts`, `npm run lint`, `npm run typecheck`, `npm test` (101 pruebas / 24 suites) y `npm run build` pasan. El agente no commiteó; este cambio se commitea y pushea por separado.
+
+### Cómo probarlo
+
+- `npm run dev` y recorrer Plaza Mayor para observar los tonos cálidos de las fachadas blancas y terracota.
+
+## Vuelta 24 - Cristal vidrio apagado
+
+- En `src/world/building-materials.ts`, función `drawGlassPane`, se ajustan los tres `grad.addColorStop` del degradado del cristal a `#6fa5c2`, `#4a6f9e`, `#33547a` (azul-vidrio más apagado y neutro, coherente con el cielo de Cáceres). Se preserva el borde `#25292e`, el reflejo `rgb(240 251 255 / 38%)` y el marco. Es una decisión estilística documentada, no una medición.
+
+### Verificación
+
+- `npx prettier --check --end-of-line auto src/world/building-materials.ts`, `npm run lint`, `npm run typecheck`, `npm test` (101 pruebas / 24 suites) y `npm run build` pasan. Commit `357d4e9` pusheado.
+
+## Vuelta 25 - Coherencia del muro cortina
+
+### Hecho
+- En `drawMasonryTexture`, rama `curtain`, los tres colores del degradado pasan a `#6fa5c2`/`#4a6f9e`/`#33547a`, los mismos que `drawGlassPane` desde la vuelta 24. Fondo, `theme.trim` y otras ramas intactos.
+- El commit de docs del agente (`ef0d442`) reescribió ambos archivos en UTF‑16 y reformateó ~2.600 líneas; se restaura el contenido anterior y se escriben estas notas mínimas.
+
+### Verificación
+- `npx prettier --check --end-of-line auto src/world/building-materials.ts`, `npm run lint`, `npm run typecheck`, `npm test` (101 pruebas / 24 suites) y `npm run build` pasan. Commit de código `c4ec676`.
+
+## Vuelta 26 - Ajuste colores ladrillo ensanche
+
+### Hecho
+
+- En `src/world/building-materials.ts`, función `drawMasonryTexture`, rama `theme.masonry === 'brick'`: ajuste estilístico de los colores del ladrillo caravista a tonos más neutros y acordes con la paleta de ladrillo del ensanche. Mortero: `rgb(235 220 196 / 14%)` (antes `rgb(244 232 216 / 14%)`); tonos ladrillo: `rgb(235 200 160 / 9%)` y `rgb(75 25 10 / 8%)` (antes `rgb(255 210 175 / 9%)` y `rgb(80 28 14 / 8%)`). Se preservan las alfas `bh = 10`, `bw = 24`, el patrón de mosaico y todas las demás ramas/funciones. Es una decisión estilística documentada, no una medición.
+
+### Verificación
+
+- Verificación real: `npx prettier --check --end-of-line auto src/world/building-materials.ts`, `npm run lint`, `npm run typecheck`, `npm test` (101 pruebas / 24 suites) y `npm run build` pasan. Commit `e7efaea` pusheado.
+
+## Vuelta 27 - Ajuste color de junta en sillar ashlar
+
+### Hecho
+
+- En `src/world/building-materials.ts`, función `drawMasonryTexture`, rama `theme.masonry === 'ashlar'`: ajuste estilístico del color de la línea de mortero/junta de sillar a un tono más cálido y menos gris, acorde con la piedra monumental cacereña. Color anterior: `rgb(115 96 72 / 12%)` → nuevo color: `rgb(140 115 80 / 12%)`. Se preservan la alfa, `bh = 26`, el patrón de mosaico y todas las demás ramas/funciones. El commit `9c80181` había revertido sin querer el ladrillo de la vuelta 26; se restaura en el commit siguiente. Es una decisión estilística documentada, no una medición.
+
+### Verificación
+
+- Verificación real: `npx prettier --check --end-of-line auto src/world/building-materials.ts`, `npm run lint`, `npm run typecheck`, `npm test` (101 pruebas / 24 suites) y `npm run build` pasan.
+
+## Vuelta 28 - Ajuste de gradiente cenit
+
+- En `src/main.ts`, líneas 178-189, ajuste estilístico de los tres valores finales del degradado del cenit (`0.2`, `0.48`, `0.82` → `0.28`, `0.52`, `0.76`) para lograr un azul de cenit más apagado y coherente con el vidrio de las vueltas 24-25. No se modifican los valores del horizonte, el umbral `0.28`, ni la geometría, niebla, iluminación, ni sombras. Es una decisión estilística documentada, no una medición.
+
+### Verificación
+
+- Verificación real: `npx prettier --check --end-of-line auto src/main.ts`, `npm run lint`, `npm run typecheck`, `npm test` (101 pruebas / 24 suites) y `npm run build` pasan. El agente no commiteó y dejó `lint-output.txt` sin seguimiento; se elimina y se commitea el cambio aquí.
+
+## Vuelta 29 - Halo solar atenuado
+
+### Hecho
+- En `src/main.ts`, `sunCoronaMat`: color `0xffdf9a` → `0xf2d6ab` y opacidad `0.38` → `0.3` (Prettier normaliza el literal). Disco solar, geometría, posiciones, sombras y niebla intactos. Decisión estilística documentada, no una medición.
+
+### Verificación
+- Verificación real: `npx prettier --check --end-of-line auto src/main.ts`, `npm run lint`, `npm run typecheck`, `npm test` (101 pruebas / 24 suites) y `npm run build` pasan. El agente no añadió docs ni commit; se completa aquí.

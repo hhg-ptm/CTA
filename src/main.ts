@@ -161,7 +161,9 @@ renderer.setClearColor(fogColor);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(fogColor);
-scene.fog = new THREE.Fog(fogColor, quality.viewDistance * 0.45, quality.viewDistance * 1.05);
+// Exponential haze fades distant geometry smoothly, without the hard band of
+// linear fog. Density must scale with view distance or low presets stay clear.
+scene.fog = new THREE.FogExp2(fogColor, 1.2 / quality.viewDistance);
 
 // Gradient sky sphere with warm Iberian horizon and rich azure zenith.
 const skyGeometry = new THREE.SphereGeometry(quality.viewDistance * 1.25, 32, 16);
@@ -176,15 +178,15 @@ for (let i = 0; i < skyPositions.count; i += 1) {
   const r =
     t < 0.28
       ? THREE.MathUtils.lerp(0.96, 0.68, t / 0.28)
-      : THREE.MathUtils.lerp(0.68, 0.2, (t - 0.28) / 0.72);
+      : THREE.MathUtils.lerp(0.68, 0.28, (t - 0.28) / 0.72);
   const g =
     t < 0.28
       ? THREE.MathUtils.lerp(0.88, 0.81, t / 0.28)
-      : THREE.MathUtils.lerp(0.81, 0.48, (t - 0.28) / 0.72);
+      : THREE.MathUtils.lerp(0.81, 0.52, (t - 0.28) / 0.72);
   const b =
     t < 0.28
       ? THREE.MathUtils.lerp(0.78, 0.9, t / 0.28)
-      : THREE.MathUtils.lerp(0.9, 0.82, (t - 0.28) / 0.72);
+      : THREE.MathUtils.lerp(0.9, 0.76, (t - 0.28) / 0.72);
   skyColors[i * 3] = r;
   skyColors[i * 3 + 1] = g;
   skyColors[i * 3 + 2] = b;
@@ -218,9 +220,9 @@ const sunCoronaGeo = new THREE.RingGeometry(
   24,
 );
 const sunCoronaMat = new THREE.MeshBasicMaterial({
-  color: 0xffdf9a,
+  color: 0xf2d6ab,
   transparent: true,
-  opacity: 0.38,
+  opacity: 0.3,
   side: THREE.DoubleSide,
   depthWrite: false,
 });
@@ -241,7 +243,17 @@ const cameraRig = new CameraRig(camera, input, 5.2, 0.002, 2.07, -0.12);
 cameraRig.mode = 'thirdPerson';
 const logger = new Logger('world', 'info');
 const character = new Character();
-scene.add(new THREE.HemisphereLight('#b2d4f2', '#827462', 2.2));
+
+// Primary hemispheric lighting: bright sky, warm ground bounce for natural daylight
+const hemiLight = new THREE.HemisphereLight('#b2d4f2', '#827462', 2.2);
+scene.add(hemiLight);
+
+// Secondary ambient hemispheric light: subtle bounce light for depth and corner shading
+// Provides subtle occlusion in crevices without expensive SSAO pass
+const hemiAmbient = new THREE.HemisphereLight('#d4e6f8', '#6a5a4a', 0.45);
+hemiAmbient.position.set(0, 1, 0);
+scene.add(hemiAmbient);
+
 scene.add(character.group);
 
 // Dramatic warm afternoon sun angle creating authentic long shadows
@@ -257,8 +269,10 @@ sun.shadow.camera.left = -shadowSpan;
 sun.shadow.camera.right = shadowSpan;
 sun.shadow.camera.top = shadowSpan;
 sun.shadow.camera.bottom = -shadowSpan;
-sun.shadow.bias = -0.0003;
-sun.shadow.normalBias = 0.035;
+const shadowBias = -0.00025;
+const shadowNormalBias = 0.04;
+sun.shadow.bias = shadowBias;
+sun.shadow.normalBias = shadowNormalBias;
 scene.add(sun);
 scene.add(sun.target);
 

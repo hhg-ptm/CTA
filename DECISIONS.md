@@ -354,4 +354,113 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 - Los conos son semicírculos de 60° apuntando hacia la dirección del vehículo, con color amarillo para tráfico y rojo/azul pulsante para policía.
 - Esta visualización ayuda al jugador a anticipar movimientos de agentes y es compatible con la arquitectura radar existente de bajo coste.
 - Los blips reciben el `heading` real de `NpcSystem` y `PoliceSystem` (misma convención: delantero `(sin h, cos h)`). El cono se dibuja en el espacio XZ del contexto ya rotado del radar; por eso no se le aplica dos veces la rotación de la vista.
-- La integración se hará en `NpcSystem` y `PoliceSystem` al exponer la cabecera de cada vehículo; no se modifica el renderizado 3D ni se añaden assets externos.
+- `NpcSystem.getVehiclePositions()` y `PoliceSystem.getPatrolPositions()` exponen la cabecera de cada vehículo; no se modifica el renderizado 3D ni se añaden assets externos.
+
+# Render: filtrado de texturas de edificios (2026-11-28)
+
+- `magFilter` pasa de `NearestFilter` a `LinearFilter` en el atlas de City Kit y en las texturas GLB de `BlenderBuildingRenderer`; `minFilter` sigue lineal y sin mipmaps. Se suaviza el pixelado al acercarse a las fachadas sin añadir texturas ni coste de muestreo.
+
+# Render: iluminación ambiental dual (2026-11-28)
+
+- Se añade un segundo HemisphereLight (`hemiAmbient`) con intensidad 0.45 que complementa la luz solar direccional principal. La decisión de evitar SSAO por complejidad y coste de rendimiento permite obtener la misma profundidad visual con 0 draw calls adicionales.
+- El color del suelo del hemisferio secundario (`#6a5a4a`) aporta un toque cálido de "bounce light" en esquinas y huecos, mejorando la percepción de volumen sin cambiar el estilo low-poly.
+- Ubicación en dirección Y (cielo) para no interferir con la orientación de la luz solar. No se añaden dependencias ni assets externos.
+- El hemisferio principal `#b2d4f2 / #827462` mantiene su intensidad 2.2; el secundario `#d4e6f8 / #6a5a4a` a 0.45 proporciona una base de iluminación más rica en áreas sin sombra directa.
+
+# Render: niebla exponencial (2026-11-28)
+
+- `THREE.Fog` se sustituye por `THREE.FogExp2` para suavizar la transición de la geometría lejana. La densidad se deriva de `quality.viewDistance` (`1.2 / viewDistance`) en lugar de ser fija: con 0.00015 los presets de 500–900 m habrían quedado casi sin atmósfera.
+- La niebla no modifica draw calls ni triángulos. Queda pendiente una comparación visual en GPU real para afinar el factor 1.2.
+
+# LOD de monumentos (2026-11-28)
+
+- La función `addStarArch` extrae a una variable nombrada el cálculo de segmentos del anillo arqueado: LOD0 10 segmentos, LOD1 5 segmentos, LOD2+ 2 segmentos. Son los mismos valores que se usaban en la expresión en línea; el cambio es de legibilidad, no de rendimiento.
+- La silueta del Arco de la Estrella ya se preservaba a distancia con esos valores; no se ha modificado la geometría generada.
+- No se añaden assets ni se cambia la pipeline de datos oficiales.
+- Usa la infraestructura de LOD existente en `ChunkManager.setLod()` y las reglas de LOD0/1/2 ya definidas para edificios y chunks.
+
+# LOD para Torres de San Francisco (2026-11-28)
+
+- Las Torres de San Francisco (monumentos blancos en Plaza de San Jorge) ahora soportan LOD0/LOD1/LOD2.
+- Reducción de triángulos: LOD2 genera 8 triángulos por torre (4 caras, sin aguja) frente a 12 en LOD0 y LOD1, un 33% menos. Se conservan las cuatro caras para evitar huecos en la silueta.
+- Implementación: addSquareTower ahora recibe parámetro opcional lod?: number y genera geometría diferente según nivel. addSanFranciscoTowers expone el parámetro lod y lo pasa a addSquareTower.
+- Uso del sistema existente: aprovecha la infraestructura de LOD en ChunkManager.setLod() y las reglas de distancia ya definidas (LOD0 < 42m, LOD1 < 115m, LOD2 > 115m en profile "balanced").
+
+# LOD para Torre de la Concatedral (2026-11-28)
+
+- La Torre de la Concatedral (OSM w385037723) ahora soporta LOD0/LOD1/LOD2.
+- Reducción de triángulos: LOD2 genera 10 triángulos (4 caras + tapa) frente a 42 en LOD0/LOD1 (3 cuerpos, tapa y 4 flameros), un 76% menos. Se conserva la altura de 11,2 m sobre la cubierta para evitar un salto visible al cambiar de LOD.
+- Implementación: addConcatedralTower ahora recibe parámetro opcional lod?: number y genera geometría diferente según nivel.
+- Uso del sistema existente: aprovecha las mismas reglas de distancia LOD0/1/2 ya definidas.
+
+# Mejora de textura de piedra monumental (2026-11-28)
+
+- Se añaden motas dispersas en la textura procedural de piedra monumental (`drawMonumentStone()`) para sugerir el grano del granito cacereño. La posición depende de una semilla estable derivada de fila, piedra e iteración, sin aleatoriedad en tiempo de ejecución; las líneas de ancho completo que propuso el agente se descartaron porque parecían juntas de mortero.
+- La textura sigue siendo de 256×256 píxeles y usa el mismo atlas de colores base; el cambio es solo de generación de textura, sin nuevos assets ni draw calls.
+- La textura generada mantiene su resolución 256×256 y sigue usando el mismo atlas de colores base (`['#cebfa2', '#bfae92', '#c7b89c', '#b7a68a', '#d4c6aa']`) para preservar la coherencia estilizada.
+- Este es un incremento GRÁFICO con efecto visual medible: mejora la percepción de volumen en monumentos como la Catedral y torres históricas, sin cambiar la lógica de LOD ni añadir assets externos.
+
+# Paleta de ladrillo periférico (2026-11-28)
+
+- Se calientan los tonos de la banda `periferia` (ochre-brick): muros `#d4c19d`, `#c9b28d`, `#d8c5a5`, `#c0a57d`, con acento, moldura y antepecho coordinados. Es una decisión estilística documentada, no una medición de fachadas reales.
+- El cambio afecta solo a `BANDS` en `building-materials.ts`; no modifica texturas, geometría, LOD ni draw calls.
+
+# Limpieza de codificación DECISIONS.md (2026-11-28)
+
+- `DECISIONS.md` se ha reescrito sin la BOM UTF-8 que añadió un commit previo. El archivo empieza ahora en UTF-8 puro, sin alterar contenido ni formato.
+
+# Prueba de recuento de LOD monumental (2026-11-28)
+
+- `tests/landmark-lod.test.ts` deriva el número de triángulos de `BuildingGeometryWriter.build()` para la torre de la Concatedral y fija 42 en LOD0 y 10 en LOD2. Así el ahorro del 76% queda protegido por una prueba y no solo por la documentación.
+
+# LOD de la Torre de las Cigüeñas (2026-11-28)
+
+- Se rechaza el archivo `bujaco-tower.ts` propuesto: creaba una segunda torre en el mismo nodo OSM `n13723182454` y derivaba su orientación del primer edificio cualquiera de la lista, no de la huella del palacio. Eso duplicaría geometría e inventaría una orientación.
+- El nivel LOD2 se añade a `addCiguenasTower()`, que ya usa el punto OSM y la relación del palacio como anclas verificadas. Mantiene la silueta y la altura existentes (20,55 m sobre el terreno) con un solo cuerpo de 10 triángulos, frente a 300 en LOD0 y 260 en LOD1.
+- `tests/ciguenas-lod.test.ts` fija esos recuentos para impedir que aparezca una torre duplicada o que el LOD2 pierda la silueta.
+
+# Rechazo del autobús derivado del cupé (2026-11-28)
+
+- Se descarta `caceres-bus.glb`: escalar el cupé no produce un autobús y los pivotes declarados (±2,1 x, ±3,2 z) quedaban fuera de una carrocería de ±1,16 x, ±2,3 z. La documentación afirmaba dimensiones que el archivo no tenía.
+- El registro de `VehicleModelDescriptor` en `main.ts` tampoco habilitaba spawn: `spawnServiceVehicle()` sigue devolviendo `null` hasta que exista un cargador real. No se añade un asset de 786 KB que nadie carga.
+- `tests/vehicle-glb.test.ts` comprueba los límites GLB y los pivotes reales de los tres modelos embarcados para detectar este tipo de derivaciones falsas antes de aceptarlas.
+
+# Presupuesto de LOD en GLB (2026-11-28)
+
+- `tests/model-lod-budget.test.ts` lee los GLB locales y deriva los triángulos de los accesores de índices; no necesita GPU ni red. Los 48 grupos comprobados bajan de triángulos en cada nivel (máximos 12.146 / 5.278 / 336), por lo que los topes 15.000 / 6.000 / 500 dejan margen sin permitir regresiones grandes.
+
+# Ajuste estilístico de colores en fachada ensanche (2026-11-28)
+
+- Ajuste de colores en `BANDS.ensanche`: banda 0 (ladrillo caravista) y banda 2 (residencial coral) se maturan ligeramente para acercarse a tonos de ladrillo/chal de Cáceres. Valores: banda 0 muros `#b14b34`/`#a5432e`/`#bc543c`/`#9c3e2a` → `#a04233`/`#943a2d`/`#aa493a`/`#8a3524`; banda 2 muros `#dfbaa2`/`#d6ae95`/`#e6c5af`/`#cda48b` → `#c89a7a`/`#bf8e6d`/`#cba58e`/`#b17863`. No se modifican `accent`, `trim`, `sill`, `windowStyle` ni `masonry`. Es una decisión estilística, no una medición.
+
+# Ajuste estilístico de tejas tile (2026-11-28)
+
+- Ajuste del color base tejado tile de `#b96441` a `#a85a38` y la paleta `tones` de tejas a tonos más apagados de terracota cacereña (`#b56240`, `#c57c52`, `#a35436`, `#d08a62`, `#9e5835`). Es una decisión estilística, no una medición de tejados reales.
+
+# Ajuste estilístico de colores en fachada casco (2026-11-28)
+
+- Ajuste de colores en `BANDS.casco`: banda 1 (encalado de Plaza Mayor) muros a tonos blanco cálido más suaves (#f5f1e6, #f0ead3, #f8f3ec, #ebd8c4); banda 3 (mampostería histórica/terracota) a siena apagado cacereña (#d4a986, #c99c7a, #e1b899, #b88d6a). Solo se modifican los arrays `walls`; los demás arrays permanecen intactos. Es una decisión estilística, no una medición de fachadas reales.
+
+# Ajuste estilístico de degradado de cristal (2026-11-28)
+
+- En `drawGlassPane`, se ajustan los tres colores del degradado del vidrio a tonos más apagados y neutros (`#6fa5c2`, `#4a6f9e`, `#33547a`) coherentes con el cielo de Cáceres. Se preserva el borde `#25292e`, el reflejo `rgb(240 251 255 / 38%)` y el marco. Es una decisión estilística, no una medición.
+
+# Coherencia del muro cortina (2026-11-28)
+
+- La rama `curtain` de `drawMasonryTexture` adopta los mismos tres colores del degradado que `drawGlassPane` (`#6fa5c2`, `#4a6f9e`, `#33547a`) para evitar cristales de tonos dispares en el ensanche. Es una decisión estilística documentada, no una medición.
+
+# Ajuste estilístico de colores ladrillo ensanche (2026-11-28 - Vuelta 26)
+
+- En `drawMasonryTexture`, rama `theme.masonry === 'brick'`: ajuste de los colores del ladrillo caravista a tonos más neutros y acordes con la paleta de ladrillo del ensanche. Mortero: `rgb(235 220 196 / 14%)` (antes `rgb(244 232 216 / 14%)`); tonos ladrillo: `rgb(235 200 160 / 9%)` y `rgb(75 25 10 / 8%)` (antes `rgb(255 210 175 / 9%)` y `rgb(80 28 14 / 8%)`). Se preservan las alfas `bh = 10`, `bw = 24`, el patrón de mosaico y todas las demás ramas/funciones. Es una decisión estilística documentada, no una medición.
+
+# Ajuste estilístico de color de junta en sillar ashlar (2026-11-28 - Vuelta 27)
+
+- En `drawMasonryTexture`, rama `theme.masonry === 'ashlar'`: ajuste del color de la línea de mortero/junta de sillar a un tono más cálido y menos gris, acorde con la piedra monumental cacereña. Color anterior: `rgb(115 96 72 / 12%)` → nuevo color: `rgb(140 115 80 / 12%)`. Se preservan la alfa, `bh = 26`, el patrón de mosaico y todas las demás ramas/funciones. Es una decisión estilística documentada, no una medición.
+
+# Ajuste estilístico del cenit (2026-11-28 - Vuelta 28)
+
+- En `src/main.ts`, los valores finales del degradado del cenit pasan de `0.2`/`0.48`/`0.82` a `0.28`/`0.52`/`0.76` para un azul algo más apagado y coherente con el vidrio de las vueltas 24-25. Se preservan el horizonte, el umbral `0.28`, la geometría, la niebla y la iluminación. Es una decisión estilística documentada, no una medición.
+
+# Halo solar atenuado (2026-11-29 - Vuelta 29)
+
+- En `src/main.ts`, `sunCoronaMat` pasa de `0xffdf9a`/`0.38` a `0xf2d6ab`/`0.3` para un halo menos amarillo e intenso, coherente con el cenit apagado. Intactos el disco solar, la geometría, las posiciones, las sombras y la niebla. Es una decisión estilística documentada, no una medición.
