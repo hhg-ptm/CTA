@@ -431,4 +431,4 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 
 # Ajuste estilístico de colores en fachada ensanche (2026-11-28)
 
-- Ajuste de colores en `BANDS.ensanche`: banda 0 (ladrillo caravista) y banda 2 (residencial coral) se maturan ligeramente para acercarse a tonos de ladrillo/chal de Cáceres. Valores: banda 0 muros `#a04233` → `#943a2d`, `#a5432e` → `#943a2d`; banda 2 muros `#dfbaa2`/`#d6ae95`/`#e6c5af`/`#cda48b` → `#c89a7a`/`#bf8e6d`/`#cba58e`/`#b17863`. No se modifican `accent`, `trim`, `sill`, `windowStyle` ni `masonry`. Es una decisión estilística, no una medición.
+- Ajuste de colores en `BANDS.ensanche`: banda 0 (ladrillo caravista) y banda 2 (residencial coral) se maturan ligeramente para acercarse a tonos de ladrillo/chal de Cáceres. Valores: banda 0 muros `#b14b34`/`#a5432e`/`#bc543c`/`#9c3e2a` → `#a04233`/`#943a2d`/`#aa493a`/`#8a3524`; banda 2 muros `#dfbaa2`/`#d6ae95`/`#e6c5af`/`#cda48b` → `#c89a7a`/`#bf8e6d`/`#cba58e`/`#b17863`. No se modifican `accent`, `trim`, `sill`, `windowStyle` ni `masonry`. Es una decisión estilística, no una medición.
