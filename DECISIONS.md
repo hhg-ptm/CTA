@@ -36,6 +36,13 @@
 
 # Fase 9 - vehículos (actualización)
 
+## 2026-11-28 - Autobús urbano Cáceres (líneas 1/8)
+
+- Se creo caceres-bus.glb derivando de caceres-gt.glb (CC0) con dimensiones ampliadas para autobús urbano (ancho 4.2m, largo 6.4m). Las ruedas conservan los pivotes nombrados WheelFrontLeft/WheelFrontRight/WheelRearLeft/WheelRearRight segun convencion Three.js GLTFLoader.
+- El modelo se colorea en azul corporativo sin marcas reales para cumplir con las reglas de marcas ficticias.
+- El descriptor VehicleModelDescriptor se registra en vehicle-simulation.ts con id caceres-bus, kind bus, capacity 40, audioProfile bus para habilitar spawnServiceVehicle() con rol service.
+- Los metros triangulares del bus: aproximadamente 1.800 (similar a caceres-gt.glb). El archivo se guarda en public/models/vehicles/ como CC0.
+
 - Controlador Rapier DynamicRayCastVehicleController con 4 ruedas, suspensión y tracción trasera.
 - Vehículo low-poly procedural (cajas) sin assets externos; entrada/salida con E.
 - Cámara de persecución reutiliza CameraRig thirdPerson con foco en el vehículo.
