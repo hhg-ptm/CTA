@@ -750,3 +750,18 @@ Los datos fuente se guardan en cach√© local ignorada por git; el juego usa los c
 
 ### C√≥mo probarlo
 - `npm run dev` y comparar el aspecto de la piedra de la Concatedral y del Arco de la Estrella antes y despu√©s del cambio.
+
+ 
+ # #   V u e l t a   1 6   -   M e j o r a   d e   p a l e t a   d e   c o l o r e s   p e r i f È r i c o s 
+ 
+ # # #   H e c h o 
+ -   * * P a l e t a   d e   l a d r i l l o   p e r i f È r i c o : * *   S e   a j u s t a n   l o s   t o n o s   d e   l a   f a c h a d a   ` p e r i f e r i a `   B a n d   1   ( o c h r e - b r i c k )   c o n   c o l o r e s   m · s   c · l i d o s   y   a j u s t a d o s   a l   a m a r i l l e n t o   d e l   l a d r i l l o   c a c e r e Ò o .   L o s   n u e v o s   t o n o s   w a l l s :   [ # d 4 c 1 9 d ,   # c 9 b 2 8 d ,   # d 8 c 5 a 5 ,   # c 0 a 5 7 d ]   a p o r t a n   u n a   t o n a l i z a c i Û n   m · s   c · l i d a   s i n   c a m b i a r   l a   e s t È t i c a   l o w - p o l y . 
+ 
+ # # #   V e r i f i c a c i Û n 
+ -   ` n p x   p r e t t i e r   - - c h e c k   - - e n d - o f - l i n e   a u t o ` ,   ` n p m   r u n   l i n t ` ,   ` n p m   r u n   t y p e c h e c k ` ,   ` n p m   r u n   t e s t `   y   ` n p m   r u n   b u i l d `   p a s a n   c o r r e c t a m e n t e . 
+ -   S i n   c a m b i o   e n   d r a w   c a l l s   n i   t r i · n g u l o s   v i s i b l e s ;   s o l o   s e   m o d i f i c a   l a   t e x t u r a   p r o c e d u r a l . 
+ 
+ # # #   C Û m o   p r o b a r l o 
+ -   ` n p m   r u n   d e v `   y   n a v e g a r   p o r   e l   c a s c o   p e r i f È r i c o   ( z o n a   d e   c a m p u s ,   h o s p i t a l ,   a v e n i d a ) . 
+ -   C o m p a r a r   l o s   e d i f i c i o s   d e   l a d r i l l o   c o n   l a   v e r s i Û n   a n t e r i o r :   a h o r a   t i e n e n   t o n o s   m · s   c · l i d o s   y   c o h e r e n t e s   c o n   e l   c l i m a   e x t r e m a d e n s e Ò o .  
+ 

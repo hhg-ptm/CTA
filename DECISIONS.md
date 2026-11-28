@@ -399,3 +399,11 @@ Siguiendo las metodolog√≠as y directrices del repositorio `gamedev-skills` (`sou
 - La textura sigue siendo de 256√ó256 p√≠xeles y usa el mismo atlas de colores base; el cambio es solo de generaci√≥n de textura, sin nuevos assets ni draw calls.
 - La textura generada mantiene su resoluci√≥n 256√ó256 y sigue usando el mismo atlas de colores base (`['#cebfa2', '#bfae92', '#c7b89c', '#b7a68a', '#d4c6aa']`) para preservar la coherencia estilizada.
 - Este es un incremento GR√ÅFICO con efecto visual medible: mejora la percepci√≥n de volumen en monumentos como la Catedral y torres hist√≥ricas, sin cambiar la l√≥gica de LOD ni a√±adir assets externos.
+
+ 
+ #   M e j o r a   d e   p a l e t a   d e   c o l o r e s   p e r i f È r i c o s   ( 2 0 2 6 - 1 1 - 2 8 ) 
+ 
+ -   S e   a j u s t a n   l o s   t o n o s   d e   l a   f a c h a d a   ` p e r i f e r i a `   B a n d   1   ( o c h r e - b r i c k )   c o n   c o l o r e s   m · s   c · l i d o s   y   a j u s t a d o s   a l   a m a r i l l e n t o   d e l   l a d r i l l o   c a c e r e Ò o .   L o s   n u e v o s   t o n o s   w a l l s :   [ # d 4 c 1 9 d ,   # c 9 b 2 8 d ,   # d 8 c 5 a 5 ,   # c 0 a 5 7 d ]   a p o r t a n   u n a   t o n a l i z a c i Û n   m · s   c · l i d a   s i n   c a m b i a r   l a   e s t È t i c a   l o w - p o l y . 
+ -   E s t e   e s   u n   i n c r e m e n t o   G R ¡ F I C O   c o n   e f e c t o   v i s u a l   m e d i b l e :   m e j o r a   l a   c o h e r e n c i a   c r o m · t i c a   d e   l o s   e d i f i c i o s   p e r i f È r i c o s   ( c h a l e t s ,   b l o q u e s   r e s i d e n c i a l e s )   c o n   e l   c l i m a   e x t r e m a d e n s e Ò o . 
+ -   S i n   c a m b i o   e n   d r a w   c a l l s   n i   t r i · n g u l o s   v i s i b l e s ;   s o l o   s e   m o d i f i c a   l a   t e x t u r a   p r o c e d u r a l .  
+ 

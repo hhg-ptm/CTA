@@ -99,12 +99,12 @@ const BANDS: Readonly<Record<ZoneKind, readonly [BandTheme, BandTheme, BandTheme
       windowStyle: 'shuttered',
       masonry: 'limewash',
     },
-    // Band 1: Suburban ochre-brick apartment block
+    // Band 1: Suburban ochre-brick apartment block with warmer red tones
     {
-      walls: ['#d2b38c', '#c8a77f', '#dbbe99', '#be9d76'],
-      accent: '#d8d2c7',
-      trim: '#eae4d8',
-      sill: '#c5bfb5',
+      walls: ['#d4c19d', '#c9b28d', '#d8c5a5', '#c0a57d'],
+      accent: '#b8a88c',
+      trim: '#e5d9c0',
+      sill: '#c9b8a0',
       windowStyle: 'persiana',
       masonry: 'brick',
     },
