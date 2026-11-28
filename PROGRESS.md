@@ -832,3 +832,17 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 - Ajuste estilístico del color base tejado tile a `#a85a38` (más apagado) y la paleta `tones` a tonos de terracota cacereña menos naranja. No afecta al tejado moderno ni a otras geometrías.
 - Verificación real: `npx prettier --check --end-of-line auto src/world/building-materials.ts`, `npm run lint`, `npm run typecheck`, `npm test` (101 pruebas / 24 suites) y `npm run build` pasan. Commits `937c78a` y corrección documental siguiente, pusheados.
+
+## Vuelta 23 - Ajuste de colores en fachada casco
+
+### Hecho
+
+- Ajuste estilístico de colores en `BANDS.casco`: banda 1 (encalado de Plaza Mayor) muros a tonos blanco cálido más suaves (#f5f1e6, #f0ead3, #f8f3ec, #ebd8c4); banda 3 (mampostería histórica/terracota) a siena apagado cacereña (#d4a986, #c99c7a, #e1b899, #b88d6a). Solo se modifican los arrays `walls`; los demás arrays permanecen intactos. Es una decisión estilística, no una medición de fachadas reales.
+
+### Verificación
+
+- Verificación real: `npx prettier --check --end-of-line auto src/world/building-materials.ts`, `npm run lint`, `npm run typecheck`, `npm test` (101 pruebas / 24 suites) y `npm run build` pasan. El agente no commiteó; este cambio se commitea y pushea por separado.
+
+### Cómo probarlo
+
+- `npm run dev` y recorrer Plaza Mayor para observar los tonos cálidos de las fachadas blancas y terracota.

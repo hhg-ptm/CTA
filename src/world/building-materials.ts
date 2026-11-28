@@ -25,7 +25,7 @@ const BANDS: Readonly<Record<ZoneKind, readonly [BandTheme, BandTheme, BandTheme
     },
     // Band 1: Whitewashed Cáceres Plaza house ("encalado")
     {
-      walls: ['#f0eadf', '#ebe4d6', '#f4efe5', '#e6dfd0'],
+      walls: ['#f5f1e6', '#f0ead3', '#f8f3ec', '#ebd8c4'],
       accent: '#3e5440',
       trim: '#c9b89c',
       sill: '#dfd3bc',
@@ -43,7 +43,7 @@ const BANDS: Readonly<Record<ZoneKind, readonly [BandTheme, BandTheme, BandTheme
     },
     // Band 3: Sienna terracotta & historic church masonry
     {
-      walls: ['#cfa282', '#c79575', '#d9ad8e', '#be8e6e'],
+      walls: ['#d4a986', '#c99c7a', '#e1b899', '#b88d6a'],
       accent: '#4f3b2e',
       trim: '#e6ccb4',
       sill: '#dec5ad',

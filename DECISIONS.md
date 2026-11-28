@@ -436,3 +436,7 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 # Ajuste estilístico de tejas tile (2026-11-28)
 
 - Ajuste del color base tejado tile de `#b96441` a `#a85a38` y la paleta `tones` de tejas a tonos más apagados de terracota cacereña (`#b56240`, `#c57c52`, `#a35436`, `#d08a62`, `#9e5835`). Es una decisión estilística, no una medición de tejados reales.
+
+# Ajuste estilístico de colores en fachada casco (2026-11-28)
+
+- Ajuste de colores en `BANDS.casco`: banda 1 (encalado de Plaza Mayor) muros a tonos blanco cálido más suaves (#f5f1e6, #f0ead3, #f8f3ec, #ebd8c4); banda 3 (mampostería histórica/terracota) a siena apagado cacereña (#d4a986, #c99c7a, #e1b899, #b88d6a). Solo se modifican los arrays `walls`; los demás arrays permanecen intactos. Es una decisión estilística, no una medición de fachadas reales.
