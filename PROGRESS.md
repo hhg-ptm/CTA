@@ -616,3 +616,24 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 ### Cómo probarlo
 - `npm run dev` y abrir `http://localhost:5173/?debug=1&world=cc-monumental`; acercarse al GT, pulsar `E`, conducir con `W/A/S/D` y el freno de mano con `Espacio`.
 - En consola: `__CTA_DEBUG__.vehicleApi.enterVehicle()`, `getControlledVehicle()` y `__CTA_DEBUG__.metrics().vehicleSimulation` / `.trafficEvents`.
+
+## Vuelta 9 - Mejora de filtrado de texturas (actualización)
+
+### Hecho
+- Cambio de `magFilter` de `NearestFilter` a `LinearFilter` en texturas GLB de City Kit y edificios Blender.
+- Suavizado de artefactos pixelados en materiales sin cambiar la estética low-poly.
+- Aplicado a `src/world/blender-building-renderer.ts` y `src/world/city-kit.ts`.
+- Sin impacto en rendimiento; mantiene los mismos draw calls y triángulos.
+
+### Verificación
+- `npx prettier --check --end-of-line auto`, `npm run lint`, `npm run typecheck`, `npm test` (96 pruebas) y `npm run build` pasan correctamente.
+- Commit: `4da10b3 feat: improve texture filtering for smoother material appearance`.
+
+### Pendiente
+- Continuar con mejoras visuales menores o fidelidad de datos geográficos.
+- Revisar auditoría visual humana de los 12 arquetipos de edificios (fase 6).
+
+### Cómo probarlo
+- `npm run dev` y abrir `http://localhost:5173/?debug=1`.
+- Comparar los edificios en Plaza Mayor y calles arboladas con la versión anterior.
+- Los materiales ahora tienen un aspecto ligeramente más suave sin perder el estilo bajo polígono.
