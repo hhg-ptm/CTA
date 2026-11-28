@@ -354,4 +354,8 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 - Los conos son semicírculos de 60° apuntando hacia la dirección del vehículo, con color amarillo para tráfico y rojo/azul pulsante para policía.
 - Esta visualización ayuda al jugador a anticipar movimientos de agentes y es compatible con la arquitectura radar existente de bajo coste.
 - Los blips reciben el `heading` real de `NpcSystem` y `PoliceSystem` (misma convención: delantero `(sin h, cos h)`). El cono se dibuja en el espacio XZ del contexto ya rotado del radar; por eso no se le aplica dos veces la rotación de la vista.
-- La integración se hará en `NpcSystem` y `PoliceSystem` al exponer la cabecera de cada vehículo; no se modifica el renderizado 3D ni se añaden assets externos.
+- `NpcSystem.getVehiclePositions()` y `PoliceSystem.getPatrolPositions()` exponen la cabecera de cada vehículo; no se modifica el renderizado 3D ni se añaden assets externos.
+
+# Render: filtrado de texturas de edificios (2026-11-28)
+
+- `magFilter` pasa de `NearestFilter` a `LinearFilter` en el atlas de City Kit y en las texturas GLB de `BlenderBuildingRenderer`; `minFilter` sigue lineal y sin mipmaps. Se suaviza el pixelado al acercarse a las fachadas sin añadir texturas ni coste de muestreo.
