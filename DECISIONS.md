@@ -371,3 +371,10 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 
 - `THREE.Fog` se sustituye por `THREE.FogExp2` para suavizar la transición de la geometría lejana. La densidad se deriva de `quality.viewDistance` (`1.2 / viewDistance`) en lugar de ser fija: con 0.00015 los presets de 500–900 m habrían quedado casi sin atmósfera.
 - La niebla no modifica draw calls ni triángulos. Queda pendiente una comparación visual en GPU real para afinar el factor 1.2.
+
+# LOD de monumentos (2026-11-28)
+
+- La función `addStarArch` refactoriza el cálculo de segmentos del anillo arqueado para usar un número explícito por nivel de detalle: LOD0 10 segmentos (full detail), LOD1 5 segmentos (reducido), LOD2+ 2 segmentos (mínimo).
+- La silueta del Arco de la Estrella se preserva a distancia mientras se reduce la carga geométrica en LOD alto.
+- La mejora es puramente geométrica, sin nuevos assets ni cambios en la pipeline de datos oficiales.
+- Usa la infraestructura de LOD existente en `ChunkManager.setLod()` y las reglas de LOD0/1/2 ya definidas para edificios y chunks.
