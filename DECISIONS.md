@@ -440,3 +440,7 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 # Ajuste estilístico de colores en fachada casco (2026-11-28)
 
 - Ajuste de colores en `BANDS.casco`: banda 1 (encalado de Plaza Mayor) muros a tonos blanco cálido más suaves (#f5f1e6, #f0ead3, #f8f3ec, #ebd8c4); banda 3 (mampostería histórica/terracota) a siena apagado cacereña (#d4a986, #c99c7a, #e1b899, #b88d6a). Solo se modifican los arrays `walls`; los demás arrays permanecen intactos. Es una decisión estilística, no una medición de fachadas reales.
+
+# Ajuste estilístico de degradado de cristal (2026-11-28)
+
+- En `drawGlassPane`, se ajustan los tres colores del degradado del vidrio a tonos más apagados y neutros (`#6fa5c2`, `#4a6f9e`, `#33547a`) coherentes con el cielo de Cáceres. Se preserva el borde `#25292e`, el reflejo `rgb(240 251 255 / 38%)` y el marco. Es una decisión estilística, no una medición.

@@ -239,9 +239,9 @@ function drawGlassPane(
   ctx.fillStyle = '#25292e';
   ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
   const grad = ctx.createLinearGradient(x, y, x + w, y + h);
-  grad.addColorStop(0, '#78bfe3');
-  grad.addColorStop(0.55, '#3e7da1');
-  grad.addColorStop(1, '#24526b');
+  grad.addColorStop(0, '#6fa5c2');
+  grad.addColorStop(0.55, '#4a6f9e');
+  grad.addColorStop(1, '#33547a');
   ctx.fillStyle = grad;
   ctx.fillRect(x, y, w, h);
   ctx.fillStyle = 'rgb(240 251 255 / 38%)';
