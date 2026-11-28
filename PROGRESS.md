@@ -831,4 +831,4 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 ## Vuelta 22 - Ajuste de tejas tile (actualización)
 
 - Ajuste estilístico del color base tejado tile a `#a85a38` (más apagado) y la paleta `tones` a tonos de terracota cacereña menos naranja. No afecta al tejado moderno ni a otras geometrías.
-- Verificación: lint, typecheck, tests y build pasan. Commit `a8f2c1e` pusheado a `agent/opencode-full-game`.
+- Verificación real: `npx prettier --check --end-of-line auto src/world/building-materials.ts`, `npm run lint`, `npm run typecheck`, `npm test` (101 pruebas / 24 suites) y `npm run build` pasan. Commits `937c78a` y corrección documental siguiente, pusheados.
