@@ -738,3 +738,15 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 - Navegar a la Concatedral y acercarse a la torre occidental.
 - Usar `?quality=performance` o alejarse para ver LOD2.
 - Verificar en consola que la torre sigue renderizando correctamente.
+
+## Vuelta 15 - Grano de piedra monumental
+
+### Hecho
+- `drawMonumentStone()` añade motas claras y oscuras dispersas con semilla estable, en lugar de las líneas horizontales continuas propuestas inicialmente, que recordaban a juntas de mortero.
+- La textura sigue siendo de 256×256 píxeles y no añade assets ni draw calls.
+
+### Verificación
+- `npx prettier --check --end-of-line auto`, `npm run lint`, `npm run typecheck`, `npm test` (96 pruebas / 20 suites) y `npm run build` pasan correctamente.
+
+### Cómo probarlo
+- `npm run dev` y comparar el aspecto de la piedra de la Concatedral y del Arco de la Estrella antes y después del cambio.

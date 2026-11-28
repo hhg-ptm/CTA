@@ -395,6 +395,7 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 
 # Mejora de textura de piedra monumental (2026-11-28)
 
-- Se añade variación de grano sutil en la textura procedural de piedra monumental (`drawMonumentStone()`) para reflejar mejor la autenticidad del granito cacereño. Los granos se distribuyen con una semilla espacial estable y se añaden en patrones de 8 píxeles verticales, aportando profundidad visual sin aumentar los draw calls.
+- Se añaden motas dispersas en la textura procedural de piedra monumental (`drawMonumentStone()`) para sugerir el grano del granito cacereño. La posición depende de una semilla estable derivada de fila, piedra e iteración, sin aleatoriedad en tiempo de ejecución; las líneas de ancho completo que propuso el agente se descartaron porque parecían juntas de mortero.
+- La textura sigue siendo de 256×256 píxeles y usa el mismo atlas de colores base; el cambio es solo de generación de textura, sin nuevos assets ni draw calls.
 - La textura generada mantiene su resolución 256×256 y sigue usando el mismo atlas de colores base (`['#cebfa2', '#bfae92', '#c7b89c', '#b7a68a', '#d4c6aa']`) para preservar la coherencia estilizada.
 - Este es un incremento GRÁFICO con efecto visual medible: mejora la percepción de volumen en monumentos como la Catedral y torres históricas, sin cambiar la lógica de LOD ni añadir assets externos.
