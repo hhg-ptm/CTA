@@ -452,3 +452,7 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 # Ajuste estilístico de colores ladrillo ensanche (2026-11-28 - Vuelta 26)
 
 - En `drawMasonryTexture`, rama `theme.masonry === 'brick'`: ajuste de los colores del ladrillo caravista a tonos más neutros y acordes con la paleta de ladrillo del ensanche. Mortero: `rgb(235 220 196 / 14%)` (antes `rgb(244 232 216 / 14%)`); tonos ladrillo: `rgb(235 200 160 / 9%)` y `rgb(75 25 10 / 8%)` (antes `rgb(255 210 175 / 9%)` y `rgb(80 28 14 / 8%)`). Se preservan las alfas `bh = 10`, `bw = 24`, el patrón de mosaico y todas las demás ramas/funciones. Es una decisión estilística documentada, no una medición.
+
+# Ajuste estilístico de color de junta en sillar ashlar (2026-11-28 - Vuelta 27)
+
+- En `drawMasonryTexture`, rama `theme.masonry === 'ashlar'`: ajuste del color de la línea de mortero/junta de sillar a un tono más cálido y menos gris, acorde con la piedra monumental cacereña. Color anterior: `rgb(115 96 72 / 12%)` → nuevo color: `rgb(140 115 80 / 12%)`. Se preservan las alfas `bh = 26`, `bw = 52` (implícito), el patrón de mosaico y todas las demás ramas/funciones. Es una decisión estilística documentada, no una medición.

@@ -873,3 +873,13 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 ### Verificación
 
 - Verificación real: `npx prettier --check --end-of-line auto src/world/building-materials.ts`, `npm run lint`, `npm run typecheck`, `npm test` (101 pruebas / 24 suites) y `npm run build` pasan. Commit `e7efaea` pusheado.
+
+## Vuelta 27 - Ajuste color de junta en sillar ashlar
+
+### Hecho
+
+- En `src/world/building-materials.ts`, función `drawMasonryTexture`, rama `theme.masonry === 'ashlar'`: ajuste estilístico del color de la línea de mortero/junta de sillar a un tono más cálido y menos gris, acorde con la piedra monumental cacereña. Color anterior: `rgb(115 96 72 / 12%)` → nuevo color: `rgb(140 115 80 / 12%)`. Se preservan las alfas `bh = 26`, `bw = 52` (implícito), el patrón de mosaico y todas las demás ramas/funciones. Es una decisión estilística documentada, no una medición.
+
+### Verificación
+
+- Verificación real: `npx prettier --check --end-of-line auto src/world/building-materials.ts`, `npm run lint`, `npm run typecheck`, `npm test` (101 pruebas / 24 suites) y `npm run build` pasan.
