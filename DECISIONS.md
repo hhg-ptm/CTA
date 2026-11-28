@@ -455,4 +455,4 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 
 # Ajuste estilístico de color de junta en sillar ashlar (2026-11-28 - Vuelta 27)
 
-- En `drawMasonryTexture`, rama `theme.masonry === 'ashlar'`: ajuste del color de la línea de mortero/junta de sillar a un tono más cálido y menos gris, acorde con la piedra monumental cacereña. Color anterior: `rgb(115 96 72 / 12%)` → nuevo color: `rgb(140 115 80 / 12%)`. Se preservan las alfas `bh = 26`, `bw = 52` (implícito), el patrón de mosaico y todas las demás ramas/funciones. Es una decisión estilística documentada, no una medición.
+- En `drawMasonryTexture`, rama `theme.masonry === 'ashlar'`: ajuste del color de la línea de mortero/junta de sillar a un tono más cálido y menos gris, acorde con la piedra monumental cacereña. Color anterior: `rgb(115 96 72 / 12%)` → nuevo color: `rgb(140 115 80 / 12%)`. Se preservan la alfa, `bh = 26`, el patrón de mosaico y todas las demás ramas/funciones. Es una decisión estilística documentada, no una medición.

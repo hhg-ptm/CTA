@@ -159,10 +159,10 @@ function drawMasonryTexture(
     const bw = 24;
     for (let by = 0; by < tile; by += bh) {
       const offset = ((by / bh) % 2) * (bw / 2);
-      ctx.fillStyle = 'rgb(244 232 216 / 14%)';
+      ctx.fillStyle = 'rgb(235 220 196 / 14%)';
       ctx.fillRect(x, y + by, tile, 1);
       for (let bx = -offset; bx < tile; bx += bw) {
-        ctx.fillStyle = next() > 0.5 ? 'rgb(255 210 175 / 9%)' : 'rgb(80 28 14 / 8%)';
+        ctx.fillStyle = next() > 0.5 ? 'rgb(235 200 160 / 9%)' : 'rgb(75 25 10 / 8%)';
         ctx.fillRect(x + Math.max(0, bx + 1), y + by + 1, Math.min(bw - 1.5, tile - bx), bh - 1.2);
       }
     }

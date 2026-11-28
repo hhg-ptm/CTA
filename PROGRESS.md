@@ -878,7 +878,7 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Hecho
 
-- En `src/world/building-materials.ts`, función `drawMasonryTexture`, rama `theme.masonry === 'ashlar'`: ajuste estilístico del color de la línea de mortero/junta de sillar a un tono más cálido y menos gris, acorde con la piedra monumental cacereña. Color anterior: `rgb(115 96 72 / 12%)` → nuevo color: `rgb(140 115 80 / 12%)`. Se preservan las alfas `bh = 26`, `bw = 52` (implícito), el patrón de mosaico y todas las demás ramas/funciones. Es una decisión estilística documentada, no una medición.
+- En `src/world/building-materials.ts`, función `drawMasonryTexture`, rama `theme.masonry === 'ashlar'`: ajuste estilístico del color de la línea de mortero/junta de sillar a un tono más cálido y menos gris, acorde con la piedra monumental cacereña. Color anterior: `rgb(115 96 72 / 12%)` → nuevo color: `rgb(140 115 80 / 12%)`. Se preservan la alfa, `bh = 26`, el patrón de mosaico y todas las demás ramas/funciones. El commit `9c80181` había revertido sin querer el ladrillo de la vuelta 26; se restaura en el commit siguiente. Es una decisión estilística documentada, no una medición.
 
 ### Verificación
 
