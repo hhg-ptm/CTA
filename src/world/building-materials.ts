@@ -201,9 +201,9 @@ function drawMasonryTexture(
     ctx.fillStyle = '#364d59';
     ctx.fillRect(x + 4, y + 6, tile - 8, tile - 14);
     const grad = ctx.createLinearGradient(x, y, x + tile, y + tile);
-    grad.addColorStop(0, '#78b4d4');
-    grad.addColorStop(0.55, '#4682a4');
-    grad.addColorStop(1, '#2b556c');
+    grad.addColorStop(0, '#6fa5c2');
+    grad.addColorStop(0.55, '#4a6f9e');
+    grad.addColorStop(1, '#33547a');
     ctx.fillStyle = grad;
     ctx.fillRect(x + 8, y + 10, tile - 16, tile - 22);
     ctx.fillStyle = theme.trim;
