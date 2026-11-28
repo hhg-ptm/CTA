@@ -764,3 +764,16 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Cómo probarlo
 - `npm run dev` y recorrer la periferia (campus, hospital, avenidas) comparando el tono de los edificios de ladrillo.
+
+## Vuelta 17 - Prueba de LOD y limpieza de codificación
+
+### Hecho
+- `tests/landmark-lod.test.ts` comprueba el ahorro real del LOD2 de la Concatedral: 42 triángulos de piedra en LOD0 frente a 10 en LOD2. La prueba fallaría si alguien reduciera o eliminara el detalle distinto de la torre.
+- `DECISIONS.md` se escribe sin la BOM UTF-8 heredada; el resto del contenido y el formato no cambian. No se pasa Prettier a los documentos porque reescribiría todo el archivo por su formato previo.
+
+### Verificación
+- `npx prettier --check --end-of-line auto tests/landmark-lod.test.ts`, `npm run lint`, `npm run typecheck`, `npm test` (97 pruebas / 21 suites) y `npm run build` pasan correctamente.
+- Commit del agente: `fb86fcc fix(docs): remove UTF-8 BOM from DECISIONS.md`.
+
+### Cómo probarlo
+- `npm test` ejecuta la nueva prueba de recuento de triángulos del LOD monumental.

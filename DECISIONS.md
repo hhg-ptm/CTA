@@ -404,3 +404,11 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 
 - Se calientan los tonos de la banda `periferia` (ochre-brick): muros `#d4c19d`, `#c9b28d`, `#d8c5a5`, `#c0a57d`, con acento, moldura y antepecho coordinados. Es una decisión estilística documentada, no una medición de fachadas reales.
 - El cambio afecta solo a `BANDS` en `building-materials.ts`; no modifica texturas, geometría, LOD ni draw calls.
+
+# Limpieza de codificación DECISIONS.md (2026-11-28)
+
+- `DECISIONS.md` se ha reescrito sin la BOM UTF-8 que añadió un commit previo. El archivo empieza ahora en UTF-8 puro, sin alterar contenido ni formato.
+
+# Prueba de recuento de LOD monumental (2026-11-28)
+
+- `tests/landmark-lod.test.ts` deriva el número de triángulos de `BuildingGeometryWriter.build()` para la torre de la Concatedral y fija 42 en LOD0 y 10 en LOD2. Así el ahorro del 76% queda protegido por una prueba y no solo por la documentación.
