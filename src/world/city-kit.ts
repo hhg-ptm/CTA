@@ -87,7 +87,7 @@ function partsFromGltf(gltf: GLTF, sharedMaterials: Map<string, THREE.Material>)
         material = existing;
       } else {
         if (source instanceof THREE.MeshStandardMaterial && source.map) {
-          source.map.magFilter = THREE.NearestFilter;
+          source.map.magFilter = THREE.LinearFilter;
           source.map.minFilter = THREE.LinearFilter;
           source.map.generateMipmaps = false;
           source.map.needsUpdate = true;

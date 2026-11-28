@@ -190,7 +190,7 @@ export class BlenderBuildingRenderer {
         source.emissiveMap,
       ]) {
         if (!tex) continue;
-        tex.magFilter = THREE.NearestFilter;
+        tex.magFilter = THREE.LinearFilter;
         tex.minFilter = THREE.LinearFilter;
         tex.generateMipmaps = false;
         tex.needsUpdate = true;
