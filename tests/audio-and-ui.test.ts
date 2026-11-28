@@ -96,4 +96,57 @@ describe('Minimap', () => {
     minimap.update(0, 0, 0, false, 0, [], [], 0.016);
     expect(hasClass('pursuit')).toBe(false);
   });
+
+  it('renders direction cones for traffic and police with heading data', () => {
+    // Create mock canvas with spy on stroke and lineTo to verify cone drawing
+    let strokeCalls = 0;
+    let lineToCalls = 0;
+    const mockCtx = {
+      clearRect: () => {},
+      save: () => {},
+      restore: () => {},
+      beginPath: () => {},
+      arc: () => {},
+      clip: () => {},
+      fillRect: () => {},
+      translate: () => {},
+      rotate: () => {},
+      moveTo: () => {},
+      lineTo: () => { lineToCalls += 1; },
+      stroke: () => { strokeCalls += 1; },
+      fill: () => {},
+      fillText: () => {},
+      closePath: () => {},
+    } as unknown as CanvasRenderingContext2D;
+
+    const canvas = {
+      width: 168,
+      height: 168,
+      getContext: () => mockCtx,
+      parentElement: { classList: { add: () => {}, remove: () => {} } },
+    } as unknown as HTMLCanvasElement;
+
+    const minimap = new Minimap(canvas);
+
+    // Test with heading values (north = 0, east = PI/2, south = PI, west = 3PI/2)
+    minimap.update(
+      0,
+      0,
+      0,
+      false,
+      0,
+      [
+        { x: 10, z: 0, heading: 0 }, // North - should render cone pointing up
+      ],
+      [
+        { x: 0, z: 10, heading: Math.PI }, // South - should render cone pointing down
+      ],
+      0.016,
+    );
+
+    // Direction cones should trigger additional stroke() calls
+    // Each vehicle with heading draws a cone (3 lineTo calls + 1 stroke)
+    expect(strokeCalls).toBeGreaterThan(0);
+    expect(lineToCalls).toBeGreaterThan(0);
+  });
 });
