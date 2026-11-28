@@ -341,4 +341,64 @@ export class AudioSystem {
       // Ignore error
     }
   }
+
+  /**
+   * Updates engine pitch with optional Doppler effect for passing vehicles.
+   * When the player hears another vehicle approaching or receding, the pitch
+   * shifts slightly to convey speed and direction. Call when passing NPCs.
+   * @param isActive Whether the engine audio should be active
+   * @param speed Current vehicle speed in m/s (0 for ambient traffic)
+   * @param throttle Whether accelerator is pressed
+   * @param playerX Player world X position
+   * @param playerZ Player world Z position
+   * @param vehicleX Vehicle sound source X position
+   * @param vehicleZ Vehicle sound source Z position
+   * @param vehicleHeading Vehicle forward angle in radians
+   */
+  updateVehicleEngineWithDoppler(
+    isActive: boolean,
+    speed: number,
+    throttle: boolean,
+    playerX: number,
+    playerZ: number,
+    vehicleX: number,
+    vehicleZ: number,
+    vehicleHeading: number,
+  ): void {
+    if (!this.initialized || !this.context || !this.engineOsc || !this.engineFilter) return;
+    const now = this.context.currentTime;
+    const speedRatio = Math.min(speed / 24, 1);
+    const baseFreq = 42 + speedRatio * 155 + (throttle ? 18 : 0);
+    const targetCutoff = 280 + speedRatio * 900 + (throttle ? 320 : 0);
+    const targetVolume = 0.28 + speedRatio * 0.22;
+
+    // Calculate Doppler shift based on relative position and motion
+    const dx = vehicleX - playerX;
+    const dz = vehicleZ - playerZ;
+    const dist = Math.hypot(dx, dz);
+    if (dist > 0.1 && dist < 80) {
+      // Normalize vector from vehicle to player
+      const nx = dx / dist;
+      const nz = dz / dist;
+      // Vehicle forward direction (heading points where nose faces)
+      const vx = Math.sin(vehicleHeading);
+      const vz = Math.cos(vehicleHeading);
+      // Dot product: positive when approaching, negative when receding
+      const approach = nx * vx + nz * vz;
+      // Doppler effect: ~0.1% pitch shift per m/s at 343 m/s speed of sound
+      const dopplerFactor = 1 + (speed * approach * 0.0003) / Math.max(dist, 1);
+      const freqMod = baseFreq * Math.max(0.85, Math.min(1.15, dopplerFactor));
+
+      if (!isActive) {
+        this.engineGain?.gain.setTargetAtTime(0, now, 0.15);
+        return;
+      }
+      this.engineOsc?.frequency.setTargetAtTime(freqMod, now, 0.12);
+      this.engineFilter?.frequency.setTargetAtTime(targetCutoff, now, 0.1);
+      this.engineGain?.gain.setTargetAtTime(targetVolume, now, 0.12);
+    } else {
+      // Normal engine update without Doppler
+      this.updateVehicleEngine(isActive, speed, throttle);
+    }
+  }
 }
