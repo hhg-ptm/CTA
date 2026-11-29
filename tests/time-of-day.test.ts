@@ -18,6 +18,8 @@ function makeTargets(): TimeOfDayTargets {
     hemiAmbient: new THREE.HemisphereLight(),
     sunDisk: new THREE.Mesh(new THREE.CircleGeometry(20, 8), new THREE.MeshBasicMaterial()),
     sunCorona: new THREE.Mesh(new THREE.RingGeometry(20, 40, 8), new THREE.MeshBasicMaterial()),
+    moonDisk: new THREE.Mesh(new THREE.CircleGeometry(20, 8), new THREE.MeshBasicMaterial()),
+    moonCorona: new THREE.Mesh(new THREE.RingGeometry(20, 40, 8), new THREE.MeshBasicMaterial()),
     fog: new THREE.FogExp2(0xc8d7df, 0.001),
     background: new THREE.Color(),
     viewDistance,

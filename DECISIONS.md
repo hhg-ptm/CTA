@@ -520,3 +520,7 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 # Sol visible en el cielo (2026-11-29)
 
 - El disco estaba fuera del frustum y además anclado a `focus.y * 0.2`, por lo que no se veía en terreno alto; se ancla al jugador y se acerca sin ampliar el far plane. Se descartaron marquesinas GLB (0,1 % >10) y subir el cupo de balcones (0,0 %). Sin assets ni dependencias nuevas.
+
+# Luna nocturna (2026-11-29)
+
+- Se añade un disco y halo lunares procedurales en la dirección opuesta al sol, atenuados para que el bloom no inunde el cielo (43,8 % de píxeles >10; luminancia 46,2 → 67,4). Se descartó reforzar el emisivo de farolas: los chunks no contienen ninguna farola (0,1 % >10). Sin assets ni dependencias nuevas.

@@ -9,6 +9,8 @@ export interface TimeOfDayTargets {
   readonly hemiAmbient: THREE.HemisphereLight;
   readonly sunDisk: THREE.Mesh<THREE.CircleGeometry, THREE.MeshBasicMaterial>;
   readonly sunCorona: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
+  readonly moonDisk: THREE.Mesh<THREE.CircleGeometry, THREE.MeshBasicMaterial>;
+  readonly moonCorona: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
   readonly fog: THREE.FogExp2;
   readonly background: THREE.Color;
   readonly viewDistance: number;
@@ -81,7 +83,17 @@ export class TimeOfDay {
     if (this.lightDirection.y < 0.08) this.lightDirection.y = 0.08;
     this.lightDirection.normalize();
 
-    const { sun, hemiLight, hemiAmbient, sunDisk, sunCorona, fog, background } = this.targets;
+    const {
+      sun,
+      hemiLight,
+      hemiAmbient,
+      sunDisk,
+      sunCorona,
+      moonDisk,
+      moonCorona,
+      fog,
+      background,
+    } = this.targets;
     sun.color
       .copy(this.nightSun)
       .lerp(this.daySun, daylight)
@@ -111,6 +123,12 @@ export class TimeOfDay {
     sunCorona.material.color.copy(this.nightCorona).lerp(this.dayCorona, daylight);
     sunCorona.material.opacity = 0.08 + 0.34 * daylight + 0.12 * twilight;
 
+    const moonlight = 1 - daylight;
+    moonDisk.material.opacity = moonlight;
+    moonCorona.material.opacity = 0.2 * moonlight;
+    moonDisk.visible = moonlight > 0.05;
+    moonCorona.visible = moonlight > 0.05;
+
     this.horizonColor
       .copy(this.nightHorizon)
       .lerp(this.dayHorizon, daylight)
@@ -129,6 +147,15 @@ export class TimeOfDay {
     sunDisk.lookAt(focus.x, skyHeight, focus.z);
     sunCorona.position.copy(sunDisk.position);
     sunCorona.lookAt(focus.x, skyHeight, focus.z);
+    // The moon rides the opposite sky direction, so it rises as the sun sets.
+    moonDisk.position.set(
+      focus.x - this.diskDirection.x * diskDistance,
+      focus.y - this.diskDirection.y * diskDistance,
+      focus.z - this.diskDirection.z * diskDistance,
+    );
+    moonDisk.lookAt(focus.x, focus.y, focus.z);
+    moonCorona.position.copy(moonDisk.position);
+    moonCorona.lookAt(focus.x, focus.y, focus.z);
   }
 
   private applySkyColors(): void {

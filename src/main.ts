@@ -239,6 +239,34 @@ sunCorona.position.copy(sunDisk.position);
 sunCorona.lookAt(0, 0, 0);
 scene.add(sunCorona);
 
+// Pale moon and soft halo; the night counterpart of the Iberian daylight sky.
+const moonDiskGeo = new THREE.CircleGeometry(quality.viewDistance * 0.022, 24);
+const moonDiskMat = new THREE.MeshBasicMaterial({
+  color: 0xeef3ff,
+  transparent: true,
+  side: THREE.DoubleSide,
+  depthWrite: false,
+  fog: false,
+});
+const moonDisk = new THREE.Mesh(moonDiskGeo, moonDiskMat);
+scene.add(moonDisk);
+
+const moonCoronaGeo = new THREE.RingGeometry(
+  quality.viewDistance * 0.021,
+  quality.viewDistance * 0.065,
+  24,
+);
+const moonCoronaMat = new THREE.MeshBasicMaterial({
+  color: 0xa9bfdf,
+  transparent: true,
+  opacity: 0.35,
+  side: THREE.DoubleSide,
+  depthWrite: false,
+  fog: false,
+});
+const moonCorona = new THREE.Mesh(moonCoronaGeo, moonCoronaMat);
+scene.add(moonCorona);
+
 const camera = new THREE.PerspectiveCamera(
   54,
   window.innerWidth / window.innerHeight,
@@ -306,6 +334,8 @@ const timeOfDay = new TimeOfDay(
     hemiAmbient,
     sunDisk,
     sunCorona,
+    moonDisk,
+    moonCorona,
     fog,
     background,
     viewDistance: quality.viewDistance,

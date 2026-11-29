@@ -1013,3 +1013,11 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier (src/main.ts, src/world/time-of-day.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=14`, `setView(0,470,0,-2.29,0.75)`): diff medio 7,96, 19,1 % de píxeles >10 y 13,1 % >20; consola sin errores y GPU total ~12,1 ms. Descartadas marquesinas GLB (0,1 %) y más balcones (0,0 %).
+
+## Vuelta 44 - Luna nocturna
+
+### Hecho
+- `src/main.ts` y `src/world/time-of-day.ts`: disco y halo lunares procedurales en dirección opuesta al sol, visibles solo de noche; sin assets ni dependencias nuevas. `tests/time-of-day.test.ts` actualizado.
+
+### Verificación
+- Prettier (3 archivos), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=22`, `setView(0,470,0,0.85,1.02)`): diff medio 21,46, 43,8 % de píxeles >10 y 26,8 % >20; luminancia 46,2 → 67,4 y recorte 1,5 %. Consola sin errores y GPU total ~5,4 ms. Descartado emisivo de farolas (0,1 %: no hay farolas en los chunks).
