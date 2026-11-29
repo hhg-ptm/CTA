@@ -16,10 +16,10 @@ const BANDS: Readonly<Record<ZoneKind, readonly [BandTheme, BandTheme, BandTheme
   casco: [
     // Band 0: Monumental granite ashlar palace ("sillería cacereña")
     {
-      walls: ['#cdbd9f', '#c5b496', '#d4c5a8', '#bfb093'],
-      accent: '#786855',
-      trim: '#e2d4ba',
-      sill: '#ede2cb',
+      walls: ['#c4b9a6', '#beb3a1', '#cbc0ae', '#b8ada0'],
+      accent: '#6f665c',
+      trim: '#dcd3c3',
+      sill: '#e5ddd0',
       windowStyle: 'arched_reja',
       masonry: 'ashlar',
     },
@@ -34,10 +34,10 @@ const BANDS: Readonly<Record<ZoneKind, readonly [BandTheme, BandTheme, BandTheme
     },
     // Band 2: Warm Extremadura ochre sandstone townhouse
     {
-      walls: ['#dfc292', '#d7b783', '#e5cba0', '#cfb07d'],
-      accent: '#5a4332',
-      trim: '#efe0c4',
-      sill: '#e9d8b8',
+      walls: ['#d0b99f', '#c9b195', '#d6c0a7', '#c2aa90'],
+      accent: '#5d4e42',
+      trim: '#e6dbca',
+      sill: '#e0d4c0',
       windowStyle: 'shuttered',
       masonry: 'plaster',
     },
@@ -54,8 +54,8 @@ const BANDS: Readonly<Record<ZoneKind, readonly [BandTheme, BandTheme, BandTheme
   ensanche: [
     // Band 0: Red exposed brick ("ladrillo caravista") + crisp white slab bands
     {
-      walls: ['#a04233', '#943a2d', '#aa493a', '#8a3524'],
-      accent: '#f0ebe1',
+      walls: ['#9a6b5c', '#916354', '#a27261', '#875b4e'],
+      accent: '#efe9dd',
       trim: '#ebe6dc',
       sill: '#dad4c8',
       windowStyle: 'persiana',
@@ -72,8 +72,8 @@ const BANDS: Readonly<Record<ZoneKind, readonly [BandTheme, BandTheme, BandTheme
     },
     // Band 2: Coral / peach Mediterranean residential facade
     {
-      walls: ['#c89a7a', '#bf8e6d', '#cba58e', '#b17863'],
-      accent: '#4a4a4c',
+      walls: ['#b58f7a', '#ad8772', '#bc9782', '#a67c69'],
+      accent: '#4e4d4d',
       trim: '#f0e6dc',
       sill: '#d4ccc2',
       windowStyle: 'shuttered',
@@ -421,7 +421,7 @@ function drawRoof(tile: boolean): HTMLCanvasElement {
   if (!ctx) throw new Error('Could not create procedural roof texture.');
   canvas.width = 256;
   canvas.height = 256;
-  ctx.fillStyle = tile ? '#a85a38' : '#969a9f';
+  ctx.fillStyle = tile ? '#8f6a58' : '#969a9f';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   if (tile) {
@@ -429,7 +429,7 @@ function drawRoof(tile: boolean): HTMLCanvasElement {
     const tileH = 26;
     const cols = Math.ceil(256 / colW);
     const rows = Math.ceil(256 / tileH) + 1;
-    const tones = ['#b56240', '#c57c52', '#a35436', '#d08a62', '#9e5835'];
+    const tones = ['#9a7060', '#a87d69', '#8c6657', '#b18772', '#846051'];
     for (let col = 0; col < cols; col += 1) {
       const x = col * colW;
       for (let row = -1; row < rows; row += 1) {
@@ -438,12 +438,12 @@ function drawRoof(tile: boolean): HTMLCanvasElement {
         ctx.fillStyle = tones[seed] ?? '#c36943';
         ctx.fillRect(x + 1, y, colW - 2, tileH);
         const grad = ctx.createLinearGradient(x, y, x + colW, y);
-        grad.addColorStop(0, 'rgb(80 28 12 / 14%)');
-        grad.addColorStop(0.45, 'rgb(255 240 225 / 18%)');
-        grad.addColorStop(1, 'rgb(70 24 10 / 16%)');
+        grad.addColorStop(0, 'rgb(58 38 30 / 12%)');
+        grad.addColorStop(0.45, 'rgb(246 238 228 / 14%)');
+        grad.addColorStop(1, 'rgb(52 34 28 / 14%)');
         ctx.fillStyle = grad;
         ctx.fillRect(x + 1, y, colW - 2, tileH);
-        ctx.fillStyle = 'rgb(70 26 12 / 14%)';
+        ctx.fillStyle = 'rgb(52 34 28 / 12%)';
         ctx.fillRect(x, y + tileH - 2, colW, 2);
       }
     }

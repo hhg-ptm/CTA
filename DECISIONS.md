@@ -476,3 +476,7 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 # Detalles de tejado en edificios GLB (2026-11-29)
 
 - `src/world/blender-roof-details.ts` deriva chimeneas, buhardillas, HVAC, paneles y casetas de cada placement GLB con el city kit CC0 existente. `building-builder.ts` excluía esos edificios de `detailVolumes`, por lo que sus tejados quedaban vacíos. No se añaden assets ni se inventa orientación: se usan `heading`, escalas y altura del placement.
+
+# Convergencia cromática del atlas procedural (2026-11-29)
+
+- OmniRoute indicó que el contraste beige/terracota/azul rompía la lectura de ciudad continua. El `renderProfile` mostró que la malla dominante es el atlas procedural de 1024×1024, no el GLB. Se baja la saturación de las bandas 0 y 2 del casco, del ladrillo/coral del ensanche y de los tonos de teja en `building-materials.ts`; se conserva el color, sin tocar geografía ni la paleta periférica.

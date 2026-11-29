@@ -925,3 +925,11 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier, lint, typecheck, `npm test` (107/26) y build pasan. Captura `?hour=12`: 116 draw calls, sin errores de consola, gradiente medio de la zona alta 9,10 frente a 7,02 antes; comparativo 59,7 % de píxeles cambiados >10. La entrega de imágenes a los subagentes de visión fue inconsistente, así que no se afirma inspección visual humana.
+
+## Vuelta 33 - Paleta procedural más cohesionada
+
+### Hecho
+- `src/world/building-materials.ts`: bandas 0 y 2 del casco, ladrillo/coral del ensanche y tonos de teja de `drawRoof` pasan a tierra apagados. Se descartó teñir el atlas GLB: `renderProfile` mostró que la malla dominante es el atlas procedural, no los GLB. Sin cambios en assets ni datos.
+
+### Verificación
+- Prettier, lint, typecheck, `npm test` (107/26) y build pasan. Captura fija en Plaza Mayor: diff medio 0,43, 0,7 % de píxeles >10 y saturación cálida 36,5 → 35,6; sin errores de consola.
