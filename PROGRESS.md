@@ -965,3 +965,11 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier (src/main.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=22`, `thirdPersonView(-4.2,72.55)`): diff medio 45,47, 55,9 % de píxeles >10 y 44,9 % >20; consola sin errores y GPU main ~16,5 ms. Prettier en los docs ya fallaba antes de esta vuelta.
+
+## Vuelta 38 - Haze diurno con el mismo bloom
+
+### Hecho
+- `src/main.ts`: el `EffectComposer` se usa también de día con `UnrealBloomPass` suave (0,48 / 0,38 / 0,53); de noche conserva 2,4 / 0,55 / 0,5. Misma dependencia `three`, sin assets nuevos.
+
+### Verificación
+- Prettier (src/main.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=14`, `thirdPersonView(-4.2,72.55)`): diff medio 10,31, 42,9 % de píxeles >10 y 11,6 % >20; luminancia 131,5 → 140,9 sin recorte nuevo (0,3 %). Noche sin cambios (0,1 % >10); GPU total diurno ~16,6 ms; consola sin errores.

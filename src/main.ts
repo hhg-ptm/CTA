@@ -250,12 +250,16 @@ const input = new InputManager(canvas);
 const cameraRig = new CameraRig(camera, input, 5.2, 0.002, 2.07, -0.12);
 cameraRig.mode = 'thirdPerson';
 
-// Night-only glow pass: lit windows spread into the masonry instead of staying as hard pixels.
+// Soft glow pass: daylight haze and night window bloom share one composer.
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-composer.addPass(
-  new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 2.4, 0.55, 0.5),
+const bloomPass = new UnrealBloomPass(
+  new THREE.Vector2(window.innerWidth, window.innerHeight),
+  0.48,
+  0.38,
+  0.53,
 );
+composer.addPass(bloomPass);
 composer.addPass(new OutputPass());
 const logger = new Logger('world', 'info');
 const character = new Character();
@@ -973,6 +977,9 @@ const loop = new FixedStepLoop([], (interpolation, frameSeconds, timestamp) => {
   if (chunks && nightEnabled !== shouldBeNight) {
     nightEnabled = shouldBeNight;
     chunks.setNight(shouldBeNight);
+    bloomPass.strength = shouldBeNight ? 2.4 : 0.48;
+    bloomPass.radius = shouldBeNight ? 0.55 : 0.38;
+    bloomPass.threshold = shouldBeNight ? 0.5 : 0.53;
   }
 
   const aiStart = debugMode ? performance.now() : 0;
@@ -1092,8 +1099,7 @@ const loop = new FixedStepLoop([], (interpolation, frameSeconds, timestamp) => {
 
   systemStart = debugMode ? performance.now() : 0;
   const mainQuery = beginGpuTimer();
-  if (nightEnabled) composer.render();
-  else renderer.render(scene, camera);
+  composer.render();
   endGpuTimer(mainQuery, 'main');
   if (debugMode) {
     mainRenderMs = performance.now() - systemStart;

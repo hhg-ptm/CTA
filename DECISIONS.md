@@ -496,3 +496,7 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 # Glow nocturno intensificado (2026-11-29)
 
 - Se duplica la intensidad del bloom nocturno existente para que la ciudad se lea «a color» de noche. Se descartaron charcos de luz en farolas (0,1 % de píxeles >10), oscurecimiento del pie de fachada (1,8 %) y cambiar la hora por defecto (A/B inconcluyente). Sin assets ni dependencias nuevas.
+
+# Haze diurno (2026-11-29)
+
+- Se reutiliza el compositor de noche con parámetros suaves de día para dar luz difusa a la vista diurna, que era plana; el coste medido (~16,6 ms GPU en captura debug) se acepta dentro del objetivo de 60 fps. Se descartaron nubes y cambios de cielo: en la cámara fija el cielo no ocupa píxeles (0,2 % de diff). Sin assets ni dependencias nuevas.
