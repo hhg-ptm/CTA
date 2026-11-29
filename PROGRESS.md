@@ -1053,3 +1053,11 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier (src/main.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=22`, `thirdPersonView(-4.2,72.55)`): diff medio 15,84, 35,0 % de píxeles >10 y 24,1 % >20; luminancia 50,6 → 35,0 y recorte 0,2 %. Consola sin errores y GPU total ~7,0 ms. Descartadas marquesinas de portales (3,9 %) y tono cálido (4,5 %).
+
+## Vuelta 49 - Halo nocturno realista recuperado
+
+### Hecho
+- `src/main.ts`: umbral de bloom nocturno 0,74 → 0,5. `src/world/building-renderer.ts`: emisivo 1,3 → 1,05. `src/world/blender-building-renderer.ts`: vidrio GLB 0,75 → 0,65. Sin assets ni dependencias nuevas.
+
+### Verificación
+- Prettier (3 archivos), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=22`, `thirdPersonView(-4.2,72.55)`) frente al umbral alto: diff medio 13,21, 31,3 % de píxeles >10 y 20,3 % >20; luminancia 35,0 → 47,7 y recorte 0,2 %. Consola sin errores y GPU total ~1,6 ms. Hecho porque el usuario vio las luces poco realistas.

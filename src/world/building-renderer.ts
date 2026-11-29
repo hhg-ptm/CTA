@@ -108,7 +108,7 @@ export class BuildingRenderer {
   }
 
   setNight(enabled: boolean): void {
-    const intensity = enabled ? 1.3 : 0;
+    const intensity = enabled ? 1.05 : 0;
     for (const [kind, material] of this.materials) {
       if (kind.endsWith('_facade')) material.emissiveIntensity = intensity;
     }

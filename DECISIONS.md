@@ -540,3 +540,7 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 # Umbral de bloom nocturno más alto (2026-11-29)
 
 - El usuario aún ve las luces intensas: el umbral de bloom nocturno sube de 0,5 a 0,74 para que solo los focos más brillantes generen halo (35,0 % de píxeles >10; luminancia 50,6 → 35,0). El día queda intacto. Se descartaron marquesinas de portales (3,9 %) y un tono cálido (4,5 %). Sin assets ni dependencias nuevas.
+
+# Halo nocturno realista recuperado (2026-11-29)
+
+- El umbral 0,74 dejó las ventanas como manchas planas y el usuario lo notó poco realista: se vuelve a 0,5 y se baja el emisivo (fachadas 1,05; vidrio GLB 0,65) para conservar el halo sin deslumbrar (31,3 % de píxeles >10; luminancia 35,0 → 47,7). Sin assets ni dependencias nuevas.
