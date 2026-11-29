@@ -115,7 +115,13 @@ export function buildBlenderRoofDetails(
   return { roofAnchors, detailBatches };
 }
 
-type FacadeDetailKind = 'portal_casco' | 'portal_modern' | 'balcony' | 'balcony_modern';
+type FacadeDetailKind =
+  | 'portal_casco'
+  | 'portal_modern'
+  | 'balcony'
+  | 'balcony_modern'
+  | 'pilaster_corner'
+  | 'heraldic_crest';
 
 interface MutableFacadeBatch {
   readonly kind: FacadeDetailKind;
@@ -137,6 +143,8 @@ const FACADE_CAPS: Readonly<Record<FacadeDetailKind, number>> = {
   portal_modern: 220,
   balcony: 320,
   balcony_modern: 320,
+  pilaster_corner: 96,
+  heraldic_crest: 64,
 };
 
 /** Derive street-facing portals and balconies from each licensed GLB placement. */
@@ -189,6 +197,17 @@ export function buildBlenderFacadeDetails(
       placement.heading,
       1,
     );
+
+    if (historic) {
+      for (const side of [-1, 1] as const) {
+        const [x, z] = toWorld(side * width * 0.46);
+        push('pilaster_corner', x, placement.y, z, placement.heading, 1);
+      }
+      if (spec.floors >= 2) {
+        const [x, z] = toWorld(0);
+        push('heraldic_crest', x, placement.y + height * 0.72, z, placement.heading, 1);
+      }
+    }
 
     const bays = Math.min(4, Math.max(2, Math.floor(width / 3.4)));
     const balconyKind = historic ? 'balcony' : 'balcony_modern';

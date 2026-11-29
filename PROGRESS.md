@@ -997,3 +997,11 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier (src/world/time-of-day.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=14`, `thirdPersonView(-4.2,72.55)`): 20,7 % de píxeles >10; saturación media 14,2 % → 21,2 % con luminancia 132,2 → 130,8 y recorte 0,3 %. Consola sin errores.
+
+## Vuelta 42 - Pilastras y escudos en fachadas GLB
+
+### Hecho
+- `src/world/blender-roof-details.ts`: `buildBlenderFacadeDetails` deriva pilastras de esquina y escudos heráldicos de los GLB históricos con el city kit CC0 (topes 96/64). Sin assets ni dependencias nuevas.
+
+### Verificación
+- Prettier (src/world/blender-roof-details.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?world=cc-blender-sector&debug=1&hour=14`, `thirdPersonView(-60,-20,3.14,0.05)`): diff medio 16,73, 25,8 % de píxeles >10 y 18,3 % >20; consola sin errores y GPU total ~14,8 ms. Descartadas contraventanas en la vista por defecto (0,2 % >10).

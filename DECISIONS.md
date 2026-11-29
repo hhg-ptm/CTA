@@ -512,3 +512,7 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 # Sol diurno dorado (2026-11-29)
 
 - Se calienta el sol diurno a `#ffd7a3` y se compensa su intensidad hasta 3,5 para mantener la luminancia (132,2 → 130,8) mientras sube la saturación (14,2 % → 21,2 %). Se descartó subir solo a 3,2: más oscuro (122,9). Sin assets ni dependencias nuevas.
+
+# Pilastras y escudos en fachadas GLB (2026-11-29)
+
+- Se reutilizan `pilaster_corner` y `heraldic_crest` del city kit CC0 sobre los GLB históricos derivados de huellas reales; comparten el lote de atlas ya existente. Se descartaron contraventanas en la vista por defecto (0,2 % de píxeles >10) por efecto imperceptible. Sin assets ni dependencias nuevas.
