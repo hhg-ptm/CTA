@@ -254,7 +254,7 @@ cameraRig.mode = 'thirdPerson';
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 composer.addPass(
-  new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.2, 0.55, 0.5),
+  new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 2.4, 0.55, 0.5),
 );
 composer.addPass(new OutputPass());
 const logger = new Logger('world', 'info');

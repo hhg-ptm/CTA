@@ -492,3 +492,7 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 # Glow nocturno (2026-11-29)
 
 - Los atlas emisivos ya existían pero `setNight` nunca se llamaba; se conecta al ciclo y se añade `UnrealBloomPass` solo de noche (misma dependencia `three`, licencia MIT, sin assets nuevos). Solo emisivos dio 1,2 % de píxeles >10; con bloom 40,9 %. El compositor se evita de día para no penalizar el rendimiento.
+
+# Glow nocturno intensificado (2026-11-29)
+
+- Se duplica la intensidad del bloom nocturno existente para que la ciudad se lea «a color» de noche. Se descartaron charcos de luz en farolas (0,1 % de píxeles >10), oscurecimiento del pie de fachada (1,8 %) y cambiar la hora por defecto (A/B inconcluyente). Sin assets ni dependencias nuevas.

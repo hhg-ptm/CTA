@@ -957,3 +957,11 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier, lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=22`, `thirdPersonView(-4.2,72.55)`): diff medio 22,93, 40,9 % de píxeles >10; luminancia 42,4 → 59,6 y 0,6 % sobre 235. Día sin cambios (0,1 % >10); consola sin errores.
+
+## Vuelta 37 - Glow nocturno más intenso
+
+### Hecho
+- `src/main.ts`: la intensidad del `UnrealBloomPass` nocturno pasa de 1,2 a 2,4; se conserva el radio y el umbral para no quemar el cielo. Sin assets nuevos.
+
+### Verificación
+- Prettier (src/main.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=22`, `thirdPersonView(-4.2,72.55)`): diff medio 45,47, 55,9 % de píxeles >10 y 44,9 % >20; consola sin errores y GPU main ~16,5 ms. Prettier en los docs ya fallaba antes de esta vuelta.
