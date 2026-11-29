@@ -500,3 +500,7 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 # Haze diurno (2026-11-29)
 
 - Se reutiliza el compositor de noche con parámetros suaves de día para dar luz difusa a la vista diurna, que era plana; el coste medido (~16,6 ms GPU en captura debug) se acepta dentro del objetivo de 60 fps. Se descartaron nubes y cambios de cielo: en la cámara fija el cielo no ocupa píxeles (0,2 % de diff). Sin assets ni dependencias nuevas.
+
+# Tone mapping Neutral (2026-11-29)
+
+- Se cambia el pipeline de color de ACESFilmic a Neutral (exposición 1,05) para acercarse al objetivo «a color»: la saturación media sube de 9,5 % a 14,2 % con luminancia similar. Se descartó AgX (baja la saturación a 8,1 %) y ventanas derivadas de GLB (solo 4,3 % de píxeles >10 en el sector, geometría añadida sin impacto visual). Sin assets ni dependencias nuevas.

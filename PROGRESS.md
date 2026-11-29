@@ -973,3 +973,11 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier (src/main.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=14`, `thirdPersonView(-4.2,72.55)`): diff medio 10,31, 42,9 % de píxeles >10 y 11,6 % >20; luminancia 131,5 → 140,9 sin recorte nuevo (0,3 %). Noche sin cambios (0,1 % >10); GPU total diurno ~16,6 ms; consola sin errores.
+
+## Vuelta 39 - Color más vivo con tone mapping Neutral
+
+### Hecho
+- `src/main.ts`: se sustituye `ACESFilmicToneMapping` por `NeutralToneMapping` y la exposición 1,14 por 1,05. Sin assets ni dependencias nuevas.
+
+### Verificación
+- Prettier (src/main.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=14`, `thirdPersonView(-4.2,72.55)`): diff medio 11,48, 45,6 % de píxeles >10 y 20,3 % >20; saturación media 9,5 % → 14,2 %, luminancia 140,9 → 132,2. Consola sin errores de día y de noche.
