@@ -480,3 +480,7 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 # Convergencia cromática del atlas procedural (2026-11-29)
 
 - OmniRoute indicó que el contraste beige/terracota/azul rompía la lectura de ciudad continua. El `renderProfile` mostró que la malla dominante es el atlas procedural de 1024×1024, no el GLB. Se baja la saturación de las bandas 0 y 2 del casco, del ladrillo/coral del ensanche y de los tonos de teja en `building-materials.ts`; se conserva el color, sin tocar geografía ni la paleta periférica.
+
+# Contraste piedra cálida / granito frío (2026-11-29)
+
+- Mediante A/B con cámara fija y `renderProfile` se comprobó que el viario ocupa la mayor parte de los píxeles y que los GLB de edificios apenas aportan en esa vista; teñirlos era invisible. Se enfría el granito de `road-materials.ts` y se marcan más las juntas, se ajustan swatches de piedra/teja/vidrio del city kit en `city-kit.ts` y se añaden balcones, rejas y denticiones al atlas de fachadas en `building-materials.ts`. Sin geografía nueva, assets nuevos ni cambios en la paleta periférica.

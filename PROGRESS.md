@@ -933,3 +933,11 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier, lint, typecheck, `npm test` (107/26) y build pasan. Captura fija en Plaza Mayor: diff medio 0,43, 0,7 % de píxeles >10 y saturación cálida 36,5 → 35,6; sin errores de consola.
+
+## Vuelta 34 - Granito frío y fachadas con más detalle
+
+### Hecho
+- `src/world/road-materials.ts`: paleta de granito frío para calzadas y aceras, con juntas más marcadas. `src/world/city-kit.ts`: reajuste de swatches de piedra, teja y vidrio del atlas compartido. `src/world/building-materials.ts`: balcones de forja, arcos con reja y denticiones en el atlas de fachadas.
+
+### Verificación
+- Prettier, lint, typecheck, `npm test` (107/26) y build pasan. Captura fija 1000×700 en Plaza Mayor (`?debug=1&hour=14`): diff medio 8,16, 27,8 % de píxeles >10 y luminancia 136,3 → 132,3; consola sin errores.

@@ -256,6 +256,50 @@ function drawGlassPane(
   ctx.fillRect(x, y + h * 0.52, w, 2);
 }
 
+/** Projecting stone balcony and wrought-iron rail, characteristic of C├íceres apartment fronts. */
+function drawBalcony(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  theme: BandTheme,
+): void {
+  const railTop = y + h * 0.4;
+  const slabY = y + h + 4;
+  // Deep recess gives the projection a readable shadow at street distance.
+  ctx.fillStyle = 'rgb(38 30 24 / 40%)';
+  ctx.fillRect(x - 8, railTop, w + 16, slabY - railTop + 6);
+  ctx.fillStyle = theme.sill;
+  ctx.fillRect(x - 10, slabY, w + 20, 7);
+  ctx.fillStyle = 'rgb(52 42 32 / 45%)';
+  ctx.fillRect(x - 10, slabY + 7, w + 20, 2);
+  ctx.fillStyle = theme.accent;
+  ctx.fillRect(x - 8, railTop, w + 16, 3);
+  for (let bar = x - 6; bar <= x + w + 6; bar += 7)
+    ctx.fillRect(bar, railTop + 3, 2, slabY - railTop - 3);
+}
+
+/** Semicircular granite arch head over a barred historic window. */
+function drawArchHead(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  theme: BandTheme,
+): void {
+  ctx.strokeStyle = theme.trim;
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.arc(x + w / 2, y + 4, w / 2 + 3, Math.PI, 0);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgb(52 42 32 / 45%)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(x + w / 2, y + 1, w / 2 + 3, Math.PI, 0);
+  ctx.stroke();
+}
+
 function drawTileOpenings(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -350,6 +394,9 @@ function drawTileOpenings(
       ctx.fillStyle = theme.sill;
       ctx.fillRect(x + 12, y + 92, 46, 5);
       ctx.fillRect(x + 70, y + 92, 46, 5);
+      if (theme.windowStyle === 'persiana' || theme.windowStyle === 'shuttered') {
+        drawBalcony(ctx, x + 16, y + 30, 96, 60, theme);
+      }
     }
     return;
   }
@@ -372,6 +419,13 @@ function drawTileOpenings(
     }
     ctx.fillStyle = theme.sill;
     ctx.fillRect(wx - 7, wy + h + 2, w + 14, 5);
+    if (theme.windowStyle === 'arched_reja') {
+      drawArchHead(ctx, wx, wy, w, theme);
+      ctx.fillStyle = '#202225';
+      for (let bar = wx + 6; bar <= wx + w - 6; bar += 8) ctx.fillRect(bar, wy, 2, h);
+    } else if (theme.windowStyle === 'persiana' || theme.windowStyle === 'shuttered') {
+      drawBalcony(ctx, wx, wy, w, h, theme);
+    }
   }
 }
 
@@ -407,6 +461,11 @@ function drawFacade(zone: ZoneKind, emissive: boolean): HTMLCanvasElement {
         ctx.fillStyle = theme.trim;
         ctx.fillRect(x, y + tile - 8, tile, 8);
         ctx.fillRect(x, y, tile, 5);
+        // Dentil course under the slab reads as carved cornice at street distance.
+        ctx.fillStyle = 'rgb(70 58 44 / 32%)';
+        for (let dentil = 6; dentil < tile; dentil += 16) {
+          ctx.fillRect(x + dentil, y + tile - 14, 7, 5);
+        }
       }
       const litGlow = seeded(seed + 19) > 0.56;
       drawTileOpenings(ctx, x, y, tile, col, isGround, theme, emissive, litGlow);

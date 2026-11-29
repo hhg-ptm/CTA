@@ -73,6 +73,48 @@ const BUILDING_KIT_NAMES: Record<BuildingDetailKind, string> = {
 
 const KIT_NAMES = [...Object.values(ROAD_KIT_NAMES), ...Object.values(BUILDING_KIT_NAMES)] as const;
 
+const ATLAS_CELL = 32;
+const ATLAS_ROWS = 6;
+
+/** Swatch indices (bottom-up row * 8 + col) and warm stone multipliers. */
+const STONE_TINTS: Readonly<Record<number, readonly [number, number, number]>> = {
+  0: [0.78, 0.74, 0.66], // granite ashlar
+  3: [0.78, 0.88, 0.8], // historic shutters
+  5: [0.8, 0.72, 0.66], // barrel roof tile
+  6: [0.9, 0.86, 0.8], // limewashed stucco
+  7: [0.86, 0.8, 0.72], // ochre render
+  8: [0.8, 0.92, 1.0], // window glass
+  27: [0.84, 0.78, 0.72], // terracotta plaster
+  28: [0.9, 0.85, 0.78], // limestone trim
+};
+
+/** Recolour the shared swatch atlas in-place so every instanced kit detail gains stone depth. */
+function tintKitAtlas(source: THREE.Texture): THREE.Texture {
+  const image = source.image as CanvasImageSource | undefined;
+  if (!image) return source;
+  const canvas = document.createElement('canvas');
+  canvas.width = ATLAS_CELL * 8;
+  canvas.height = ATLAS_CELL * ATLAS_ROWS;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return source;
+  ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+  ctx.globalCompositeOperation = 'multiply';
+  for (const [index, tint] of Object.entries(STONE_TINTS)) {
+    const swatch = Number(index);
+    const col = swatch % 8;
+    const row = Math.floor(swatch / 8);
+    const [r, g, b] = tint;
+    ctx.fillStyle = `rgb(${Math.round(r * 255)} ${Math.round(g * 255)} ${Math.round(b * 255)})`;
+    ctx.fillRect(col * ATLAS_CELL, (ATLAS_ROWS - 1 - row) * ATLAS_CELL, ATLAS_CELL, ATLAS_CELL);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearFilter;
+  texture.generateMipmaps = false;
+  texture.colorSpace = source.colorSpace;
+  return texture;
+}
+
 function partsFromGltf(gltf: GLTF, sharedMaterials: Map<string, THREE.Material>): KitPart[] {
   gltf.scene.updateMatrixWorld(true);
   const parts: KitPart[] = [];
@@ -92,6 +134,7 @@ function partsFromGltf(gltf: GLTF, sharedMaterials: Map<string, THREE.Material>)
           source.map.generateMipmaps = false;
           source.map.needsUpdate = true;
         }
+        if (source.map) source.map = tintKitAtlas(source.map);
         sharedMaterials.set('kit_atlas', source);
       }
     }
