@@ -941,3 +941,11 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier, lint, typecheck, `npm test` (107/26) y build pasan. Captura fija 1000×700 en Plaza Mayor (`?debug=1&hour=14`): diff medio 8,16, 27,8 % de píxeles >10 y luminancia 136,3 → 132,3; consola sin errores.
+
+## Vuelta 35 - Portales y balcones en los GLB de edificios
+
+### Hecho
+- `src/world/blender-roof-details.ts`: nueva función `buildBlenderFacadeDetails` que deriva portales y balcones de cada placement GLB con el city kit CC0. `src/world/building-builder.ts`: incorpora esos batches a `detailBatches`, con tope de 320 instancias por tipo.
+
+### Verificación
+- Prettier, lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?world=cc-blender-sector&debug=1&hour=14`, vista `thirdPersonView(-60,-20,3.14,0.05)`): diff medio 9,21, 21,6 % de píxeles >10; geometría nueva verificable y consola sin errores.

@@ -484,3 +484,7 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 # Contraste piedra cálida / granito frío (2026-11-29)
 
 - Mediante A/B con cámara fija y `renderProfile` se comprobó que el viario ocupa la mayor parte de los píxeles y que los GLB de edificios apenas aportan en esa vista; teñirlos era invisible. Se enfría el granito de `road-materials.ts` y se marcan más las juntas, se ajustan swatches de piedra/teja/vidrio del city kit en `city-kit.ts` y se añaden balcones, rejas y denticiones al atlas de fachadas en `building-materials.ts`. Sin geografía nueva, assets nuevos ni cambios en la paleta periférica.
+
+# Fachadas derivadas de los GLB de edificios (2026-11-29)
+
+- `buildBlenderFacadeDetails` deriva portales y balcones de la fachada local +Z de cada placement de `blender-library`, usando `heading`, escalas y `floors` del spec del modelo, sin inventar orientación ni geografía. Reutiliza el city kit CC0 ya licenciado y limita las instancias a 320 por tipo. Descartados corbels en 1200k, subir `instanceCapScale` y activar sombras extra: todos dieron <1 % de píxeles con diff >10.
