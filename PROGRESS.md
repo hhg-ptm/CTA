@@ -989,3 +989,11 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier (src/world/building-renderer.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=22`, `thirdPersonView(-4.2,72.55)`): diff medio 10,61, 42,0 % de píxeles >10 y 23,4 % >20; luminancia 74,5 → 85,6 con recorte 0,8 % → 1,1 %. Consola sin errores.
+
+## Vuelta 41 - Sol diurno dorado
+
+### Hecho
+- `src/world/time-of-day.ts`: `daySun` de `#fff0d6` a `#ffd7a3` y su intensidad diurna de 2,75 a 3,5; la noche queda intacta. Sin assets ni dependencias nuevas.
+
+### Verificación
+- Prettier (src/world/time-of-day.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=14`, `thirdPersonView(-4.2,72.55)`): 20,7 % de píxeles >10; saturación media 14,2 % → 21,2 % con luminancia 132,2 → 130,8 y recorte 0,3 %. Consola sin errores.

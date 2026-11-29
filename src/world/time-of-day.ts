@@ -41,7 +41,7 @@ export class TimeOfDay {
   private readonly dayFog = new THREE.Color('#c8d7df');
   private readonly nightFog = new THREE.Color('#43546e');
   private readonly duskFog = new THREE.Color('#c98a68');
-  private readonly daySun = new THREE.Color('#fff0d6');
+  private readonly daySun = new THREE.Color('#ffd7a3');
   private readonly nightSun = new THREE.Color('#b9cbe8');
   private readonly duskSun = new THREE.Color('#ffb27a');
   private readonly dayDisk = new THREE.Color('#fffaea');
@@ -86,7 +86,7 @@ export class TimeOfDay {
       .copy(this.nightSun)
       .lerp(this.daySun, daylight)
       .lerp(this.duskSun, twilight * 0.55);
-    sun.intensity = 1.1 + 2.75 * daylight;
+    sun.intensity = 1.1 + 3.5 * daylight;
     sun.position.copy(focus).addScaledVector(this.lightDirection, 480);
     sun.target.position.copy(focus);
 

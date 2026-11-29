@@ -508,3 +508,7 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 # Ventanas nocturnas más encendidas (2026-11-29)
 
 - Se sube el emisivo de los atlas de fachada de 1,35 a 2,2 solo de noche, para que el bloom existente difunda más luz de ventana sin tocar el día; el recorte apenas crece (0,8 % → 1,1 %). Sin assets ni dependencias nuevas.
+
+# Sol diurno dorado (2026-11-29)
+
+- Se calienta el sol diurno a `#ffd7a3` y se compensa su intensidad hasta 3,5 para mantener la luminancia (132,2 → 130,8) mientras sube la saturación (14,2 % → 21,2 %). Se descartó subir solo a 3,2: más oscuro (122,9). Sin assets ni dependencias nuevas.
