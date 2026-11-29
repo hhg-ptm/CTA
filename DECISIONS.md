@@ -504,3 +504,7 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 # Tone mapping Neutral (2026-11-29)
 
 - Se cambia el pipeline de color de ACESFilmic a Neutral (exposición 1,05) para acercarse al objetivo «a color»: la saturación media sube de 9,5 % a 14,2 % con luminancia similar. Se descartó AgX (baja la saturación a 8,1 %) y ventanas derivadas de GLB (solo 4,3 % de píxeles >10 en el sector, geometría añadida sin impacto visual). Sin assets ni dependencias nuevas.
+
+# Ventanas nocturnas más encendidas (2026-11-29)
+
+- Se sube el emisivo de los atlas de fachada de 1,35 a 2,2 solo de noche, para que el bloom existente difunda más luz de ventana sin tocar el día; el recorte apenas crece (0,8 % → 1,1 %). Sin assets ni dependencias nuevas.

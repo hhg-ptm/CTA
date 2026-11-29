@@ -981,3 +981,11 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier (src/main.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=14`, `thirdPersonView(-4.2,72.55)`): diff medio 11,48, 45,6 % de píxeles >10 y 20,3 % >20; saturación media 9,5 % → 14,2 %, luminancia 140,9 → 132,2. Consola sin errores de día y de noche.
+
+## Vuelta 40 - Ventanas nocturnas más encendidas
+
+### Hecho
+- `src/world/building-renderer.ts`: el emisivo de fachadas de noche pasa de 1,35 a 2,2; de día sigue en 0. Sin assets ni dependencias nuevas.
+
+### Verificación
+- Prettier (src/world/building-renderer.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=22`, `thirdPersonView(-4.2,72.55)`): diff medio 10,61, 42,0 % de píxeles >10 y 23,4 % >20; luminancia 74,5 → 85,6 con recorte 0,8 % → 1,1 %. Consola sin errores.
