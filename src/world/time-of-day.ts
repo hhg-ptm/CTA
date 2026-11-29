@@ -30,6 +30,7 @@ export class TimeOfDay {
   private readonly fogColor = new THREE.Color();
   private readonly diskDirection = new THREE.Vector3();
   private readonly lightDirection = new THREE.Vector3();
+  private twilight = 0;
 
   private readonly daySky = new THREE.Color('#b2d4f2');
   private readonly nightSky = new THREE.Color('#6b86ad');
@@ -76,6 +77,7 @@ export class TimeOfDay {
     const daylight = THREE.MathUtils.smoothstep(elevation, -0.15, 0.25);
     const twilight =
       1 - THREE.MathUtils.smoothstep(Math.abs(elevation), 0.05, 0.65) * (1 - daylight * 0.2);
+    this.twilight = twilight;
 
     this.diskDirection.set(-Math.cos(angle) * 0.8, elevation, 0.35).normalize();
     this.lightDirection.copy(this.diskDirection);
@@ -166,7 +168,19 @@ export class TimeOfDay {
         0,
         1,
       );
-      this.scratchColor.copy(this.horizonColor).lerp(this.zenithColor, t);
+      const x = this.skyPositions.getX(i);
+      const z = this.skyPositions.getZ(i);
+      const radial = Math.hypot(x, z);
+      const sunRadial = Math.hypot(this.diskDirection.x, this.diskDirection.z) || 1;
+      const alignment =
+        radial > 0
+          ? (x * this.diskDirection.x + z * this.diskDirection.z) / (radial * sunRadial)
+          : 0;
+      const glow = Math.pow(Math.max(0, alignment), 6) * this.twilight * 0.8 * (1 - t * 0.4);
+      this.scratchColor
+        .copy(this.horizonColor)
+        .lerp(this.zenithColor, t)
+        .lerp(this.duskHorizon, glow);
       this.skyColors.setXYZ(i, this.scratchColor.r, this.scratchColor.g, this.scratchColor.b);
     }
     this.skyColors.needsUpdate = true;

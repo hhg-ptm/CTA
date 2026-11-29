@@ -556,3 +556,7 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 # Atardecer más cálido y extenso (2026-11-29)
 
 - Se amplía la franja de crepúsculo y se calientan horizonte y niebla (30,0 % de píxeles >10 a las 19 h). Sin assets ni dependencias nuevas. Se descartaron aleros de fachada GLB (1,3 %) por falta de impacto visual.
+
+# Resplandor solar direccional del crepúsculo (2026-11-29)
+
+- El gradiente del cielo se calienta hacia la posición real del sol solo durante el crepúsculo (21,7 % de píxeles >10 a las 19 h). Sin texturas, assets ni dependencias nuevas.

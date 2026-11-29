@@ -1085,3 +1085,11 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier (src/world/time-of-day.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=19`, `setView(0,470,0,0.85,1.02)`): diff medio 6,85, 30,0 % de píxeles >10 y 4,6 % >20; luminancia 66,8 → 67,4 y recorte 0,5 %. GPU total ~1,7 ms. Descartados aleros de fachada GLB (1,3 %).
+
+## Vuelta 53 - Resplandor solar direccional del crepúsculo
+
+### Hecho
+- `src/world/time-of-day.ts`: el cielo tiñe de forma direccional el horizonte hacia el sol al atardecer, calculado por vértice sin textures ni assets nuevos.
+
+### Verificación
+- Prettier (src/world/time-of-day.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=19`, `setView(0,470,0,-2.0,0.18)`): diff medio 5,26, 21,7 % de píxeles >10 y 8,9 % >20; luminancia 82,8 y recorte 0,3 %. Consola sin errores y GPU total ~1,3 ms.
