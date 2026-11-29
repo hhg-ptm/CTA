@@ -109,7 +109,7 @@ export class TimeOfDay {
       .lerp(this.dayDisk, daylight)
       .lerp(this.duskSun, twilight * 0.4);
     sunCorona.material.color.copy(this.nightCorona).lerp(this.dayCorona, daylight);
-    sunCorona.material.opacity = 0.05 + 0.25 * daylight + 0.12 * twilight;
+    sunCorona.material.opacity = 0.08 + 0.34 * daylight + 0.12 * twilight;
 
     this.horizonColor
       .copy(this.nightHorizon)
@@ -120,10 +120,10 @@ export class TimeOfDay {
 
     const skyHeight = focus.y * 0.2;
     this.targets.sky.position.set(focus.x, skyHeight, focus.z);
-    const diskDistance = this.targets.viewDistance * 1.18;
+    const diskDistance = this.targets.viewDistance * 0.55;
     sunDisk.position.set(
       focus.x + this.diskDirection.x * diskDistance,
-      skyHeight + this.diskDirection.y * diskDistance,
+      focus.y + this.diskDirection.y * diskDistance,
       focus.z + this.diskDirection.z * diskDistance,
     );
     sunDisk.lookAt(focus.x, skyHeight, focus.z);

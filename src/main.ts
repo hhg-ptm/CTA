@@ -211,7 +211,7 @@ const sky = new THREE.Mesh(skyGeometry, skyMaterial);
 scene.add(sky);
 
 // Radiant Sun disc and warm atmospheric halo in the Iberian sky
-const sunDiskGeo = new THREE.CircleGeometry(quality.viewDistance * 0.045, 24);
+const sunDiskGeo = new THREE.CircleGeometry(quality.viewDistance * 0.075, 24);
 const sunDiskMat = new THREE.MeshBasicMaterial({
   color: 0xfffaea,
   side: THREE.DoubleSide,
@@ -222,8 +222,8 @@ const sunDisk = new THREE.Mesh(sunDiskGeo, sunDiskMat);
 scene.add(sunDisk);
 
 const sunCoronaGeo = new THREE.RingGeometry(
-  quality.viewDistance * 0.04,
-  quality.viewDistance * 0.12,
+  quality.viewDistance * 0.065,
+  quality.viewDistance * 0.2,
   24,
 );
 const sunCoronaMat = new THREE.MeshBasicMaterial({

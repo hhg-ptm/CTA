@@ -516,3 +516,7 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 # Pilastras y escudos en fachadas GLB (2026-11-29)
 
 - Se reutilizan `pilaster_corner` y `heraldic_crest` del city kit CC0 sobre los GLB históricos derivados de huellas reales; comparten el lote de atlas ya existente. Se descartaron contraventanas en la vista por defecto (0,2 % de píxeles >10) por efecto imperceptible. Sin assets ni dependencias nuevas.
+
+# Sol visible en el cielo (2026-11-29)
+
+- El disco estaba fuera del frustum y además anclado a `focus.y * 0.2`, por lo que no se veía en terreno alto; se ancla al jugador y se acerca sin ampliar el far plane. Se descartaron marquesinas GLB (0,1 % >10) y subir el cupo de balcones (0,0 %). Sin assets ni dependencias nuevas.

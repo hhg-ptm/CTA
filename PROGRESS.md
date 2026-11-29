@@ -1005,3 +1005,11 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier (src/world/blender-roof-details.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?world=cc-blender-sector&debug=1&hour=14`, `thirdPersonView(-60,-20,3.14,0.05)`): diff medio 16,73, 25,8 % de píxeles >10 y 18,3 % >20; consola sin errores y GPU total ~14,8 ms. Descartadas contraventanas en la vista por defecto (0,2 % >10).
+
+## Vuelta 43 - Sol visible en el cielo
+
+### Hecho
+- `src/world/time-of-day.ts`: el disco se ancla a `focus.y` (antes quedaba bajo el terreno) y su distancia baja de 1,18 a 0,55 del viewDistance, dentro del far plane. `src/main.ts`: disco y halo mayores; halo algo más opaco. Sin assets ni dependencias nuevas.
+
+### Verificación
+- Prettier (src/main.ts, src/world/time-of-day.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=14`, `setView(0,470,0,-2.29,0.75)`): diff medio 7,96, 19,1 % de píxeles >10 y 13,1 % >20; consola sin errores y GPU total ~12,1 ms. Descartadas marquesinas GLB (0,1 %) y más balcones (0,0 %).
