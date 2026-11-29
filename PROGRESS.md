@@ -1021,3 +1021,11 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier (3 archivos), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=22`, `setView(0,470,0,0.85,1.02)`): diff medio 21,46, 43,8 % de píxeles >10 y 26,8 % >20; luminancia 46,2 → 67,4 y recorte 1,5 %. Consola sin errores y GPU total ~5,4 ms. Descartado emisivo de farolas (0,1 %: no hay farolas en los chunks).
+
+## Vuelta 45 - Ventanas nocturnas menos deslumbrantes
+
+### Hecho
+- `src/world/building-renderer.ts`: emisivo nocturno de fachadas 2,2 → 1,5. `src/world/blender-building-renderer.ts`: vidrio GLB 1,45 → 0,9. Sin assets ni dependencias nuevas.
+
+### Verificación
+- Prettier (2 archivos), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=22`, `thirdPersonView(-4.2,72.55)`): diff medio 8,64, 38,2 % de píxeles >10 y 15,2 % >20; luminancia 85,6 → 76,7 y recorte 1,1 % → 0,9 %. Consola sin errores y GPU total ~4,3 ms. Hecho a petición del usuario tras revisar las luces.

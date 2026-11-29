@@ -524,3 +524,7 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 # Luna nocturna (2026-11-29)
 
 - Se añade un disco y halo lunares procedurales en la dirección opuesta al sol, atenuados para que el bloom no inunde el cielo (43,8 % de píxeles >10; luminancia 46,2 → 67,4). Se descartó reforzar el emisivo de farolas: los chunks no contienen ninguna farola (0,1 % >10). Sin assets ni dependencias nuevas.
+
+# Ventanas nocturnas menos deslumbrantes (2026-11-29)
+
+- A petición del usuario, se baja el emisivo de fachadas de 2,2 a 1,5 y el del vidrio GLB de 1,45 a 0,9: luminancia 85,6 → 76,7 y recorte 1,1 % → 0,9 % con 38,2 % de píxeles >10. Sin assets ni dependencias nuevas.
