@@ -1075,7 +1075,7 @@ const loop = new FixedStepLoop([], (interpolation, frameSeconds, timestamp) => {
   if (chunks && nightEnabled !== shouldBeNight) {
     nightEnabled = shouldBeNight;
     chunks.setNight(shouldBeNight);
-    bloomPass.strength = shouldBeNight ? 1.1 : 0.48;
+    bloomPass.strength = shouldBeNight ? 1.1 : 0.22;
     bloomPass.radius = shouldBeNight ? 0.55 : 0.38;
     bloomPass.threshold = shouldBeNight ? 0.5 : 0.53;
   }

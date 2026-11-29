@@ -1101,3 +1101,11 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier (2 archivos), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=22`, `thirdPersonView(-4.2,72.55)`): diff medio 5,22, 7,8 % de píxeles >10 y 5,5 % >20; luminancia 52,8 y recorte 0,2 %. Consola sin errores y GPU total ~5,2 ms. Descartadas ventanas GLB adicionales (0,7 %) y `PointLight` (coste ~17 ms).
+
+## Vuelta 55 - Deslumbramiento diurno atenuado
+
+### Hecho
+- `src/main.ts`: reduce el bloom diurno de 0,48 a 0,22 para eliminar los reflejos cegantes del cristal; el bloom nocturno sigue en 1,1.
+
+### Verificación
+- Prettier (src/main.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?world=cc-blender-sector&debug=1&hour=14`, `thirdPersonView(-48,-48,2.07,-0.05)`): diff medio 12,03, 50,0 % de píxeles >10 y 17,3 % >20; luminancia 118,3 (antes 130,0) y recorte 0,3 %. Consola sin errores. Descartado tocar el especular del GLB (0,0 % de diff).
