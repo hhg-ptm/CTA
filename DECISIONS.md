@@ -576,3 +576,7 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 # Dirección poly y oclusión ambiental (2026-11-29)
 
 - El usuario elige high-poly en navegador con presupuestos de tris/carga relajados. `GTAOPass` añade profundidad a fachadas sin assets nuevos: 13,1 % de píxeles >10 de día y 25,1 % de noche, coste GPU ~+2 ms. Se descartó ampliar los radios LOD (0,3 %).
+
+# Reflejos IBL diurnos (2026-11-30)
+
+- PMREM del cielo real con intensidad 0,35 da reflejos PBR a cristales, pintura y piedra (64,4 % de píxeles >10 de día, recorte 0,2 %). Se retira de noche: el mapa está horneado con luz diurna y aclaraba las calles. Sin assets ni dependencias nuevas.

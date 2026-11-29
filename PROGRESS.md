@@ -1125,3 +1125,11 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier (src/main.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (misma vista diurna): 13,1 % >10, 8,0 % >20, luminancia 118→113, GPU ~8 ms; de noche 25,1 % >10, luminancia 55→50. Consola sin errores. Descartadas GTAO suave (5,0 % >10) y ampliar radios LOD (0,3 %).
+
+## Vuelta 58 - IBL del cielo
+
+### Hecho
+- `src/main.ts`: PMREM del gradiente real del cielo como `scene.environment` (intensidad 0,35), desactivado de noche para no aclarar las calles.
+
+### Verificación
+- Prettier (src/main.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (misma vista diurna): 64,4 % >10, 33,5 % >20, luminancia 113→127, recorte 0,2 %. De noche solo 5,2 % >10 (luminancia 50→49). Consola sin errores. Descartada intensidad 1 (recorte 6,2 %).

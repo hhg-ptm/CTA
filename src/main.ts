@@ -212,6 +212,16 @@ const skyMaterial = new THREE.MeshBasicMaterial({
 const sky = new THREE.Mesh(skyGeometry, skyMaterial);
 scene.add(sky);
 
+// Bake the sky gradient into a tiny IBL: PBR glass, paint and stone then pick up
+// direction-dependent reflections instead of reading as flat painted surfaces.
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envScene = new THREE.Scene();
+envScene.add(new THREE.Mesh(skyGeometry, skyMaterial));
+const skyEnvMap = pmrem.fromScene(envScene, 0.04, 1, quality.viewDistance * 3).texture;
+scene.environment = skyEnvMap;
+scene.environmentIntensity = 0.35;
+pmrem.dispose();
+
 // Low-poly daylight clouds travel with the sky dome, adding readable depth
 // above the city without any new asset or texture.
 const cloudGroup = new THREE.Group();
@@ -1095,6 +1105,9 @@ const loop = new FixedStepLoop([], (interpolation, frameSeconds, timestamp) => {
   timeOfDay.advance(frameSeconds);
   timeOfDay.apply(focus);
   const shouldBeNight = timeOfDay.hour >= 19 || timeOfDay.hour < 7;
+  // The baked map is a daylight capture; night keeps its dark mood without it.
+  const desiredEnvironment = shouldBeNight ? null : skyEnvMap;
+  if (scene.environment !== desiredEnvironment) scene.environment = desiredEnvironment;
   const daylight = Math.max(0, Math.sin(((timeOfDay.hour - 6) / 12) * Math.PI));
   cloudGroup.position.copy(focus);
   cloudGroup.visible = daylight > 0.12;
