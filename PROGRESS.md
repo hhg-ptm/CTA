@@ -1069,3 +1069,11 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier (src/main.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=14`, `setView(0,470,0,0.85,1.02)`): diff medio 4,61, 10,7 % de píxeles >10 y 3,9 % >20; luminancia 154,3 → 158,8. Consola sin errores y GPU total ~5,7 ms. Descartadas marquesinas (0,4 %) y más buhardillas (0,1 %).
+
+## Vuelta 51 - Estrellas en el cielo nocturno
+
+### Hecho
+- `src/main.ts`: 600 estrellas deterministas en un único `Points`, siguen al jugador y aparecen solo de noche; sin assets ni dependencias nuevas.
+
+### Verificación
+- Prettier (src/main.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=22`, `setView(0,470,0,0.85,1.02)`): diff medio 14,50, 47,0 % de píxeles >10 y 21,2 % >20; luminancia 54,4 → 68,4 y recorte 0,9 %. Consola sin errores y GPU total ~5,5 ms.

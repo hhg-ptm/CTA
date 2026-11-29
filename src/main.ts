@@ -237,6 +237,38 @@ for (let i = 0; i < 20; i += 1) {
 }
 scene.add(cloudGroup);
 
+// Deterministic star field for clear nights, carried by the player like the sky.
+const STAR_COUNT = 600;
+const starPositions = new Float32Array(STAR_COUNT * 3);
+let starSeed = 7;
+const nextStarUnit = (): number => {
+  starSeed = (Math.imul(starSeed, 1664525) + 1013904223) >>> 0;
+  return starSeed / 0xffffffff;
+};
+const starRadius = quality.viewDistance * 0.9;
+for (let i = 0; i < STAR_COUNT; i += 1) {
+  const azimuth = nextStarUnit() * Math.PI * 2;
+  const elevation = 0.15 + nextStarUnit() * 1.2;
+  const horizontal = Math.cos(elevation) * starRadius;
+  starPositions[i * 3] = Math.cos(azimuth) * horizontal;
+  starPositions[i * 3 + 1] = Math.sin(elevation) * starRadius;
+  starPositions[i * 3 + 2] = Math.sin(azimuth) * horizontal;
+}
+const starGeometry = new THREE.BufferGeometry();
+starGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+const starMaterial = new THREE.PointsMaterial({
+  color: 0xeaf2ff,
+  size: 6.5,
+  sizeAttenuation: false,
+  transparent: true,
+  opacity: 0,
+  depthWrite: false,
+  fog: false,
+});
+const stars = new THREE.Points(starGeometry, starMaterial);
+stars.renderOrder = 2;
+scene.add(stars);
+
 // Radiant Sun disc and warm atmospheric halo in the Iberian sky
 const sunDiskGeo = new THREE.CircleGeometry(quality.viewDistance * 0.075, 24);
 const sunDiskMat = new THREE.MeshBasicMaterial({
@@ -1035,6 +1067,10 @@ const loop = new FixedStepLoop([], (interpolation, frameSeconds, timestamp) => {
   cloudGroup.position.copy(focus);
   cloudGroup.visible = daylight > 0.12;
   cloudMaterial.opacity = 0.62 * Math.min(1, daylight * 1.6);
+  const nightFactor = 1 - daylight;
+  stars.position.copy(focus);
+  stars.visible = nightFactor > 0.15;
+  starMaterial.opacity = 0.85 * Math.min(1, nightFactor * 1.4);
   if (chunks && nightEnabled !== shouldBeNight) {
     nightEnabled = shouldBeNight;
     chunks.setNight(shouldBeNight);

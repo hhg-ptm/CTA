@@ -548,3 +548,7 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 # Nubes diurnas de baja poligonización (2026-11-29)
 
 - Se añaden 20 nubes procedurales siguiendo al jugador, visibles solo con luz diurna (10,7 % de píxeles >10). No usan texturas ni assets nuevos. Se descartaron marquesinas de fachada (0,4 %) y buhardillas dobles (0,1 %) por ser imperceptibles.
+
+# Estrellas en el cielo nocturno (2026-11-29)
+
+- Se añaden 600 estrellas deterministas en un solo `Points`, visibles de noche y sin texturas nuevas (47,0 % de píxeles >10; luminancia 54,4 → 68,4). No afectan a la iluminación urbana ni al bloom.
