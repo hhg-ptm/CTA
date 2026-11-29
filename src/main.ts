@@ -1068,6 +1068,7 @@ const loop = new FixedStepLoop([], (interpolation, frameSeconds, timestamp) => {
   cloudGroup.visible = daylight > 0.12;
   cloudMaterial.opacity = 0.62 * Math.min(1, daylight * 1.6);
   const nightFactor = 1 - daylight;
+  character.setLantern(nightFactor > 0.25);
   stars.position.copy(focus);
   stars.visible = nightFactor > 0.15;
   starMaterial.opacity = 0.85 * Math.min(1, nightFactor * 1.4);

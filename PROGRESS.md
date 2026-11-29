@@ -1093,3 +1093,11 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier (src/world/time-of-day.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=19`, `setView(0,470,0,-2.0,0.18)`): diff medio 5,26, 21,7 % de píxeles >10 y 8,9 % >20; luminancia 82,8 y recorte 0,3 %. Consola sin errores y GPU total ~1,3 ms.
+
+## Vuelta 54 - Linterna nocturna del personaje
+
+### Hecho
+- `src/world/character.ts` y `src/main.ts`: bombilla emisiva y halo de luz degradado siguen al jugador de noche; geometría nueva sin assets ni dependencias.
+
+### Verificación
+- Prettier (2 archivos), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=22`, `thirdPersonView(-4.2,72.55)`): diff medio 5,22, 7,8 % de píxeles >10 y 5,5 % >20; luminancia 52,8 y recorte 0,2 %. Consola sin errores y GPU total ~5,2 ms. Descartadas ventanas GLB adicionales (0,7 %) y `PointLight` (coste ~17 ms).

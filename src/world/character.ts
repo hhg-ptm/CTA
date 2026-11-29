@@ -21,6 +21,8 @@ export class Character {
   private prevCycle = 0;
   stepTriggered = false;
   private readonly proceduralParts: THREE.Object3D[] = [];
+  private readonly lanternGlow: THREE.Mesh;
+  private readonly lanternPool: THREE.Mesh;
   private mixer: THREE.AnimationMixer | undefined;
   private idleAction: THREE.AnimationAction | undefined;
   private walkAction: THREE.AnimationAction | undefined;
@@ -253,6 +255,50 @@ export class Character {
     this.group.add(this.rightLeg);
     // The CC0 character replaces these parts once its GLB finishes loading.
     this.proceduralParts.push(...this.group.children);
+
+    // A small warm lamp keeps the player readable after dusk; it survives the GLB swap.
+    this.lanternGlow = new THREE.Mesh(
+      new THREE.SphereGeometry(0.075, 10, 8),
+      new THREE.MeshStandardMaterial({
+        color: 0xffe1a8,
+        emissive: 0xffa646,
+        emissiveIntensity: 2.4,
+        roughness: 0.4,
+      }),
+    );
+    this.lanternGlow.position.set(0.36, 1.02, 0.3);
+    this.group.add(this.lanternGlow);
+    const poolGeometry = new THREE.CircleGeometry(5, 24);
+    const poolPositions = poolGeometry.attributes.position as THREE.BufferAttribute;
+    const poolColors = new Float32Array(poolPositions.count * 4);
+    for (let i = 0; i < poolPositions.count; i += 1) {
+      const distance = Math.hypot(poolPositions.getX(i), poolPositions.getY(i)) / 5;
+      poolColors[i * 4] = 1;
+      poolColors[i * 4 + 1] = 1;
+      poolColors[i * 4 + 2] = 1;
+      poolColors[i * 4 + 3] = Math.pow(Math.max(0, 1 - distance), 1.6);
+    }
+    poolGeometry.setAttribute('color', new THREE.BufferAttribute(poolColors, 4));
+    this.lanternPool = new THREE.Mesh(
+      poolGeometry,
+      new THREE.MeshBasicMaterial({
+        color: 0xffb769,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.6,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        fog: false,
+      }),
+    );
+    this.lanternPool.rotation.x = -Math.PI / 2;
+    this.lanternPool.position.y = 0.04;
+    this.group.add(this.lanternPool);
+  }
+
+  setLantern(enabled: boolean): void {
+    this.lanternGlow.visible = enabled;
+    this.lanternPool.visible = enabled;
   }
 
   async loadModel(chunks: ChunkManager, url: string): Promise<void> {
