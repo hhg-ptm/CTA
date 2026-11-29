@@ -37,12 +37,12 @@ export class TimeOfDay {
   private readonly nightGround = new THREE.Color('#4a4036');
   private readonly dayHorizon = new THREE.Color('#f2d7b8');
   private readonly nightHorizon = new THREE.Color('#5b7291');
-  private readonly duskHorizon = new THREE.Color('#e08a58');
+  private readonly duskHorizon = new THREE.Color('#ff7b45');
   private readonly dayZenith = new THREE.Color('#8fc4e8');
   private readonly nightZenith = new THREE.Color('#2b3e5e');
   private readonly dayFog = new THREE.Color('#c8d7df');
   private readonly nightFog = new THREE.Color('#43546e');
-  private readonly duskFog = new THREE.Color('#c98a68');
+  private readonly duskFog = new THREE.Color('#ff9a63');
   private readonly daySun = new THREE.Color('#ffd7a3');
   private readonly nightSun = new THREE.Color('#b9cbe8');
   private readonly duskSun = new THREE.Color('#ffb27a');
@@ -75,7 +75,7 @@ export class TimeOfDay {
     const elevation = Math.sin(angle);
     const daylight = THREE.MathUtils.smoothstep(elevation, -0.15, 0.25);
     const twilight =
-      1 - THREE.MathUtils.smoothstep(Math.abs(elevation), 0.02, 0.38) * (1 - daylight * 0.2);
+      1 - THREE.MathUtils.smoothstep(Math.abs(elevation), 0.05, 0.65) * (1 - daylight * 0.2);
 
     this.diskDirection.set(-Math.cos(angle) * 0.8, elevation, 0.35).normalize();
     this.lightDirection.copy(this.diskDirection);

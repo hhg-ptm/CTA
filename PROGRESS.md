@@ -1077,3 +1077,11 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier (src/main.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=22`, `setView(0,470,0,0.85,1.02)`): diff medio 14,50, 47,0 % de píxeles >10 y 21,2 % >20; luminancia 54,4 → 68,4 y recorte 0,9 %. Consola sin errores y GPU total ~5,5 ms.
+
+## Vuelta 52 - Atardecer más cálido y extenso
+
+### Hecho
+- `src/world/time-of-day.ts`: franja de crepúsculo ampliada (elevación 0,02–0,38 → 0,05–0,65) y horizonte/niebla del atardecer más cálidos; sin assets ni dependencias nuevas.
+
+### Verificación
+- Prettier (src/world/time-of-day.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=19`, `setView(0,470,0,0.85,1.02)`): diff medio 6,85, 30,0 % de píxeles >10 y 4,6 % >20; luminancia 66,8 → 67,4 y recorte 0,5 %. GPU total ~1,7 ms. Descartados aleros de fachada GLB (1,3 %).

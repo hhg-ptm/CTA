@@ -552,3 +552,7 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 # Estrellas en el cielo nocturno (2026-11-29)
 
 - Se añaden 600 estrellas deterministas en un solo `Points`, visibles de noche y sin texturas nuevas (47,0 % de píxeles >10; luminancia 54,4 → 68,4). No afectan a la iluminación urbana ni al bloom.
+
+# Atardecer más cálido y extenso (2026-11-29)
+
+- Se amplía la franja de crepúsculo y se calientan horizonte y niebla (30,0 % de píxeles >10 a las 19 h). Sin assets ni dependencias nuevas. Se descartaron aleros de fachada GLB (1,3 %) por falta de impacto visual.
