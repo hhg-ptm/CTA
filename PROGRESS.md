@@ -899,3 +899,45 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Verificación real: `npx prettier --check --end-of-line auto src/main.ts`, `npm run lint`, `npm run typecheck`, `npm test` (101 pruebas / 24 suites) y `npm run build` pasan. El agente no añadió docs ni commit; se completa aquí.
+
+## Vuelta 30 - Cielo y sol visibles
+
+### Hecho
+- `src/main.ts`: `fog: false` en `skyMaterial`, `sunDiskMat` y `sunCoronaMat`. La niebla expacial ya no lava el degradado ni el disco solar. Sin cambios en geometría, luces ni datos.
+
+### Verificación
+- `npx prettier --check --end-of-line auto src/main.ts`, `npm run lint`, `npm run typecheck`, `npm test` (101 pruebas / 24 suites) y `npm run build` pasan. Captura en navegador revisada: sky azul con degradado tenue y disco solar claro visibles.
+
+## Vuelta 31 - Ciclo día/noche
+
+### Hecho
+- `src/world/time-of-day.ts` nuevo: luz direccional/hemisférica, niebla, color del cielo y sol según la hora; 1 hora cada 90 s y `?hour=` para fijar la hora. `src/main.ts` delega en él el bucle de render. Irradiación nocturna corregida tras medir la primera captura.
+- `tests/time-of-day.test.ts` comprueba mediodía, medianoche y avance; 104 pruebas / 25 suites.
+
+### Verificación
+- Prettier, lint, typecheck, `npm test` (104/25) y build pasan. Capturas: brillo medio 172,7 a las 12 h y 46,1 a las 22 h; sin errores de consola.
+
+## Vuelta 32 - Tejados con city kit en edificios GLB
+
+### Hecho
+- `src/world/blender-roof-details.ts` nuevo; `building-builder.ts` fusiona sus batches con los procedurales. Chimeneas y buhardillas en tejados inclinados; HVAC, paneles solares y casetas en planos. `maxLod: 1` y topes por presupuesto.
+- `tests/blender-roof-details.test.ts`: 3 pruebas nuevas (107 pruebas / 26 suites). OmniRoute recomendó reactivar estos detalles del city kit.
+
+### Verificación
+- Prettier, lint, typecheck, `npm test` (107/26) y build pasan. Captura `?hour=12`: 116 draw calls, sin errores de consola, gradiente medio de la zona alta 9,10 frente a 7,02 antes; comparativo 59,7 % de píxeles cambiados >10. La entrega de imágenes a los subagentes de visión fue inconsistente, así que no se afirma inspección visual humana.
+
+## Vuelta 33 - Paleta procedural más cohesionada
+
+### Hecho
+- `src/world/building-materials.ts`: bandas 0 y 2 del casco, ladrillo/coral del ensanche y tonos de teja de `drawRoof` pasan a tierra apagados. Se descartó teñir el atlas GLB: `renderProfile` mostró que la malla dominante es el atlas procedural, no los GLB. Sin cambios en assets ni datos.
+
+### Verificación
+- Prettier, lint, typecheck, `npm test` (107/26) y build pasan. Captura fija en Plaza Mayor: diff medio 0,43, 0,7 % de píxeles >10 y saturación cálida 36,5 → 35,6; sin errores de consola.
+
+## Vuelta 34 - Granito frío y fachadas con más detalle
+
+### Hecho
+- `src/world/road-materials.ts`: paleta de granito frío para calzadas y aceras, con juntas más marcadas. `src/world/city-kit.ts`: reajuste de swatches de piedra, teja y vidrio del atlas compartido. `src/world/building-materials.ts`: balcones de forja, arcos con reja y denticiones en el atlas de fachadas.
+
+### Verificación
+- Prettier, lint, typecheck, `npm test` (107/26) y build pasan. Captura fija 1000×700 en Plaza Mayor (`?debug=1&hour=14`): diff medio 8,16, 27,8 % de píxeles >10 y luminancia 136,3 → 132,3; consola sin errores.

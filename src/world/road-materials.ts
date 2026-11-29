@@ -7,10 +7,10 @@ const ROAD_PALETTES: Record<
   Exclude<RoadSurfaceStyle, 'marking'>,
   readonly [number, number, number]
 > = {
-  asphalt: [55, 58, 65],
-  stone: [200, 184, 153],
-  sidewalk: [225, 218, 198],
-  concrete: [165, 167, 160],
+  asphalt: [52, 56, 64],
+  stone: [178, 180, 176],
+  sidewalk: [216, 216, 210],
+  concrete: [160, 164, 166],
   earth: [172, 134, 94],
 };
 
@@ -105,9 +105,9 @@ function makeRoadTexture(style: Exclude<RoadSurfaceStyle, 'marking'>): THREE.Can
         context.fillRect(curX + 1.5, y + 1.5, blockW - 3, blockH - 3);
 
         // Chiseled stone bevel highlight (top edge) and shadow (bottom edge)
-        context.fillStyle = 'rgb(255 255 255 / 16%)';
+        context.fillStyle = 'rgb(255 255 255 / 20%)';
         context.fillRect(curX + 2, y + 2, blockW - 4, 1.5);
-        context.fillStyle = 'rgb(0 0 0 / 22%)';
+        context.fillStyle = 'rgb(0 0 0 / 30%)';
         context.fillRect(curX + 2, y + blockH - 3.5, blockW - 4, 1.5);
 
         // Granite mineral flecks
@@ -135,7 +135,7 @@ function makeRoadTexture(style: Exclude<RoadSurfaceStyle, 'marking'>): THREE.Can
         // Clean grooved joints with soft shadow
         context.fillStyle = 'rgb(255 255 255 / 18%)';
         context.fillRect(curX + 2, y + 2, slabW - 4, 1.5);
-        context.fillStyle = 'rgb(40 35 30 / 25%)';
+        context.fillStyle = 'rgb(40 35 30 / 32%)';
         context.fillRect(curX + 2, y + slabH - 3, slabW - 4, 1.5);
 
         // Anti-slip stone texture flecks

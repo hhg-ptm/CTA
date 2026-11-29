@@ -16,10 +16,10 @@ const BANDS: Readonly<Record<ZoneKind, readonly [BandTheme, BandTheme, BandTheme
   casco: [
     // Band 0: Monumental granite ashlar palace ("sillería cacereña")
     {
-      walls: ['#cdbd9f', '#c5b496', '#d4c5a8', '#bfb093'],
-      accent: '#786855',
-      trim: '#e2d4ba',
-      sill: '#ede2cb',
+      walls: ['#c4b9a6', '#beb3a1', '#cbc0ae', '#b8ada0'],
+      accent: '#6f665c',
+      trim: '#dcd3c3',
+      sill: '#e5ddd0',
       windowStyle: 'arched_reja',
       masonry: 'ashlar',
     },
@@ -34,10 +34,10 @@ const BANDS: Readonly<Record<ZoneKind, readonly [BandTheme, BandTheme, BandTheme
     },
     // Band 2: Warm Extremadura ochre sandstone townhouse
     {
-      walls: ['#dfc292', '#d7b783', '#e5cba0', '#cfb07d'],
-      accent: '#5a4332',
-      trim: '#efe0c4',
-      sill: '#e9d8b8',
+      walls: ['#d0b99f', '#c9b195', '#d6c0a7', '#c2aa90'],
+      accent: '#5d4e42',
+      trim: '#e6dbca',
+      sill: '#e0d4c0',
       windowStyle: 'shuttered',
       masonry: 'plaster',
     },
@@ -54,8 +54,8 @@ const BANDS: Readonly<Record<ZoneKind, readonly [BandTheme, BandTheme, BandTheme
   ensanche: [
     // Band 0: Red exposed brick ("ladrillo caravista") + crisp white slab bands
     {
-      walls: ['#a04233', '#943a2d', '#aa493a', '#8a3524'],
-      accent: '#f0ebe1',
+      walls: ['#9a6b5c', '#916354', '#a27261', '#875b4e'],
+      accent: '#efe9dd',
       trim: '#ebe6dc',
       sill: '#dad4c8',
       windowStyle: 'persiana',
@@ -72,8 +72,8 @@ const BANDS: Readonly<Record<ZoneKind, readonly [BandTheme, BandTheme, BandTheme
     },
     // Band 2: Coral / peach Mediterranean residential facade
     {
-      walls: ['#c89a7a', '#bf8e6d', '#cba58e', '#b17863'],
-      accent: '#4a4a4c',
+      walls: ['#b58f7a', '#ad8772', '#bc9782', '#a67c69'],
+      accent: '#4e4d4d',
       trim: '#f0e6dc',
       sill: '#d4ccc2',
       windowStyle: 'shuttered',
@@ -256,6 +256,50 @@ function drawGlassPane(
   ctx.fillRect(x, y + h * 0.52, w, 2);
 }
 
+/** Projecting stone balcony and wrought-iron rail, characteristic of C├íceres apartment fronts. */
+function drawBalcony(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  theme: BandTheme,
+): void {
+  const railTop = y + h * 0.4;
+  const slabY = y + h + 4;
+  // Deep recess gives the projection a readable shadow at street distance.
+  ctx.fillStyle = 'rgb(38 30 24 / 40%)';
+  ctx.fillRect(x - 8, railTop, w + 16, slabY - railTop + 6);
+  ctx.fillStyle = theme.sill;
+  ctx.fillRect(x - 10, slabY, w + 20, 7);
+  ctx.fillStyle = 'rgb(52 42 32 / 45%)';
+  ctx.fillRect(x - 10, slabY + 7, w + 20, 2);
+  ctx.fillStyle = theme.accent;
+  ctx.fillRect(x - 8, railTop, w + 16, 3);
+  for (let bar = x - 6; bar <= x + w + 6; bar += 7)
+    ctx.fillRect(bar, railTop + 3, 2, slabY - railTop - 3);
+}
+
+/** Semicircular granite arch head over a barred historic window. */
+function drawArchHead(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  theme: BandTheme,
+): void {
+  ctx.strokeStyle = theme.trim;
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.arc(x + w / 2, y + 4, w / 2 + 3, Math.PI, 0);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgb(52 42 32 / 45%)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(x + w / 2, y + 1, w / 2 + 3, Math.PI, 0);
+  ctx.stroke();
+}
+
 function drawTileOpenings(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -350,6 +394,9 @@ function drawTileOpenings(
       ctx.fillStyle = theme.sill;
       ctx.fillRect(x + 12, y + 92, 46, 5);
       ctx.fillRect(x + 70, y + 92, 46, 5);
+      if (theme.windowStyle === 'persiana' || theme.windowStyle === 'shuttered') {
+        drawBalcony(ctx, x + 16, y + 30, 96, 60, theme);
+      }
     }
     return;
   }
@@ -372,6 +419,13 @@ function drawTileOpenings(
     }
     ctx.fillStyle = theme.sill;
     ctx.fillRect(wx - 7, wy + h + 2, w + 14, 5);
+    if (theme.windowStyle === 'arched_reja') {
+      drawArchHead(ctx, wx, wy, w, theme);
+      ctx.fillStyle = '#202225';
+      for (let bar = wx + 6; bar <= wx + w - 6; bar += 8) ctx.fillRect(bar, wy, 2, h);
+    } else if (theme.windowStyle === 'persiana' || theme.windowStyle === 'shuttered') {
+      drawBalcony(ctx, wx, wy, w, h, theme);
+    }
   }
 }
 
@@ -407,6 +461,11 @@ function drawFacade(zone: ZoneKind, emissive: boolean): HTMLCanvasElement {
         ctx.fillStyle = theme.trim;
         ctx.fillRect(x, y + tile - 8, tile, 8);
         ctx.fillRect(x, y, tile, 5);
+        // Dentil course under the slab reads as carved cornice at street distance.
+        ctx.fillStyle = 'rgb(70 58 44 / 32%)';
+        for (let dentil = 6; dentil < tile; dentil += 16) {
+          ctx.fillRect(x + dentil, y + tile - 14, 7, 5);
+        }
       }
       const litGlow = seeded(seed + 19) > 0.56;
       drawTileOpenings(ctx, x, y, tile, col, isGround, theme, emissive, litGlow);
@@ -421,7 +480,7 @@ function drawRoof(tile: boolean): HTMLCanvasElement {
   if (!ctx) throw new Error('Could not create procedural roof texture.');
   canvas.width = 256;
   canvas.height = 256;
-  ctx.fillStyle = tile ? '#a85a38' : '#969a9f';
+  ctx.fillStyle = tile ? '#8f6a58' : '#969a9f';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   if (tile) {
@@ -429,7 +488,7 @@ function drawRoof(tile: boolean): HTMLCanvasElement {
     const tileH = 26;
     const cols = Math.ceil(256 / colW);
     const rows = Math.ceil(256 / tileH) + 1;
-    const tones = ['#b56240', '#c57c52', '#a35436', '#d08a62', '#9e5835'];
+    const tones = ['#9a7060', '#a87d69', '#8c6657', '#b18772', '#846051'];
     for (let col = 0; col < cols; col += 1) {
       const x = col * colW;
       for (let row = -1; row < rows; row += 1) {
@@ -438,12 +497,12 @@ function drawRoof(tile: boolean): HTMLCanvasElement {
         ctx.fillStyle = tones[seed] ?? '#c36943';
         ctx.fillRect(x + 1, y, colW - 2, tileH);
         const grad = ctx.createLinearGradient(x, y, x + colW, y);
-        grad.addColorStop(0, 'rgb(80 28 12 / 14%)');
-        grad.addColorStop(0.45, 'rgb(255 240 225 / 18%)');
-        grad.addColorStop(1, 'rgb(70 24 10 / 16%)');
+        grad.addColorStop(0, 'rgb(58 38 30 / 12%)');
+        grad.addColorStop(0.45, 'rgb(246 238 228 / 14%)');
+        grad.addColorStop(1, 'rgb(52 34 28 / 14%)');
         ctx.fillStyle = grad;
         ctx.fillRect(x + 1, y, colW - 2, tileH);
-        ctx.fillStyle = 'rgb(70 26 12 / 14%)';
+        ctx.fillStyle = 'rgb(52 34 28 / 12%)';
         ctx.fillRect(x, y + tileH - 2, colW, 2);
       }
     }

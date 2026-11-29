@@ -464,3 +464,23 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 # Halo solar atenuado (2026-11-29 - Vuelta 29)
 
 - En `src/main.ts`, `sunCoronaMat` pasa de `0xffdf9a`/`0.38` a `0xf2d6ab`/`0.3` para un halo menos amarillo e intenso, coherente con el cenit apagado. Intactos el disco solar, la geometría, las posiciones, las sombras y la niebla. Es una decisión estilística documentada, no una medición.
+
+# Cielo y sol fuera de la niebla (2026-11-29)
+
+- `skyMaterial`, `sunDiskMat` y `sunCoronaMat` usan ahora `fog: false`. La cúpula y el sol están dentro del volumen de niebla expacial; con `fog` activo se mezclaban casi por completo con `fogColor`, lo que explicaba un cielo plano y un sol invisible. Es una corrección de render verificable con captura, no un cambio de datos geográficos.
+
+# Ciclo día/noche (2026-11-29)
+
+- `src/world/time-of-day.ts` calcula luz, cielo, niebla y disco solar a partir de una hora; el bucle avanza 1 hora cada 90 s y `?hour=12` fija la hora inicial para capturas. La luz lunar se mantuvo deliberadamente legible (no negra) para no romper la jugabilidad nocturna. No cambia geografía ni assets.
+
+# Detalles de tejado en edificios GLB (2026-11-29)
+
+- `src/world/blender-roof-details.ts` deriva chimeneas, buhardillas, HVAC, paneles y casetas de cada placement GLB con el city kit CC0 existente. `building-builder.ts` excluía esos edificios de `detailVolumes`, por lo que sus tejados quedaban vacíos. No se añaden assets ni se inventa orientación: se usan `heading`, escalas y altura del placement.
+
+# Convergencia cromática del atlas procedural (2026-11-29)
+
+- OmniRoute indicó que el contraste beige/terracota/azul rompía la lectura de ciudad continua. El `renderProfile` mostró que la malla dominante es el atlas procedural de 1024×1024, no el GLB. Se baja la saturación de las bandas 0 y 2 del casco, del ladrillo/coral del ensanche y de los tonos de teja en `building-materials.ts`; se conserva el color, sin tocar geografía ni la paleta periférica.
+
+# Contraste piedra cálida / granito frío (2026-11-29)
+
+- Mediante A/B con cámara fija y `renderProfile` se comprobó que el viario ocupa la mayor parte de los píxeles y que los GLB de edificios apenas aportan en esa vista; teñirlos era invisible. Se enfría el granito de `road-materials.ts` y se marcan más las juntas, se ajustan swatches de piedra/teja/vidrio del city kit en `city-kit.ts` y se añaden balcones, rejas y denticiones al atlas de fachadas en `building-materials.ts`. Sin geografía nueva, assets nuevos ni cambios en la paleta periférica.

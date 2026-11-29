@@ -19,6 +19,7 @@ import type { RoadNetwork, ShadowLodProfile } from './world/types';
 import { NEUTRAL_DRIVE_INPUT, Vehicle, type VehicleDriveInput } from './world/vehicle';
 import type { VehicleCommands, VehicleSimulationApi } from './world/vehicle-simulation-api';
 import { VehicleSimulation, type VehicleSimulationMetrics } from './world/vehicle-simulation';
+import { TimeOfDay } from './world/time-of-day';
 import { createPhysicsWorld } from './world/terrain-physics';
 import type { World } from '@dimforge/rapier3d-compat';
 import { AudioSystem } from './engine/audio-system';
@@ -160,10 +161,12 @@ const fogColor = '#c8d7df';
 renderer.setClearColor(fogColor);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(fogColor);
+const background = new THREE.Color(fogColor);
+scene.background = background;
 // Exponential haze fades distant geometry smoothly, without the hard band of
 // linear fog. Density must scale with view distance or low presets stay clear.
-scene.fog = new THREE.FogExp2(fogColor, 1.2 / quality.viewDistance);
+const fog = new THREE.FogExp2(fogColor, 1.2 / quality.viewDistance);
+scene.fog = fog;
 
 // Gradient sky sphere with warm Iberian horizon and rich azure zenith.
 const skyGeometry = new THREE.SphereGeometry(quality.viewDistance * 1.25, 32, 16);
@@ -196,22 +199,22 @@ const skyMaterial = new THREE.MeshBasicMaterial({
   vertexColors: true,
   side: THREE.BackSide,
   depthWrite: false,
+  // The sky dome sits inside the fog volume; without this the gradient is
+  // blended almost entirely into the fog colour and reads as a flat backdrop.
+  fog: false,
 });
 const sky = new THREE.Mesh(skyGeometry, skyMaterial);
 scene.add(sky);
 
 // Radiant Sun disc and warm atmospheric halo in the Iberian sky
-const sunDistance = quality.viewDistance * 1.18;
-const sunDir = new THREE.Vector3(-320, 240, 220).normalize();
 const sunDiskGeo = new THREE.CircleGeometry(quality.viewDistance * 0.045, 24);
 const sunDiskMat = new THREE.MeshBasicMaterial({
   color: 0xfffaea,
   side: THREE.DoubleSide,
   depthWrite: false,
+  fog: false,
 });
 const sunDisk = new THREE.Mesh(sunDiskGeo, sunDiskMat);
-sunDisk.position.copy(sunDir).multiplyScalar(sunDistance);
-sunDisk.lookAt(0, 0, 0);
 scene.add(sunDisk);
 
 const sunCoronaGeo = new THREE.RingGeometry(
@@ -225,6 +228,7 @@ const sunCoronaMat = new THREE.MeshBasicMaterial({
   opacity: 0.3,
   side: THREE.DoubleSide,
   depthWrite: false,
+  fog: false,
 });
 const sunCorona = new THREE.Mesh(sunCoronaGeo, sunCoronaMat);
 sunCorona.position.copy(sunDisk.position);
@@ -275,6 +279,24 @@ sun.shadow.bias = shadowBias;
 sun.shadow.normalBias = shadowNormalBias;
 scene.add(sun);
 scene.add(sun.target);
+
+const requestedHour = Number(query.get('hour') ?? '14');
+const timeOfDay = new TimeOfDay(
+  {
+    skyGeometry,
+    sky,
+    sun,
+    hemiLight,
+    hemiAmbient,
+    sunDisk,
+    sunCorona,
+    fog,
+    background,
+    viewDistance: quality.viewDistance,
+  },
+  Number.isFinite(requestedHour) ? requestedHour : 14,
+);
+timeOfDay.apply(new THREE.Vector3());
 
 let world: World | undefined;
 let chunks: ChunkManager | undefined;
@@ -932,15 +954,8 @@ const loop = new FixedStepLoop([], (interpolation, frameSeconds, timestamp) => {
   focusInitialized = true;
   if (inVehicle && activeVehicle) playerSpeed = activeVehicle.speed;
 
-  sun.position.set(focus.x - 320, 240, focus.z + 220);
-  sun.target.position.set(focus.x, focus.y, focus.z);
-  sky.position.set(focus.x, focus.y * 0.2, focus.z);
-  sunDisk.position.set(
-    focus.x + sunDir.x * sunDistance,
-    focus.y * 0.2 + sunDir.y * sunDistance,
-    focus.z + sunDir.z * sunDistance,
-  );
-  sunCorona.position.copy(sunDisk.position);
+  timeOfDay.advance(frameSeconds);
+  timeOfDay.apply(focus);
 
   const aiStart = debugMode ? performance.now() : 0;
   if (npcs && chunks) npcs.update(frameSeconds, focus, camera, chunks);
