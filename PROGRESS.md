@@ -949,3 +949,11 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier, lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?world=cc-blender-sector&debug=1&hour=14`, vista `thirdPersonView(-60,-20,3.14,0.05)`): diff medio 9,21, 21,6 % de píxeles >10; geometría nueva verificable y consola sin errores.
+
+## Vuelta 36 - Ventanas nocturnas con bloom
+
+### Hecho
+- `src/world/chunk-manager.ts`: `setNight` activa los atlas emisivos de fachadas y GLB; `src/main.ts` lo sincroniza con el ciclo día/noche y añade un `EffectComposer` con `UnrealBloomPass` solo de noche.
+
+### Verificación
+- Prettier, lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=22`, `thirdPersonView(-4.2,72.55)`): diff medio 22,93, 40,9 % de píxeles >10; luminancia 42,4 → 59,6 y 0,6 % sobre 235. Día sin cambios (0,1 % >10); consola sin errores.

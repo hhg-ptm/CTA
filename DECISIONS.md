@@ -488,3 +488,7 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 # Fachadas derivadas de los GLB de edificios (2026-11-29)
 
 - `buildBlenderFacadeDetails` deriva portales y balcones de la fachada local +Z de cada placement de `blender-library`, usando `heading`, escalas y `floors` del spec del modelo, sin inventar orientación ni geografía. Reutiliza el city kit CC0 ya licenciado y limita las instancias a 320 por tipo. Descartados corbels en 1200k, subir `instanceCapScale` y activar sombras extra: todos dieron <1 % de píxeles con diff >10.
+
+# Glow nocturno (2026-11-29)
+
+- Los atlas emisivos ya existían pero `setNight` nunca se llamaba; se conecta al ciclo y se añade `UnrealBloomPass` solo de noche (misma dependencia `three`, licencia MIT, sin assets nuevos). Solo emisivos dio 1,2 % de píxeles >10; con bloom 40,9 %. El compositor se evita de día para no penalizar el rendimiento.

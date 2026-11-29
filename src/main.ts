@@ -1,4 +1,8 @@
 import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { CameraRig } from './engine/camera-rig';
 import { FixedStepLoop } from './engine/game-loop';
 import { InputManager } from './engine/input-manager';
@@ -245,6 +249,14 @@ camera.position.set(0, 570, 72);
 const input = new InputManager(canvas);
 const cameraRig = new CameraRig(camera, input, 5.2, 0.002, 2.07, -0.12);
 cameraRig.mode = 'thirdPerson';
+
+// Night-only glow pass: lit windows spread into the masonry instead of staying as hard pixels.
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+composer.addPass(
+  new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.2, 0.55, 0.5),
+);
+composer.addPass(new OutputPass());
 const logger = new Logger('world', 'info');
 const character = new Character();
 
@@ -300,6 +312,7 @@ timeOfDay.apply(new THREE.Vector3());
 
 let world: World | undefined;
 let chunks: ChunkManager | undefined;
+let nightEnabled: boolean | undefined;
 let agentColliders: AgentColliders | undefined;
 let npcs: NpcSystem | undefined;
 let police: PoliceSystem | undefined;
@@ -956,6 +969,11 @@ const loop = new FixedStepLoop([], (interpolation, frameSeconds, timestamp) => {
 
   timeOfDay.advance(frameSeconds);
   timeOfDay.apply(focus);
+  const shouldBeNight = timeOfDay.hour >= 19 || timeOfDay.hour < 7;
+  if (chunks && nightEnabled !== shouldBeNight) {
+    nightEnabled = shouldBeNight;
+    chunks.setNight(shouldBeNight);
+  }
 
   const aiStart = debugMode ? performance.now() : 0;
   if (npcs && chunks) npcs.update(frameSeconds, focus, camera, chunks);
@@ -1074,7 +1092,8 @@ const loop = new FixedStepLoop([], (interpolation, frameSeconds, timestamp) => {
 
   systemStart = debugMode ? performance.now() : 0;
   const mainQuery = beginGpuTimer();
-  renderer.render(scene, camera);
+  if (nightEnabled) composer.render();
+  else renderer.render(scene, camera);
   endGpuTimer(mainQuery, 'main');
   if (debugMode) {
     mainRenderMs = performance.now() - systemStart;
@@ -1097,6 +1116,7 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  composer.setSize(window.innerWidth, window.innerHeight);
 });
 
 window.addEventListener('keydown', (event: KeyboardEvent) => {
