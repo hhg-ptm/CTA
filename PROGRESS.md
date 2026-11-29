@@ -941,3 +941,51 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier, lint, typecheck, `npm test` (107/26) y build pasan. Captura fija 1000×700 en Plaza Mayor (`?debug=1&hour=14`): diff medio 8,16, 27,8 % de píxeles >10 y luminancia 136,3 → 132,3; consola sin errores.
+
+## Vuelta 35 - Portales y balcones en los GLB de edificios
+
+### Hecho
+- `src/world/blender-roof-details.ts`: nueva función `buildBlenderFacadeDetails` que deriva portales y balcones de cada placement GLB con el city kit CC0. `src/world/building-builder.ts`: incorpora esos batches a `detailBatches`, con tope de 320 instancias por tipo.
+
+### Verificación
+- Prettier, lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?world=cc-blender-sector&debug=1&hour=14`, vista `thirdPersonView(-60,-20,3.14,0.05)`): diff medio 9,21, 21,6 % de píxeles >10; geometría nueva verificable y consola sin errores.
+
+## Vuelta 36 - Ventanas nocturnas con bloom
+
+### Hecho
+- `src/world/chunk-manager.ts`: `setNight` activa los atlas emisivos de fachadas y GLB; `src/main.ts` lo sincroniza con el ciclo día/noche y añade un `EffectComposer` con `UnrealBloomPass` solo de noche.
+
+### Verificación
+- Prettier, lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=22`, `thirdPersonView(-4.2,72.55)`): diff medio 22,93, 40,9 % de píxeles >10; luminancia 42,4 → 59,6 y 0,6 % sobre 235. Día sin cambios (0,1 % >10); consola sin errores.
+
+## Vuelta 37 - Glow nocturno más intenso
+
+### Hecho
+- `src/main.ts`: la intensidad del `UnrealBloomPass` nocturno pasa de 1,2 a 2,4; se conserva el radio y el umbral para no quemar el cielo. Sin assets nuevos.
+
+### Verificación
+- Prettier (src/main.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=22`, `thirdPersonView(-4.2,72.55)`): diff medio 45,47, 55,9 % de píxeles >10 y 44,9 % >20; consola sin errores y GPU main ~16,5 ms. Prettier en los docs ya fallaba antes de esta vuelta.
+
+## Vuelta 38 - Haze diurno con el mismo bloom
+
+### Hecho
+- `src/main.ts`: el `EffectComposer` se usa también de día con `UnrealBloomPass` suave (0,48 / 0,38 / 0,53); de noche conserva 2,4 / 0,55 / 0,5. Misma dependencia `three`, sin assets nuevos.
+
+### Verificación
+- Prettier (src/main.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=14`, `thirdPersonView(-4.2,72.55)`): diff medio 10,31, 42,9 % de píxeles >10 y 11,6 % >20; luminancia 131,5 → 140,9 sin recorte nuevo (0,3 %). Noche sin cambios (0,1 % >10); GPU total diurno ~16,6 ms; consola sin errores.
+
+## Vuelta 39 - Color más vivo con tone mapping Neutral
+
+### Hecho
+- `src/main.ts`: se sustituye `ACESFilmicToneMapping` por `NeutralToneMapping` y la exposición 1,14 por 1,05. Sin assets ni dependencias nuevas.
+
+### Verificación
+- Prettier (src/main.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=14`, `thirdPersonView(-4.2,72.55)`): diff medio 11,48, 45,6 % de píxeles >10 y 20,3 % >20; saturación media 9,5 % → 14,2 %, luminancia 140,9 → 132,2. Consola sin errores de día y de noche.
+
+## Vuelta 40 - Ventanas nocturnas más encendidas
+
+### Hecho
+- `src/world/building-renderer.ts`: el emisivo de fachadas de noche pasa de 1,35 a 2,2; de día sigue en 0. Sin assets ni dependencias nuevas.
+
+### Verificación
+- Prettier (src/world/building-renderer.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=22`, `thirdPersonView(-4.2,72.55)`): diff medio 10,61, 42,0 % de píxeles >10 y 23,4 % >20; luminancia 74,5 → 85,6 con recorte 0,8 % → 1,1 %. Consola sin errores.

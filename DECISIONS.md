@@ -484,3 +484,27 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 # Contraste piedra cálida / granito frío (2026-11-29)
 
 - Mediante A/B con cámara fija y `renderProfile` se comprobó que el viario ocupa la mayor parte de los píxeles y que los GLB de edificios apenas aportan en esa vista; teñirlos era invisible. Se enfría el granito de `road-materials.ts` y se marcan más las juntas, se ajustan swatches de piedra/teja/vidrio del city kit en `city-kit.ts` y se añaden balcones, rejas y denticiones al atlas de fachadas en `building-materials.ts`. Sin geografía nueva, assets nuevos ni cambios en la paleta periférica.
+
+# Fachadas derivadas de los GLB de edificios (2026-11-29)
+
+- `buildBlenderFacadeDetails` deriva portales y balcones de la fachada local +Z de cada placement de `blender-library`, usando `heading`, escalas y `floors` del spec del modelo, sin inventar orientación ni geografía. Reutiliza el city kit CC0 ya licenciado y limita las instancias a 320 por tipo. Descartados corbels en 1200k, subir `instanceCapScale` y activar sombras extra: todos dieron <1 % de píxeles con diff >10.
+
+# Glow nocturno (2026-11-29)
+
+- Los atlas emisivos ya existían pero `setNight` nunca se llamaba; se conecta al ciclo y se añade `UnrealBloomPass` solo de noche (misma dependencia `three`, licencia MIT, sin assets nuevos). Solo emisivos dio 1,2 % de píxeles >10; con bloom 40,9 %. El compositor se evita de día para no penalizar el rendimiento.
+
+# Glow nocturno intensificado (2026-11-29)
+
+- Se duplica la intensidad del bloom nocturno existente para que la ciudad se lea «a color» de noche. Se descartaron charcos de luz en farolas (0,1 % de píxeles >10), oscurecimiento del pie de fachada (1,8 %) y cambiar la hora por defecto (A/B inconcluyente). Sin assets ni dependencias nuevas.
+
+# Haze diurno (2026-11-29)
+
+- Se reutiliza el compositor de noche con parámetros suaves de día para dar luz difusa a la vista diurna, que era plana; el coste medido (~16,6 ms GPU en captura debug) se acepta dentro del objetivo de 60 fps. Se descartaron nubes y cambios de cielo: en la cámara fija el cielo no ocupa píxeles (0,2 % de diff). Sin assets ni dependencias nuevas.
+
+# Tone mapping Neutral (2026-11-29)
+
+- Se cambia el pipeline de color de ACESFilmic a Neutral (exposición 1,05) para acercarse al objetivo «a color»: la saturación media sube de 9,5 % a 14,2 % con luminancia similar. Se descartó AgX (baja la saturación a 8,1 %) y ventanas derivadas de GLB (solo 4,3 % de píxeles >10 en el sector, geometría añadida sin impacto visual). Sin assets ni dependencias nuevas.
+
+# Ventanas nocturnas más encendidas (2026-11-29)
+
+- Se sube el emisivo de los atlas de fachada de 1,35 a 2,2 solo de noche, para que el bloom existente difunda más luz de ventana sin tocar el día; el recorte apenas crece (0,8 % → 1,1 %). Sin assets ni dependencias nuevas.

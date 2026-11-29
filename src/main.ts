@@ -1,4 +1,8 @@
 import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { CameraRig } from './engine/camera-rig';
 import { FixedStepLoop } from './engine/game-loop';
 import { InputManager } from './engine/input-manager';
@@ -72,8 +76,8 @@ const renderer = new THREE.WebGLRenderer({
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, quality.pixelRatio));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.14;
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate = false;
@@ -245,6 +249,18 @@ camera.position.set(0, 570, 72);
 const input = new InputManager(canvas);
 const cameraRig = new CameraRig(camera, input, 5.2, 0.002, 2.07, -0.12);
 cameraRig.mode = 'thirdPerson';
+
+// Soft glow pass: daylight haze and night window bloom share one composer.
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloomPass = new UnrealBloomPass(
+  new THREE.Vector2(window.innerWidth, window.innerHeight),
+  0.48,
+  0.38,
+  0.53,
+);
+composer.addPass(bloomPass);
+composer.addPass(new OutputPass());
 const logger = new Logger('world', 'info');
 const character = new Character();
 
@@ -300,6 +316,7 @@ timeOfDay.apply(new THREE.Vector3());
 
 let world: World | undefined;
 let chunks: ChunkManager | undefined;
+let nightEnabled: boolean | undefined;
 let agentColliders: AgentColliders | undefined;
 let npcs: NpcSystem | undefined;
 let police: PoliceSystem | undefined;
@@ -956,6 +973,14 @@ const loop = new FixedStepLoop([], (interpolation, frameSeconds, timestamp) => {
 
   timeOfDay.advance(frameSeconds);
   timeOfDay.apply(focus);
+  const shouldBeNight = timeOfDay.hour >= 19 || timeOfDay.hour < 7;
+  if (chunks && nightEnabled !== shouldBeNight) {
+    nightEnabled = shouldBeNight;
+    chunks.setNight(shouldBeNight);
+    bloomPass.strength = shouldBeNight ? 2.4 : 0.48;
+    bloomPass.radius = shouldBeNight ? 0.55 : 0.38;
+    bloomPass.threshold = shouldBeNight ? 0.5 : 0.53;
+  }
 
   const aiStart = debugMode ? performance.now() : 0;
   if (npcs && chunks) npcs.update(frameSeconds, focus, camera, chunks);
@@ -1074,7 +1099,7 @@ const loop = new FixedStepLoop([], (interpolation, frameSeconds, timestamp) => {
 
   systemStart = debugMode ? performance.now() : 0;
   const mainQuery = beginGpuTimer();
-  renderer.render(scene, camera);
+  composer.render();
   endGpuTimer(mainQuery, 'main');
   if (debugMode) {
     mainRenderMs = performance.now() - systemStart;
@@ -1097,6 +1122,7 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  composer.setSize(window.innerWidth, window.innerHeight);
 });
 
 window.addEventListener('keydown', (event: KeyboardEvent) => {

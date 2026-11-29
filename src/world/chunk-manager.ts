@@ -649,6 +649,12 @@ export class ChunkManager {
     this.debugOverlays.setLodBounds(visible);
   }
 
+  /** Switch emissive window atlases on only during the dark hours. */
+  setNight(enabled: boolean): void {
+    this.buildingRenderer.setNight(enabled);
+    this.blenderBuildings.setNight(enabled);
+  }
+
   close(): void {
     if (this.closed) return;
     this.closed = true;

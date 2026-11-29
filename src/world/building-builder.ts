@@ -34,7 +34,7 @@ import {
 } from './building-volumes';
 import { addLandmarkGeometry, isTowerLandmark } from './landmark-geometry';
 import { buildBlenderGeoPlacements } from './blender-geo-adapter';
-import { buildBlenderRoofDetails } from './blender-roof-details';
+import { buildBlenderFacadeDetails, buildBlenderRoofDetails } from './blender-roof-details';
 import { clipToBounds, sampleHeight, type RoadPoint, type RoadPoint3 } from './road-geometry';
 import type {
   BuildingPipelineMode,
@@ -952,7 +952,14 @@ export function buildBuildingChunk(
     ? buildBlenderRoofDetails(blenderGeo.placements, budget.instanceCapScale)
     : undefined;
   const roofAnchors = [...extras.anchors, ...(blenderRoofDetails?.roofAnchors ?? [])];
-  const detailBatches = [...extras.detailBatches, ...(blenderRoofDetails?.detailBatches ?? [])];
+  const blenderFacadeDetails = blenderGeo
+    ? buildBlenderFacadeDetails(blenderGeo.placements, budget.instanceCapScale)
+    : [];
+  const detailBatches = [
+    ...extras.detailBatches,
+    ...(blenderRoofDetails?.detailBatches ?? []),
+    ...blenderFacadeDetails,
+  ];
   const colliderWriter = new BuildingGeometryWriter(
     (bounds.minX + bounds.maxX) / 2,
     (bounds.minZ + bounds.maxZ) / 2,

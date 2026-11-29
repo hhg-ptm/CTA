@@ -114,3 +114,99 @@ export function buildBlenderRoofDetails(
   }
   return { roofAnchors, detailBatches };
 }
+
+type FacadeDetailKind = 'portal_casco' | 'portal_modern' | 'balcony' | 'balcony_modern';
+
+interface MutableFacadeBatch {
+  readonly kind: FacadeDetailKind;
+  readonly positions: number[];
+  readonly headings: number[];
+  readonly scales: number[];
+}
+
+const HISTORIC_KEYS: ReadonlySet<BlenderModelKey> = new Set<BlenderModelKey>([
+  '01_casco_house',
+  '03_chalet',
+  '05_extremadura_traditional',
+  '05b_lowrise_village',
+  '06_casco_palace',
+]);
+
+const FACADE_CAPS: Readonly<Record<FacadeDetailKind, number>> = {
+  portal_casco: 220,
+  portal_modern: 220,
+  balcony: 320,
+  balcony_modern: 320,
+};
+
+/** Derive street-facing portals and balconies from each licensed GLB placement. */
+export function buildBlenderFacadeDetails(
+  placements: readonly BlenderBuildingPlacement[],
+  instanceCapScale = 1,
+): readonly BuildingDetailBatch[] {
+  const batches = new Map<FacadeDetailKind, MutableFacadeBatch>();
+  const push = (
+    kind: FacadeDetailKind,
+    x: number,
+    y: number,
+    z: number,
+    heading: number,
+    scale: number,
+  ): void => {
+    const cap = Math.max(1, Math.round(FACADE_CAPS[kind] * instanceCapScale));
+    let batch = batches.get(kind);
+    if (!batch) {
+      batch = { kind, positions: [], headings: [], scales: [] };
+      batches.set(kind, batch);
+    }
+    if (batch.headings.length >= cap) return;
+    batch.positions.push(x, y, z);
+    batch.headings.push(heading);
+    batch.scales.push(scale);
+  };
+
+  for (const placement of placements) {
+    const spec = BLENDER_MODEL_SPECS[placement.modelKey];
+    if (!spec) continue;
+    const historic = HISTORIC_KEYS.has(placement.modelKey);
+    const cos = Math.cos(placement.heading);
+    const sin = Math.sin(placement.heading);
+    const width = spec.nominalWidthMeters * placement.scaleX;
+    const depth = spec.nominalDepthMeters * placement.scaleZ;
+    const height = spec.nominalHeightMeters * placement.scaleY;
+    const frontZ = depth * 0.5 + 0.16;
+    const toWorld = (localX: number): readonly [number, number] => [
+      placement.x + localX * cos + frontZ * sin,
+      placement.z - localX * sin + frontZ * cos,
+    ];
+
+    const [portalX, portalZ] = toWorld(0);
+    push(
+      historic ? 'portal_casco' : 'portal_modern',
+      portalX,
+      placement.y - 0.04,
+      portalZ,
+      placement.heading,
+      1,
+    );
+
+    const bays = Math.min(4, Math.max(2, Math.floor(width / 3.4)));
+    const balconyKind = historic ? 'balcony' : 'balcony_modern';
+    for (let floor = 1; floor < spec.floors; floor += 1) {
+      const y = placement.y + (height * floor) / spec.floors;
+      for (let bay = 0; bay < bays; bay += 1) {
+        if (historic && bay % 2 === 1 && floor > 1) continue;
+        const [x, z] = toWorld(-width * 0.36 + (width * 0.72 * bay) / (bays - 1));
+        push(balconyKind, x, y, z, placement.heading, 0.92);
+      }
+    }
+  }
+
+  return [...batches.values()].map((batch) => ({
+    kind: batch.kind,
+    maxLod: 1,
+    positions: Float32Array.from(batch.positions),
+    headings: Float32Array.from(batch.headings),
+    scales: Float32Array.from(batch.scales),
+  }));
+}
