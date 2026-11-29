@@ -544,3 +544,7 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 # Halo nocturno realista recuperado (2026-11-29)
 
 - El umbral 0,74 dejó las ventanas como manchas planas y el usuario lo notó poco realista: se vuelve a 0,5 y se baja el emisivo (fachadas 1,05; vidrio GLB 0,65) para conservar el halo sin deslumbrar (31,3 % de píxeles >10; luminancia 35,0 → 47,7). Sin assets ni dependencias nuevas.
+
+# Nubes diurnas de baja poligonización (2026-11-29)
+
+- Se añaden 20 nubes procedurales siguiendo al jugador, visibles solo con luz diurna (10,7 % de píxeles >10). No usan texturas ni assets nuevos. Se descartaron marquesinas de fachada (0,4 %) y buhardillas dobles (0,1 %) por ser imperceptibles.

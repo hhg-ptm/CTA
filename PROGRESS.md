@@ -1061,3 +1061,11 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier (3 archivos), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=22`, `thirdPersonView(-4.2,72.55)`) frente al umbral alto: diff medio 13,21, 31,3 % de píxeles >10 y 20,3 % >20; luminancia 35,0 → 47,7 y recorte 0,2 %. Consola sin errores y GPU total ~1,6 ms. Hecho porque el usuario vio las luces poco realistas.
+
+## Vuelta 50 - Nubes diurnas de baja poligonización
+
+### Hecho
+- `src/main.ts`: 20 nubes procedurales poco poligonales siguen al jugador en el cielo diurno y se desvanecen de noche; sin assets ni dependencias nuevas.
+
+### Verificación
+- Prettier (src/main.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=14`, `setView(0,470,0,0.85,1.02)`): diff medio 4,61, 10,7 % de píxeles >10 y 3,9 % >20; luminancia 154,3 → 158,8. Consola sin errores y GPU total ~5,7 ms. Descartadas marquesinas (0,4 %) y más buhardillas (0,1 %).

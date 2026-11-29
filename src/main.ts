@@ -210,6 +210,33 @@ const skyMaterial = new THREE.MeshBasicMaterial({
 const sky = new THREE.Mesh(skyGeometry, skyMaterial);
 scene.add(sky);
 
+// Low-poly daylight clouds travel with the sky dome, adding readable depth
+// above the city without any new asset or texture.
+const cloudGroup = new THREE.Group();
+const cloudGeometry = new THREE.IcosahedronGeometry(1, 0);
+const cloudMaterial = new THREE.MeshBasicMaterial({
+  color: 0xd6e2ee,
+  transparent: true,
+  opacity: 0.62,
+  depthWrite: false,
+  fog: false,
+});
+for (let i = 0; i < 20; i += 1) {
+  const angle = (i / 20) * Math.PI * 2 + 0.35;
+  const radius = quality.viewDistance * 0.92;
+  const cloud = new THREE.Mesh(cloudGeometry, cloudMaterial);
+  cloud.position.set(
+    Math.cos(angle) * radius,
+    radius * (0.65 + (i % 3) * 0.12),
+    Math.sin(angle) * radius,
+  );
+  cloud.scale.set(radius * 0.42, radius * 0.09, radius * 0.18);
+  cloud.rotation.y = angle;
+  cloud.renderOrder = 1;
+  cloudGroup.add(cloud);
+}
+scene.add(cloudGroup);
+
 // Radiant Sun disc and warm atmospheric halo in the Iberian sky
 const sunDiskGeo = new THREE.CircleGeometry(quality.viewDistance * 0.075, 24);
 const sunDiskMat = new THREE.MeshBasicMaterial({
@@ -1004,6 +1031,10 @@ const loop = new FixedStepLoop([], (interpolation, frameSeconds, timestamp) => {
   timeOfDay.advance(frameSeconds);
   timeOfDay.apply(focus);
   const shouldBeNight = timeOfDay.hour >= 19 || timeOfDay.hour < 7;
+  const daylight = Math.max(0, Math.sin(((timeOfDay.hour - 6) / 12) * Math.PI));
+  cloudGroup.position.copy(focus);
+  cloudGroup.visible = daylight > 0.12;
+  cloudMaterial.opacity = 0.62 * Math.min(1, daylight * 1.6);
   if (chunks && nightEnabled !== shouldBeNight) {
     nightEnabled = shouldBeNight;
     chunks.setNight(shouldBeNight);
