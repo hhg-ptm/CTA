@@ -9,6 +9,8 @@ export interface TimeOfDayTargets {
   readonly hemiAmbient: THREE.HemisphereLight;
   readonly sunDisk: THREE.Mesh<THREE.CircleGeometry, THREE.MeshBasicMaterial>;
   readonly sunCorona: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
+  readonly moonDisk: THREE.Mesh<THREE.CircleGeometry, THREE.MeshBasicMaterial>;
+  readonly moonCorona: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
   readonly fog: THREE.FogExp2;
   readonly background: THREE.Color;
   readonly viewDistance: number;
@@ -28,6 +30,7 @@ export class TimeOfDay {
   private readonly fogColor = new THREE.Color();
   private readonly diskDirection = new THREE.Vector3();
   private readonly lightDirection = new THREE.Vector3();
+  private twilight = 0;
 
   private readonly daySky = new THREE.Color('#b2d4f2');
   private readonly nightSky = new THREE.Color('#6b86ad');
@@ -35,13 +38,13 @@ export class TimeOfDay {
   private readonly nightGround = new THREE.Color('#4a4036');
   private readonly dayHorizon = new THREE.Color('#f2d7b8');
   private readonly nightHorizon = new THREE.Color('#5b7291');
-  private readonly duskHorizon = new THREE.Color('#e08a58');
+  private readonly duskHorizon = new THREE.Color('#ff7b45');
   private readonly dayZenith = new THREE.Color('#8fc4e8');
   private readonly nightZenith = new THREE.Color('#2b3e5e');
   private readonly dayFog = new THREE.Color('#c8d7df');
   private readonly nightFog = new THREE.Color('#43546e');
-  private readonly duskFog = new THREE.Color('#c98a68');
-  private readonly daySun = new THREE.Color('#fff0d6');
+  private readonly duskFog = new THREE.Color('#ff9a63');
+  private readonly daySun = new THREE.Color('#ffd7a3');
   private readonly nightSun = new THREE.Color('#b9cbe8');
   private readonly duskSun = new THREE.Color('#ffb27a');
   private readonly dayDisk = new THREE.Color('#fffaea');
@@ -73,7 +76,8 @@ export class TimeOfDay {
     const elevation = Math.sin(angle);
     const daylight = THREE.MathUtils.smoothstep(elevation, -0.15, 0.25);
     const twilight =
-      1 - THREE.MathUtils.smoothstep(Math.abs(elevation), 0.02, 0.38) * (1 - daylight * 0.2);
+      1 - THREE.MathUtils.smoothstep(Math.abs(elevation), 0.05, 0.65) * (1 - daylight * 0.2);
+    this.twilight = twilight;
 
     this.diskDirection.set(-Math.cos(angle) * 0.8, elevation, 0.35).normalize();
     this.lightDirection.copy(this.diskDirection);
@@ -81,12 +85,22 @@ export class TimeOfDay {
     if (this.lightDirection.y < 0.08) this.lightDirection.y = 0.08;
     this.lightDirection.normalize();
 
-    const { sun, hemiLight, hemiAmbient, sunDisk, sunCorona, fog, background } = this.targets;
+    const {
+      sun,
+      hemiLight,
+      hemiAmbient,
+      sunDisk,
+      sunCorona,
+      moonDisk,
+      moonCorona,
+      fog,
+      background,
+    } = this.targets;
     sun.color
       .copy(this.nightSun)
       .lerp(this.daySun, daylight)
       .lerp(this.duskSun, twilight * 0.55);
-    sun.intensity = 1.1 + 2.75 * daylight;
+    sun.intensity = 1.1 + 3.5 * daylight;
     sun.position.copy(focus).addScaledVector(this.lightDirection, 480);
     sun.target.position.copy(focus);
 
@@ -109,7 +123,13 @@ export class TimeOfDay {
       .lerp(this.dayDisk, daylight)
       .lerp(this.duskSun, twilight * 0.4);
     sunCorona.material.color.copy(this.nightCorona).lerp(this.dayCorona, daylight);
-    sunCorona.material.opacity = 0.05 + 0.25 * daylight + 0.12 * twilight;
+    sunCorona.material.opacity = 0.08 + 0.34 * daylight + 0.12 * twilight;
+
+    const moonlight = 1 - daylight;
+    moonDisk.material.opacity = moonlight;
+    moonCorona.material.opacity = 0.2 * moonlight;
+    moonDisk.visible = moonlight > 0.05;
+    moonCorona.visible = moonlight > 0.05;
 
     this.horizonColor
       .copy(this.nightHorizon)
@@ -120,15 +140,24 @@ export class TimeOfDay {
 
     const skyHeight = focus.y * 0.2;
     this.targets.sky.position.set(focus.x, skyHeight, focus.z);
-    const diskDistance = this.targets.viewDistance * 1.18;
+    const diskDistance = this.targets.viewDistance * 0.55;
     sunDisk.position.set(
       focus.x + this.diskDirection.x * diskDistance,
-      skyHeight + this.diskDirection.y * diskDistance,
+      focus.y + this.diskDirection.y * diskDistance,
       focus.z + this.diskDirection.z * diskDistance,
     );
     sunDisk.lookAt(focus.x, skyHeight, focus.z);
     sunCorona.position.copy(sunDisk.position);
     sunCorona.lookAt(focus.x, skyHeight, focus.z);
+    // The moon rides the opposite sky direction, so it rises as the sun sets.
+    moonDisk.position.set(
+      focus.x - this.diskDirection.x * diskDistance,
+      focus.y - this.diskDirection.y * diskDistance,
+      focus.z - this.diskDirection.z * diskDistance,
+    );
+    moonDisk.lookAt(focus.x, focus.y, focus.z);
+    moonCorona.position.copy(moonDisk.position);
+    moonCorona.lookAt(focus.x, focus.y, focus.z);
   }
 
   private applySkyColors(): void {
@@ -139,7 +168,19 @@ export class TimeOfDay {
         0,
         1,
       );
-      this.scratchColor.copy(this.horizonColor).lerp(this.zenithColor, t);
+      const x = this.skyPositions.getX(i);
+      const z = this.skyPositions.getZ(i);
+      const radial = Math.hypot(x, z);
+      const sunRadial = Math.hypot(this.diskDirection.x, this.diskDirection.z) || 1;
+      const alignment =
+        radial > 0
+          ? (x * this.diskDirection.x + z * this.diskDirection.z) / (radial * sunRadial)
+          : 0;
+      const glow = Math.pow(Math.max(0, alignment), 6) * this.twilight * 0.8 * (1 - t * 0.4);
+      this.scratchColor
+        .copy(this.horizonColor)
+        .lerp(this.zenithColor, t)
+        .lerp(this.duskHorizon, glow);
       this.skyColors.setXYZ(i, this.scratchColor.r, this.scratchColor.g, this.scratchColor.b);
     }
     this.skyColors.needsUpdate = true;

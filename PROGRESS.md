@@ -989,3 +989,107 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier (src/world/building-renderer.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=22`, `thirdPersonView(-4.2,72.55)`): diff medio 10,61, 42,0 % de píxeles >10 y 23,4 % >20; luminancia 74,5 → 85,6 con recorte 0,8 % → 1,1 %. Consola sin errores.
+
+## Vuelta 41 - Sol diurno dorado
+
+### Hecho
+- `src/world/time-of-day.ts`: `daySun` de `#fff0d6` a `#ffd7a3` y su intensidad diurna de 2,75 a 3,5; la noche queda intacta. Sin assets ni dependencias nuevas.
+
+### Verificación
+- Prettier (src/world/time-of-day.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=14`, `thirdPersonView(-4.2,72.55)`): 20,7 % de píxeles >10; saturación media 14,2 % → 21,2 % con luminancia 132,2 → 130,8 y recorte 0,3 %. Consola sin errores.
+
+## Vuelta 42 - Pilastras y escudos en fachadas GLB
+
+### Hecho
+- `src/world/blender-roof-details.ts`: `buildBlenderFacadeDetails` deriva pilastras de esquina y escudos heráldicos de los GLB históricos con el city kit CC0 (topes 96/64). Sin assets ni dependencias nuevas.
+
+### Verificación
+- Prettier (src/world/blender-roof-details.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?world=cc-blender-sector&debug=1&hour=14`, `thirdPersonView(-60,-20,3.14,0.05)`): diff medio 16,73, 25,8 % de píxeles >10 y 18,3 % >20; consola sin errores y GPU total ~14,8 ms. Descartadas contraventanas en la vista por defecto (0,2 % >10).
+
+## Vuelta 43 - Sol visible en el cielo
+
+### Hecho
+- `src/world/time-of-day.ts`: el disco se ancla a `focus.y` (antes quedaba bajo el terreno) y su distancia baja de 1,18 a 0,55 del viewDistance, dentro del far plane. `src/main.ts`: disco y halo mayores; halo algo más opaco. Sin assets ni dependencias nuevas.
+
+### Verificación
+- Prettier (src/main.ts, src/world/time-of-day.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=14`, `setView(0,470,0,-2.29,0.75)`): diff medio 7,96, 19,1 % de píxeles >10 y 13,1 % >20; consola sin errores y GPU total ~12,1 ms. Descartadas marquesinas GLB (0,1 %) y más balcones (0,0 %).
+
+## Vuelta 44 - Luna nocturna
+
+### Hecho
+- `src/main.ts` y `src/world/time-of-day.ts`: disco y halo lunares procedurales en dirección opuesta al sol, visibles solo de noche; sin assets ni dependencias nuevas. `tests/time-of-day.test.ts` actualizado.
+
+### Verificación
+- Prettier (3 archivos), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=22`, `setView(0,470,0,0.85,1.02)`): diff medio 21,46, 43,8 % de píxeles >10 y 26,8 % >20; luminancia 46,2 → 67,4 y recorte 1,5 %. Consola sin errores y GPU total ~5,4 ms. Descartado emisivo de farolas (0,1 %: no hay farolas en los chunks).
+
+## Vuelta 45 - Ventanas nocturnas menos deslumbrantes
+
+### Hecho
+- `src/world/building-renderer.ts`: emisivo nocturno de fachadas 2,2 → 1,5. `src/world/blender-building-renderer.ts`: vidrio GLB 1,45 → 0,9. Sin assets ni dependencias nuevas.
+
+### Verificación
+- Prettier (2 archivos), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=22`, `thirdPersonView(-4.2,72.55)`): diff medio 8,64, 38,2 % de píxeles >10 y 15,2 % >20; luminancia 85,6 → 76,7 y recorte 1,1 % → 0,9 %. Consola sin errores y GPU total ~4,3 ms. Hecho a petición del usuario tras revisar las luces.
+
+## Vuelta 46 - Menos halo nocturno en ventanas
+
+### Hecho
+- `src/main.ts`: bloom nocturno 2,4 → 1,4; el diurno sigue en 0,48. Sin assets ni dependencias nuevas.
+
+### Verificación
+- Prettier (src/main.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=22`, `thirdPersonView(-4.2,72.55)`): diff medio 30,55, 63,7 % de píxeles >10 y 48,7 % >20; luminancia 76,7 → 57,0 y recorte 0,9 % → 0,1 %. Consola sin errores y GPU total ~12,8 ms. Descartado matizar el vidrio GLB (0,5 % >10).
+
+## Vuelta 47 - Último retoque de intensidad nocturna
+
+### Hecho
+- `src/main.ts`: bloom nocturno 1,4 → 1,1. `src/world/building-renderer.ts`: emisivo 1,5 → 1,3. `src/world/blender-building-renderer.ts`: vidrio GLB 0,9 → 0,75. Sin assets ni dependencias nuevas.
+
+### Verificación
+- Prettier (3 archivos), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=22`, `thirdPersonView(-4.2,72.55)`): diff medio 7,70, 31,7 % de píxeles >10 y 11,6 % >20; luminancia 57,0 → 50,6 y recorte 0,2 %. Consola sin errores y GPU total ~2,6 ms. Hecho a petición del usuario.
+
+## Vuelta 48 - Umbral de bloom nocturno más alto
+
+### Hecho
+- `src/main.ts`: umbral de bloom nocturno 0,5 → 0,74; el diurno permanece en 0,53. Así solo brillan los focos más intensos. Sin assets ni dependencias nuevas.
+
+### Verificación
+- Prettier (src/main.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=22`, `thirdPersonView(-4.2,72.55)`): diff medio 15,84, 35,0 % de píxeles >10 y 24,1 % >20; luminancia 50,6 → 35,0 y recorte 0,2 %. Consola sin errores y GPU total ~7,0 ms. Descartadas marquesinas de portales (3,9 %) y tono cálido (4,5 %).
+
+## Vuelta 49 - Halo nocturno realista recuperado
+
+### Hecho
+- `src/main.ts`: umbral de bloom nocturno 0,74 → 0,5. `src/world/building-renderer.ts`: emisivo 1,3 → 1,05. `src/world/blender-building-renderer.ts`: vidrio GLB 0,75 → 0,65. Sin assets ni dependencias nuevas.
+
+### Verificación
+- Prettier (3 archivos), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=22`, `thirdPersonView(-4.2,72.55)`) frente al umbral alto: diff medio 13,21, 31,3 % de píxeles >10 y 20,3 % >20; luminancia 35,0 → 47,7 y recorte 0,2 %. Consola sin errores y GPU total ~1,6 ms. Hecho porque el usuario vio las luces poco realistas.
+
+## Vuelta 50 - Nubes diurnas de baja poligonización
+
+### Hecho
+- `src/main.ts`: 20 nubes procedurales poco poligonales siguen al jugador en el cielo diurno y se desvanecen de noche; sin assets ni dependencias nuevas.
+
+### Verificación
+- Prettier (src/main.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=14`, `setView(0,470,0,0.85,1.02)`): diff medio 4,61, 10,7 % de píxeles >10 y 3,9 % >20; luminancia 154,3 → 158,8. Consola sin errores y GPU total ~5,7 ms. Descartadas marquesinas (0,4 %) y más buhardillas (0,1 %).
+
+## Vuelta 51 - Estrellas en el cielo nocturno
+
+### Hecho
+- `src/main.ts`: 600 estrellas deterministas en un único `Points`, siguen al jugador y aparecen solo de noche; sin assets ni dependencias nuevas.
+
+### Verificación
+- Prettier (src/main.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=22`, `setView(0,470,0,0.85,1.02)`): diff medio 14,50, 47,0 % de píxeles >10 y 21,2 % >20; luminancia 54,4 → 68,4 y recorte 0,9 %. Consola sin errores y GPU total ~5,5 ms.
+
+## Vuelta 52 - Atardecer más cálido y extenso
+
+### Hecho
+- `src/world/time-of-day.ts`: franja de crepúsculo ampliada (elevación 0,02–0,38 → 0,05–0,65) y horizonte/niebla del atardecer más cálidos; sin assets ni dependencias nuevas.
+
+### Verificación
+- Prettier (src/world/time-of-day.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=19`, `setView(0,470,0,0.85,1.02)`): diff medio 6,85, 30,0 % de píxeles >10 y 4,6 % >20; luminancia 66,8 → 67,4 y recorte 0,5 %. GPU total ~1,7 ms. Descartados aleros de fachada GLB (1,3 %).
+
+## Vuelta 53 - Resplandor solar direccional del crepúsculo
+
+### Hecho
+- `src/world/time-of-day.ts`: el cielo tiñe de forma direccional el horizonte hacia el sol al atardecer, calculado por vértice sin textures ni assets nuevos.
+
+### Verificación
+- Prettier (src/world/time-of-day.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=19`, `setView(0,470,0,-2.0,0.18)`): diff medio 5,26, 21,7 % de píxeles >10 y 8,9 % >20; luminancia 82,8 y recorte 0,3 %. Consola sin errores y GPU total ~1,3 ms.

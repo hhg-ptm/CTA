@@ -210,8 +210,67 @@ const skyMaterial = new THREE.MeshBasicMaterial({
 const sky = new THREE.Mesh(skyGeometry, skyMaterial);
 scene.add(sky);
 
+// Low-poly daylight clouds travel with the sky dome, adding readable depth
+// above the city without any new asset or texture.
+const cloudGroup = new THREE.Group();
+const cloudGeometry = new THREE.IcosahedronGeometry(1, 0);
+const cloudMaterial = new THREE.MeshBasicMaterial({
+  color: 0xd6e2ee,
+  transparent: true,
+  opacity: 0.62,
+  depthWrite: false,
+  fog: false,
+});
+for (let i = 0; i < 20; i += 1) {
+  const angle = (i / 20) * Math.PI * 2 + 0.35;
+  const radius = quality.viewDistance * 0.92;
+  const cloud = new THREE.Mesh(cloudGeometry, cloudMaterial);
+  cloud.position.set(
+    Math.cos(angle) * radius,
+    radius * (0.65 + (i % 3) * 0.12),
+    Math.sin(angle) * radius,
+  );
+  cloud.scale.set(radius * 0.42, radius * 0.09, radius * 0.18);
+  cloud.rotation.y = angle;
+  cloud.renderOrder = 1;
+  cloudGroup.add(cloud);
+}
+scene.add(cloudGroup);
+
+// Deterministic star field for clear nights, carried by the player like the sky.
+const STAR_COUNT = 600;
+const starPositions = new Float32Array(STAR_COUNT * 3);
+let starSeed = 7;
+const nextStarUnit = (): number => {
+  starSeed = (Math.imul(starSeed, 1664525) + 1013904223) >>> 0;
+  return starSeed / 0xffffffff;
+};
+const starRadius = quality.viewDistance * 0.9;
+for (let i = 0; i < STAR_COUNT; i += 1) {
+  const azimuth = nextStarUnit() * Math.PI * 2;
+  const elevation = 0.15 + nextStarUnit() * 1.2;
+  const horizontal = Math.cos(elevation) * starRadius;
+  starPositions[i * 3] = Math.cos(azimuth) * horizontal;
+  starPositions[i * 3 + 1] = Math.sin(elevation) * starRadius;
+  starPositions[i * 3 + 2] = Math.sin(azimuth) * horizontal;
+}
+const starGeometry = new THREE.BufferGeometry();
+starGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+const starMaterial = new THREE.PointsMaterial({
+  color: 0xeaf2ff,
+  size: 6.5,
+  sizeAttenuation: false,
+  transparent: true,
+  opacity: 0,
+  depthWrite: false,
+  fog: false,
+});
+const stars = new THREE.Points(starGeometry, starMaterial);
+stars.renderOrder = 2;
+scene.add(stars);
+
 // Radiant Sun disc and warm atmospheric halo in the Iberian sky
-const sunDiskGeo = new THREE.CircleGeometry(quality.viewDistance * 0.045, 24);
+const sunDiskGeo = new THREE.CircleGeometry(quality.viewDistance * 0.075, 24);
 const sunDiskMat = new THREE.MeshBasicMaterial({
   color: 0xfffaea,
   side: THREE.DoubleSide,
@@ -222,8 +281,8 @@ const sunDisk = new THREE.Mesh(sunDiskGeo, sunDiskMat);
 scene.add(sunDisk);
 
 const sunCoronaGeo = new THREE.RingGeometry(
-  quality.viewDistance * 0.04,
-  quality.viewDistance * 0.12,
+  quality.viewDistance * 0.065,
+  quality.viewDistance * 0.2,
   24,
 );
 const sunCoronaMat = new THREE.MeshBasicMaterial({
@@ -238,6 +297,34 @@ const sunCorona = new THREE.Mesh(sunCoronaGeo, sunCoronaMat);
 sunCorona.position.copy(sunDisk.position);
 sunCorona.lookAt(0, 0, 0);
 scene.add(sunCorona);
+
+// Pale moon and soft halo; the night counterpart of the Iberian daylight sky.
+const moonDiskGeo = new THREE.CircleGeometry(quality.viewDistance * 0.022, 24);
+const moonDiskMat = new THREE.MeshBasicMaterial({
+  color: 0xeef3ff,
+  transparent: true,
+  side: THREE.DoubleSide,
+  depthWrite: false,
+  fog: false,
+});
+const moonDisk = new THREE.Mesh(moonDiskGeo, moonDiskMat);
+scene.add(moonDisk);
+
+const moonCoronaGeo = new THREE.RingGeometry(
+  quality.viewDistance * 0.021,
+  quality.viewDistance * 0.065,
+  24,
+);
+const moonCoronaMat = new THREE.MeshBasicMaterial({
+  color: 0xa9bfdf,
+  transparent: true,
+  opacity: 0.35,
+  side: THREE.DoubleSide,
+  depthWrite: false,
+  fog: false,
+});
+const moonCorona = new THREE.Mesh(moonCoronaGeo, moonCoronaMat);
+scene.add(moonCorona);
 
 const camera = new THREE.PerspectiveCamera(
   54,
@@ -306,6 +393,8 @@ const timeOfDay = new TimeOfDay(
     hemiAmbient,
     sunDisk,
     sunCorona,
+    moonDisk,
+    moonCorona,
     fog,
     background,
     viewDistance: quality.viewDistance,
@@ -974,10 +1063,18 @@ const loop = new FixedStepLoop([], (interpolation, frameSeconds, timestamp) => {
   timeOfDay.advance(frameSeconds);
   timeOfDay.apply(focus);
   const shouldBeNight = timeOfDay.hour >= 19 || timeOfDay.hour < 7;
+  const daylight = Math.max(0, Math.sin(((timeOfDay.hour - 6) / 12) * Math.PI));
+  cloudGroup.position.copy(focus);
+  cloudGroup.visible = daylight > 0.12;
+  cloudMaterial.opacity = 0.62 * Math.min(1, daylight * 1.6);
+  const nightFactor = 1 - daylight;
+  stars.position.copy(focus);
+  stars.visible = nightFactor > 0.15;
+  starMaterial.opacity = 0.85 * Math.min(1, nightFactor * 1.4);
   if (chunks && nightEnabled !== shouldBeNight) {
     nightEnabled = shouldBeNight;
     chunks.setNight(shouldBeNight);
-    bloomPass.strength = shouldBeNight ? 2.4 : 0.48;
+    bloomPass.strength = shouldBeNight ? 1.1 : 0.48;
     bloomPass.radius = shouldBeNight ? 0.55 : 0.38;
     bloomPass.threshold = shouldBeNight ? 0.5 : 0.53;
   }

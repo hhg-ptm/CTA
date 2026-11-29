@@ -508,3 +508,55 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 # Ventanas nocturnas más encendidas (2026-11-29)
 
 - Se sube el emisivo de los atlas de fachada de 1,35 a 2,2 solo de noche, para que el bloom existente difunda más luz de ventana sin tocar el día; el recorte apenas crece (0,8 % → 1,1 %). Sin assets ni dependencias nuevas.
+
+# Sol diurno dorado (2026-11-29)
+
+- Se calienta el sol diurno a `#ffd7a3` y se compensa su intensidad hasta 3,5 para mantener la luminancia (132,2 → 130,8) mientras sube la saturación (14,2 % → 21,2 %). Se descartó subir solo a 3,2: más oscuro (122,9). Sin assets ni dependencias nuevas.
+
+# Pilastras y escudos en fachadas GLB (2026-11-29)
+
+- Se reutilizan `pilaster_corner` y `heraldic_crest` del city kit CC0 sobre los GLB históricos derivados de huellas reales; comparten el lote de atlas ya existente. Se descartaron contraventanas en la vista por defecto (0,2 % de píxeles >10) por efecto imperceptible. Sin assets ni dependencias nuevas.
+
+# Sol visible en el cielo (2026-11-29)
+
+- El disco estaba fuera del frustum y además anclado a `focus.y * 0.2`, por lo que no se veía en terreno alto; se ancla al jugador y se acerca sin ampliar el far plane. Se descartaron marquesinas GLB (0,1 % >10) y subir el cupo de balcones (0,0 %). Sin assets ni dependencias nuevas.
+
+# Luna nocturna (2026-11-29)
+
+- Se añade un disco y halo lunares procedurales en la dirección opuesta al sol, atenuados para que el bloom no inunde el cielo (43,8 % de píxeles >10; luminancia 46,2 → 67,4). Se descartó reforzar el emisivo de farolas: los chunks no contienen ninguna farola (0,1 % >10). Sin assets ni dependencias nuevas.
+
+# Ventanas nocturnas menos deslumbrantes (2026-11-29)
+
+- A petición del usuario, se baja el emisivo de fachadas de 2,2 a 1,5 y el del vidrio GLB de 1,45 a 0,9: luminancia 85,6 → 76,7 y recorte 1,1 % → 0,9 % con 38,2 % de píxeles >10. Sin assets ni dependencias nuevas.
+
+# Menos halo nocturno en ventanas (2026-11-29)
+
+- El usuario sigue viendo las ventanas demasiado reflectantes: el bloom nocturno baja de 2,4 a 1,4 (luminancia 76,7 → 57,0, recorte 0,1 %) y el diurno queda intacto. Se descartó matizar el vidrio GLB: quitar mapas PBR y especular solo cambia un 0,5 % de píxeles. Sin assets ni dependencias nuevas.
+
+# Último retoque de intensidad nocturna (2026-11-29)
+
+- A petición del usuario, bloom 1,4 → 1,1, emisivo de fachadas 1,5 → 1,3 y vidrio GLB 0,9 → 0,75: luminancia 57,0 → 50,6 y recorte 0,2 %. Sin assets ni dependencias nuevas.
+
+# Umbral de bloom nocturno más alto (2026-11-29)
+
+- El usuario aún ve las luces intensas: el umbral de bloom nocturno sube de 0,5 a 0,74 para que solo los focos más brillantes generen halo (35,0 % de píxeles >10; luminancia 50,6 → 35,0). El día queda intacto. Se descartaron marquesinas de portales (3,9 %) y un tono cálido (4,5 %). Sin assets ni dependencias nuevas.
+
+# Halo nocturno realista recuperado (2026-11-29)
+
+- El umbral 0,74 dejó las ventanas como manchas planas y el usuario lo notó poco realista: se vuelve a 0,5 y se baja el emisivo (fachadas 1,05; vidrio GLB 0,65) para conservar el halo sin deslumbrar (31,3 % de píxeles >10; luminancia 35,0 → 47,7). Sin assets ni dependencias nuevas.
+
+# Nubes diurnas de baja poligonización (2026-11-29)
+
+- Se añaden 20 nubes procedurales siguiendo al jugador, visibles solo con luz diurna (10,7 % de píxeles >10). No usan texturas ni assets nuevos. Se descartaron marquesinas de fachada (0,4 %) y buhardillas dobles (0,1 %) por ser imperceptibles.
+
+# Estrellas en el cielo nocturno (2026-11-29)
+
+- Se añaden 600 estrellas deterministas en un solo `Points`, visibles de noche y sin texturas nuevas (47,0 % de píxeles >10; luminancia 54,4 → 68,4). No afectan a la iluminación urbana ni al bloom.
+
+# Atardecer más cálido y extenso (2026-11-29)
+
+- Se amplía la franja de crepúsculo y se calientan horizonte y niebla (30,0 % de píxeles >10 a las 19 h). Sin assets ni dependencias nuevas. Se descartaron aleros de fachada GLB (1,3 %) por falta de impacto visual.
+
+# Resplandor solar direccional del crepúsculo (2026-11-29)
+
+- El gradiente del cielo se calienta hacia la posición real del sol solo durante el crepúsculo (21,7 % de píxeles >10 a las 19 h). Sin texturas, assets ni dependencias nuevas.
