@@ -1109,3 +1109,11 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier (src/main.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?world=cc-blender-sector&debug=1&hour=14`, `thirdPersonView(-48,-48,2.07,-0.05)`): diff medio 12,03, 50,0 % de píxeles >10 y 17,3 % >20; luminancia 118,3 (antes 130,0) y recorte 0,3 %. Consola sin errores. Descartado tocar el especular del GLB (0,0 % de diff).
+
+## Vuelta 56 - Color saturado global
+
+### Hecho
+- `src/main.ts`: nuevo `ShaderPass` de saturación 1,5 entre bloom y `OutputPass` usando solo Three.js; la ciudad deja de verse grisácea.
+
+### Verificación
+- Prettier (src/main.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?world=cc-blender-sector&debug=1&hour=14`, `thirdPersonView(-48,-48,2.07,-0.05)`): diff medio 8,56, 47,8 % de píxeles >10 y 2,4 % >20; saturación media 43,3→64,2, luminancia 118,1 y recorte 0,3 %. De noche 16,5 % >10 y luminancia 54,8. Consola sin errores. Descartados exposure 0,88 (difuminado) y ACES (bajaba la saturación a 29,5).

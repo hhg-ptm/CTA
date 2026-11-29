@@ -568,3 +568,7 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 # Deslumbramiento diurno atenuado (2026-11-29)
 
 - El bloom de día baja de 0,48 a 0,22 (50,0 % de píxeles >10, luminancia 130→118) para quitar el brillo cegante de las fachadas acristaladas; el de noche no cambia. Modificar el `specularIntensity` del GLB fue imperceptible (0,0 %), así que se descartó.
+
+# Color saturado global (2026-11-29)
+
+- Un `ShaderPass` de Three.js eleva la saturación a 1,5 antes del `OutputPass`: 47,8 % de píxeles >10 y saturación media 43→64 sin subir el recorte. Sin assets ni dependencias nuevas. Se descartaron bajar la exposición a 0,88 (solo oscurecía) y ACES (reducía la saturación a 29,5).

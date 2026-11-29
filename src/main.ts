@@ -3,6 +3,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { CameraRig } from './engine/camera-rig';
 import { FixedStepLoop } from './engine/game-loop';
 import { InputManager } from './engine/input-manager';
@@ -347,6 +348,31 @@ const bloomPass = new UnrealBloomPass(
   0.53,
 );
 composer.addPass(bloomPass);
+// Lift global saturation so the low-poly city reads in full colour instead of a grey haze.
+const saturationPass = new ShaderPass({
+  uniforms: {
+    tDiffuse: { value: null },
+    saturation: { value: 1.5 },
+  },
+  vertexShader: `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: `
+    uniform sampler2D tDiffuse;
+    uniform float saturation;
+    varying vec2 vUv;
+    void main() {
+      vec4 c = texture2D(tDiffuse, vUv);
+      float luma = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
+      gl_FragColor = vec4(mix(vec3(luma), c.rgb, saturation), c.a);
+    }
+  `,
+});
+composer.addPass(saturationPass);
 composer.addPass(new OutputPass());
 const logger = new Logger('world', 'info');
 const character = new Character();
