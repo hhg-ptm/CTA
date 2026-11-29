@@ -1045,3 +1045,11 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier (3 archivos), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=22`, `thirdPersonView(-4.2,72.55)`): diff medio 7,70, 31,7 % de píxeles >10 y 11,6 % >20; luminancia 57,0 → 50,6 y recorte 0,2 %. Consola sin errores y GPU total ~2,6 ms. Hecho a petición del usuario.
+
+## Vuelta 48 - Umbral de bloom nocturno más alto
+
+### Hecho
+- `src/main.ts`: umbral de bloom nocturno 0,5 → 0,74; el diurno permanece en 0,53. Así solo brillan los focos más intensos. Sin assets ni dependencias nuevas.
+
+### Verificación
+- Prettier (src/main.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=22`, `thirdPersonView(-4.2,72.55)`): diff medio 15,84, 35,0 % de píxeles >10 y 24,1 % >20; luminancia 50,6 → 35,0 y recorte 0,2 %. Consola sin errores y GPU total ~7,0 ms. Descartadas marquesinas de portales (3,9 %) y tono cálido (4,5 %).
