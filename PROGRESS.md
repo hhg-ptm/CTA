@@ -1029,3 +1029,11 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier (2 archivos), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=22`, `thirdPersonView(-4.2,72.55)`): diff medio 8,64, 38,2 % de píxeles >10 y 15,2 % >20; luminancia 85,6 → 76,7 y recorte 1,1 % → 0,9 %. Consola sin errores y GPU total ~4,3 ms. Hecho a petición del usuario tras revisar las luces.
+
+## Vuelta 46 - Menos halo nocturno en ventanas
+
+### Hecho
+- `src/main.ts`: bloom nocturno 2,4 → 1,4; el diurno sigue en 0,48. Sin assets ni dependencias nuevas.
+
+### Verificación
+- Prettier (src/main.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=22`, `thirdPersonView(-4.2,72.55)`): diff medio 30,55, 63,7 % de píxeles >10 y 48,7 % >20; luminancia 76,7 → 57,0 y recorte 0,9 % → 0,1 %. Consola sin errores y GPU total ~12,8 ms. Descartado matizar el vidrio GLB (0,5 % >10).

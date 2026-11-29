@@ -528,3 +528,7 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 # Ventanas nocturnas menos deslumbrantes (2026-11-29)
 
 - A petición del usuario, se baja el emisivo de fachadas de 2,2 a 1,5 y el del vidrio GLB de 1,45 a 0,9: luminancia 85,6 → 76,7 y recorte 1,1 % → 0,9 % con 38,2 % de píxeles >10. Sin assets ni dependencias nuevas.
+
+# Menos halo nocturno en ventanas (2026-11-29)
+
+- El usuario sigue viendo las ventanas demasiado reflectantes: el bloom nocturno baja de 2,4 a 1,4 (luminancia 76,7 → 57,0, recorte 0,1 %) y el diurno queda intacto. Se descartó matizar el vidrio GLB: quitar mapas PBR y especular solo cambia un 0,5 % de píxeles. Sin assets ni dependencias nuevas.
