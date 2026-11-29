@@ -1037,3 +1037,11 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier (src/main.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=22`, `thirdPersonView(-4.2,72.55)`): diff medio 30,55, 63,7 % de píxeles >10 y 48,7 % >20; luminancia 76,7 → 57,0 y recorte 0,9 % → 0,1 %. Consola sin errores y GPU total ~12,8 ms. Descartado matizar el vidrio GLB (0,5 % >10).
+
+## Vuelta 47 - Último retoque de intensidad nocturna
+
+### Hecho
+- `src/main.ts`: bloom nocturno 1,4 → 1,1. `src/world/building-renderer.ts`: emisivo 1,5 → 1,3. `src/world/blender-building-renderer.ts`: vidrio GLB 0,9 → 0,75. Sin assets ni dependencias nuevas.
+
+### Verificación
+- Prettier (3 archivos), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=22`, `thirdPersonView(-4.2,72.55)`): diff medio 7,70, 31,7 % de píxeles >10 y 11,6 % >20; luminancia 57,0 → 50,6 y recorte 0,2 %. Consola sin errores y GPU total ~2,6 ms. Hecho a petición del usuario.

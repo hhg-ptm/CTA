@@ -224,7 +224,7 @@ export class BlenderBuildingRenderer {
   setNight(enabled: boolean): void {
     const glass = this.sharedMaterials.get('CC_Atlas_Glass');
     if (glass instanceof THREE.MeshStandardMaterial) {
-      glass.emissiveIntensity = enabled ? 0.9 : 0.45;
+      glass.emissiveIntensity = enabled ? 0.75 : 0.45;
     }
   }
 
