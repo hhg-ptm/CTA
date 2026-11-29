@@ -1117,3 +1117,11 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier (src/main.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?world=cc-blender-sector&debug=1&hour=14`, `thirdPersonView(-48,-48,2.07,-0.05)`): diff medio 8,56, 47,8 % de píxeles >10 y 2,4 % >20; saturación media 43,3→64,2, luminancia 118,1 y recorte 0,3 %. De noche 16,5 % >10 y luminancia 54,8. Consola sin errores. Descartados exposure 0,88 (difuminado) y ACES (bajaba la saturación a 29,5).
+
+## Vuelta 57 - Oclusión ambiental GTAO
+
+### Hecho
+- `src/main.ts`: `GTAOPass` de Three.js entre `RenderPass` y bloom (radius 1, thickness 2, intensidad 1) para asentar fachadas y huecos de ventana.
+
+### Verificación
+- Prettier (src/main.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (misma vista diurna): 13,1 % >10, 8,0 % >20, luminancia 118→113, GPU ~8 ms; de noche 25,1 % >10, luminancia 55→50. Consola sin errores. Descartadas GTAO suave (5,0 % >10) y ampliar radios LOD (0,3 %).

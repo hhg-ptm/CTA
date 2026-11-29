@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
@@ -341,6 +342,11 @@ cameraRig.mode = 'thirdPerson';
 // Soft glow pass: daylight haze and night window bloom share one composer.
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
+// Screen-space contact occlusion settles facades and window recesses into the street scene.
+const gtaoPass = new GTAOPass(scene, camera, window.innerWidth, window.innerHeight);
+gtaoPass.blendIntensity = 1;
+gtaoPass.updateGtaoMaterial({ radius: 1, thickness: 2 });
+composer.addPass(gtaoPass);
 const bloomPass = new UnrealBloomPass(
   new THREE.Vector2(window.innerWidth, window.innerHeight),
   0.48,
