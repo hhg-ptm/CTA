@@ -595,3 +595,8 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 
 - España circula por la derecha: los coches se desplazan hasta 1,6 m a la derecha solo cuando OSM mapea dos o más carriles en su sentido; las calles históricas de un carril conservan el eje. El desplazamiento se interpola ~0,25 s y vuelve al centro si la prueba de huella detecta una fachada, sin inventar geografía ni colisionadores.
 - La reserva de cruces se libera al entrar en el siguiente arco, no a los 2,5 s fijos; desaparecen las paradas fantasma sin coste medible en NPC-AI (0,4-0,5 ms).
+
+# Prioridad calidad: cámara (2026-11-30)
+
+- El look-ahead se aplica al objetivo visual, nunca al yaw ni al origen del orbit, para no romper el movimiento relativo a cámara ni los gateos del E2E. La altura de mirada y la deriva al girar son pequeñas y están acotadas; no hay asignaciones por fotograma.
+- El modo `?debug=1` desactiva el contexto de juego y `resetFeel()` limpia FOV/temblor/aim: las tres vistas A/B siguen siendo reproducibles (diferencia ≤1,7 % >10 en calle y plaza).

@@ -21,10 +21,21 @@ export class CameraRig {
   private readonly moveSpeed: number;
   private readonly mouseSensitivity: number;
   private readonly smoothPosition = new Vector3();
+  private readonly desiredPosition = new Vector3();
+  private readonly occlusionDirection = new Vector3();
+  private readonly cameraRay = new Vector3();
+  private readonly aim = new Vector3();
+  private readonly aimTarget = new Vector3();
+  private readonly lookTarget = new Vector3();
   private smoothInitialized = false;
   private targetFov: number;
   private readonly baseFov: number;
   private trauma = 0;
+  private feelHeading = 0;
+  private feelLead = 0;
+  private feelSteer = 0;
+  private feelHeight = 0;
+  private safeDistance = Infinity;
 
   constructor(
     camera: PerspectiveCamera,
@@ -80,6 +91,34 @@ export class CameraRig {
     this.targetFov = this.baseFov;
   }
 
+  /**
+   * Small look-ahead for the current agent. Yaw and orbit are untouched, so
+   * camera-relative movement and fixed debug poses stay deterministic.
+   */
+  setFeel(heading: number, leadMeters: number, steer = 0, heightMeters = 0): void {
+    this.feelHeading = heading;
+    this.feelLead = Math.max(0, leadMeters);
+    this.feelSteer = MathUtils.clamp(steer, -1, 1);
+    this.feelHeight = heightMeters;
+  }
+
+  clearFeel(): void {
+    this.feelLead = 0;
+    this.feelSteer = 0;
+    this.feelHeight = 0;
+  }
+
+  /** Hard reset for teleports and audit views: no carry-over shake, FOV or aim. */
+  resetFeel(): void {
+    this.clearFeel();
+    this.aim.set(0, 0, 0);
+    this.trauma = 0;
+    this.targetFov = this.baseFov;
+    this.camera.fov = this.baseFov;
+    this.camera.updateProjectionMatrix();
+    this.input.consumeLookDelta();
+  }
+
   /** Adds rotational and positional trauma for impacts and crashes. */
   addTrauma(amount: number): void {
     this.trauma = MathUtils.clamp(this.trauma + amount, 0, 1);
@@ -97,26 +136,47 @@ export class CameraRig {
 
     if (this.mode === 'thirdPerson' && focus) {
       this.target.copy(focus);
+      const lateral = this.feelSteer * Math.min(this.feelLead * 0.18, 0.6);
+      this.aimTarget.set(
+        Math.sin(this.feelHeading) * this.feelLead + Math.cos(this.feelHeading) * lateral,
+        this.feelHeight,
+        Math.cos(this.feelHeading) * this.feelLead - Math.sin(this.feelHeading) * lateral,
+      );
+      this.aim.lerp(this.aimTarget, Math.min(1, deltaSeconds * 6));
+      this.lookTarget.copy(this.target).add(this.aim);
       this.orbitEuler.set(this.pitch, this.yaw, 0, 'YXZ');
       this.orbitOffset.set(0, 2.6, 7.5).applyEuler(this.orbitEuler);
-      const desired = this.target.clone().add(this.orbitOffset);
+      this.desiredPosition.copy(this.target).add(this.orbitOffset);
+      this.safeDistance = Infinity;
       if (this.occlusion) {
-        const dir = desired.clone().sub(this.target);
-        const maxDist = dir.length();
+        this.occlusionDirection.copy(this.desiredPosition).sub(this.target);
+        const maxDist = this.occlusionDirection.length();
         if (maxDist > 0.01) {
-          dir.normalize();
-          const toi = this.occlusion(this.target, dir, maxDist);
+          this.occlusionDirection.normalize();
+          const toi = this.occlusion(this.target, this.occlusionDirection, maxDist);
           if (toi < maxDist - 0.2) {
-            desired.copy(this.target).addScaledVector(dir, Math.max(0.5, toi - 0.3));
+            this.safeDistance = Math.max(0.5, toi - 0.3);
+            this.desiredPosition
+              .copy(this.target)
+              .addScaledVector(this.occlusionDirection, this.safeDistance);
           }
         }
       }
       // Smooth follow instead of snapping; the camera glides toward the target.
       if (!this.smoothInitialized) {
-        this.smoothPosition.copy(desired);
+        this.smoothPosition.copy(this.desiredPosition);
         this.smoothInitialized = true;
       }
-      this.smoothPosition.lerp(desired, Math.min(1, deltaSeconds * 7));
+      this.smoothPosition.lerp(this.desiredPosition, Math.min(1, deltaSeconds * 7));
+      // Keep the smoothed camera out of the wall the desired pose already avoided.
+      if (this.safeDistance < Infinity) {
+        this.cameraRay.copy(this.smoothPosition).sub(this.target);
+        const distance = this.cameraRay.length();
+        if (distance > this.safeDistance && distance > 0.01)
+          this.smoothPosition
+            .copy(this.target)
+            .addScaledVector(this.cameraRay, this.safeDistance / distance);
+      }
       this.camera.position.copy(this.smoothPosition);
       if (this.trauma > 0) {
         const shake = this.trauma * this.trauma;
@@ -125,11 +185,13 @@ export class CameraRig {
         this.camera.position.z += (Math.random() - 0.5) * 0.45 * shake;
         this.trauma = Math.max(0, this.trauma - deltaSeconds * 2.8);
       }
-      this.camera.lookAt(this.target);
+      this.camera.lookAt(this.lookTarget);
       this.updateFov(deltaSeconds);
       return;
     }
 
+    this.clearFeel();
+    this.resetFov();
     this.input.movement(this.axes);
     this.direction
       .set(this.axes.horizontal, 0, -this.axes.vertical)

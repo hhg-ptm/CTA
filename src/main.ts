@@ -656,6 +656,7 @@ function teleportForAudit(x: number, z: number): void {
   noclipEnabled = false;
   inVehicle = false;
   activeVehicle = null;
+  cameraRig.resetFeel();
   cameraRig.mode = 'thirdPerson';
   const ground = chunks?.groundHeightAt(x, z);
   character.position.set(x, ground ?? character.position.y, z);
@@ -674,6 +675,7 @@ function setDebugFreeView(x: number, y: number, z: number, yaw: number, pitch: n
   noclipEnabled = true;
   inVehicle = false;
   activeVehicle = null;
+  cameraRig.resetFeel();
   cameraRig.mode = 'free';
   character.group.visible = false;
   cameraRig.setCameraPose(x, y, z, yaw, pitch);
@@ -683,6 +685,7 @@ function setThirdPersonAuditView(x: number, z: number, yaw = 2.07, pitch = -0.14
   noclipEnabled = false;
   inVehicle = false;
   activeVehicle = null;
+  cameraRig.resetFeel();
   cameraRig.mode = 'thirdPerson';
   const ground = chunks?.groundHeightAt(x, z);
   character.position.set(x, ground ?? character.position.y, z);
@@ -1015,6 +1018,13 @@ const loop = new FixedStepLoop([], (interpolation, frameSeconds, timestamp) => {
   }
   // One Rapier step for every dynamic chassis, including parked traffic cars.
   vehicleSimulation?.step(frameSeconds, inVehicle ? activeVehicle : null, driveInput);
+  const focus = inVehicle && activeVehicle ? activeVehicle.position : character.position;
+  let playerSpeed = 0;
+  if (focusInitialized)
+    playerSpeed = Math.min(focus.distanceTo(previousFocus) / Math.max(frameSeconds, 1 / 120), 25);
+  previousFocus.copy(focus);
+  focusInitialized = true;
+  if (inVehicle && activeVehicle) playerSpeed = activeVehicle.speed;
   if (inVehicle && activeVehicle) {
     audio.updateVehicleEngine(true, activeVehicle.speed, driveInput.forward || driveInput.backward);
     const isSkidding =
@@ -1025,7 +1035,12 @@ const loop = new FixedStepLoop([], (interpolation, frameSeconds, timestamp) => {
     if (debugMode) actorUpdateMs = performance.now() - systemStart;
     const camStart = debugMode ? performance.now() : 0;
     cameraRig.mode = 'thirdPerson';
-    cameraRig.setSpeedFov(activeVehicle.speed);
+    const forwardSpeed = Math.abs(activeVehicle.forwardSpeed());
+    const steer = (driveInput.right ? 1 : 0) - (driveInput.left ? 1 : 0);
+    cameraRig.setSpeedFov(forwardSpeed);
+    // Fixed debug views must not inherit gameplay look-ahead or target height.
+    if (!debugMode)
+      cameraRig.setFeel(activeVehicle.heading, Math.min(forwardSpeed * 0.16, 4.5), steer, 0.8);
     cameraRig.update(frameSeconds, activeVehicle.position);
     const vh = chunks?.groundHeightAt(camera.position.x, camera.position.z);
     if (vh !== undefined && camera.position.y < vh + 0.5) camera.position.y = vh + 0.5;
@@ -1058,6 +1073,8 @@ const loop = new FixedStepLoop([], (interpolation, frameSeconds, timestamp) => {
     }
     if (debugMode) actorUpdateMs = performance.now() - systemStart;
     const camStart = debugMode ? performance.now() : 0;
+    if (!debugMode)
+      cameraRig.setFeel(character.group.rotation.y, Math.min(playerSpeed * 0.18, 1.4), 0, 1.1);
     cameraRig.update(frameSeconds, character.position);
     const ch = chunks?.groundHeightAt(camera.position.x, camera.position.z);
     if (ch !== undefined && camera.position.y < ch + 0.5) camera.position.y = ch + 0.5;
@@ -1096,14 +1113,6 @@ const loop = new FixedStepLoop([], (interpolation, frameSeconds, timestamp) => {
     const groundHeight = chunks?.groundHeightAt(camera.position.x, camera.position.z);
     if (groundHeight !== undefined) camera.position.y = groundHeight + 1.7;
   }
-  const focus = inVehicle && activeVehicle ? activeVehicle.position : character.position;
-  let playerSpeed = 0;
-  if (focusInitialized)
-    playerSpeed = Math.min(focus.distanceTo(previousFocus) / Math.max(frameSeconds, 1 / 120), 25);
-  previousFocus.copy(focus);
-  focusInitialized = true;
-  if (inVehicle && activeVehicle) playerSpeed = activeVehicle.speed;
-
   timeOfDay.advance(frameSeconds);
   timeOfDay.apply(focus);
   const shouldBeNight = timeOfDay.hour >= 19 || timeOfDay.hour < 7;

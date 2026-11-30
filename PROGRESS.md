@@ -1160,3 +1160,12 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier (2 TS), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `9f1261c`: calle 0,8 % >10, plaza nocturna 0,4 % >10, aéreo 3,3 % >10 / 2,3 % >20 (posiciones de tráfico). Sin errores ni recorte; NPC-AI 0,4-0,5 ms y 72/94/31 fps en las tres vistas.
+
+## Sesión intensiva 4 - Cámara
+
+### Hecho
+- `camera-rig.ts`: look-ahead suavizado hacia la marcha del coche/peatón, altura de mirada y deriva lateral leve al girar; sin asignaciones por fotograma y sin tocar yaw ni orbit, por lo que el movimiento sigue siendo cámara-relativo.
+- La distancia segura devuelta por la oclusión limita también la cámara suavizada; `resetFeel()` anula FOV, temblor, look-ahead y delta de ratón en teleports y vistas de auditoría. El contexto de juego se desactiva con `?debug=1`.
+
+### Verificación
+- Prettier (3 TS), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `0b5eccc`: calle 1,2 % >10, plaza nocturna 1,7 % >10, aéreo 2,5 % >10 (deriva de tráfico), sin recorte. Consola sin errores en vistas fijas y al caminar sin debug.
