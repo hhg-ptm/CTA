@@ -1267,3 +1267,12 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier, lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `634df80`: calle 1,1 % >10, plaza nocturna 0,2 % >10, aéreo 0,4 % >10; sin errores ni recorte. GPU 8,6/7,5/5,5 ms.
+
+## Sesión intensiva 16 - Contraste cromático del tráfico
+
+### Hecho
+- `npc-system.ts` reordena `AUTOMOTIVE_PAINTS` y cicla los colores ya presentes al spawnear; conserva el sorteo aleatorio para no desplazar posiciones ni rutas.
+- El tráfico cercano alterna pinturas claras, oscuras y saturadas sin añadir colores, luces ni assets.
+
+### Verificación
+- Prettier, lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `e13af58`: calle 0,9 % >10, plaza nocturna 1,7 % >10 (1,5 % >20), aéreo 0,5 % >10; luminancia y recorte estables; sin errores WebGL.

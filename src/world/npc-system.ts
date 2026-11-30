@@ -161,6 +161,8 @@ export class NpcSystem {
   private readonly temporaryColor = new THREE.Color();
   private readonly agentCells = new Map<number, number[]>();
   private readonly cellPool: number[][] = [];
+  // -1 until the first roll seeds the paint cycle; no extra state per vehicle.
+  private vehiclePaintCursor = -1;
   private randomState = 0x9e3779b9;
   private elapsed = 0;
   private spawnCooldown = 0;
@@ -269,10 +271,11 @@ export class NpcSystem {
       this.variantFree.push(instances);
       this.variantHigh.push(0);
     }
-    // Curated realistic automotive paint finishes (metallic pearl, graphite, navy, burgundy, champagne)
+    // Same curated paints, ordered light/dark/saturated so consecutive traffic
+    // spawns stay visually distinct without adding colours or textures.
     const AUTOMOTIVE_PAINTS = [
-      0xf0f3f6, 0x1c1d20, 0x383c42, 0x9da3a8, 0x8b1e22, 0x1c3258, 0x274332, 0xb29b7c, 0x325a88,
-      0x592332, 0x4a463d, 0xd94432, 0x5c6970, 0x252a30,
+      0xf0f3f6, 0x1c1d20, 0xd94432, 0x1c3258, 0xb29b7c, 0x274332, 0x592332, 0x9da3a8, 0x325a88,
+      0x4a463d, 0x8b1e22, 0x383c42, 0x5c6970, 0x252a30,
     ];
     for (const hex of AUTOMOTIVE_PAINTS) this.vehicleColors.push(new THREE.Color(hex));
   }
@@ -573,10 +576,12 @@ export class NpcSystem {
       this.checkedMid[slot] = 0;
       this.reroutes[slot] = 0;
       this.fleeTime[slot] = 0;
-      this.colorIndex[slot] =
-        kind === 0
-          ? (slot * 5 + 3) % this.pedestrianTints.length
-          : Math.floor(this.random() * this.vehicleColors.length);
+      if (kind === 0) {
+        this.colorIndex[slot] = (slot * 5 + 3) % this.pedestrianTints.length;
+      } else {
+        // Keep the original random draw so spawn positions and routes never shift.
+        this.colorIndex[slot] = this.nextVehiclePaint(this.random());
+      }
       if (kind === 0) this.activePedestrians += 1;
       else this.activeVehicles += 1;
       this.colliderIds[slot] =
@@ -1007,6 +1012,15 @@ export class NpcSystem {
       this.activeVehicles -= 1;
       this.freeVehicles.push(slot);
     }
+  }
+
+  /** Cycle the existing paints so nearby vehicles avoid random duplicate colours. */
+  private nextVehiclePaint(roll: number): number {
+    const count = this.vehicleColors.length;
+    if (this.vehiclePaintCursor < 0) this.vehiclePaintCursor = Math.floor(roll * count) % count;
+    const index = this.vehiclePaintCursor;
+    this.vehiclePaintCursor = (index + 1) % count;
+    return index;
   }
 
   private random(): number {

@@ -655,3 +655,8 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 
 - La banda se deriva solo de los `footprints` de `BuiltBuildingChunk`; el degradado compartido evita luces, sombras reales y assets nuevos.
 - Se dibuja una malla por chunk con `polygonOffset` y altura muestreada del terreno; permanece visible en todos los LOD porque los edificios nunca desaparecen por completo.
+
+# Prioridad calidad: contraste de tráfico (2026-11-30)
+
+- La asignación cicla solo las 14 pinturas ya presentes; se mantiene el `random()` del spawn para que geometría, posiciones y LOD no cambien.
+- El orden claro/oscuro/saturado mejora la lectura nocturna sin luces ni texturas nuevas; el ruido diurno y aéreo queda en el baseline.
