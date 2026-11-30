@@ -682,3 +682,4 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 
 - La causa más probable de la pantalla negra persistente es un `index.html` en caché que pide un chunks hasheado ya eliminado; por eso se publican alias de los nombres anteriores con el contenido del bundle actual.
 - La pantalla de carga evita confundir el tiempo de streaming con un fallo, y las metaetiquetas `no-cache` reducen la probabilidad de volver a servir un documento obsoleto.
+- El flujo de Pages usa una única concurrency group; al hacer push a las dos ramas se cancela el run duplicado y queda el despliegue de `main`, que es el que sirve el enlace público.
