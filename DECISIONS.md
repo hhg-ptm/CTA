@@ -605,3 +605,8 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 
 - Los props de carretera ya no quedan congelados en el LOD de carga: se generan LOD0 y LOD1 y se intercambian en `setLod()`. Así los árboles de 3008 tris bajan a 232 al alejarse sin recalcular ubicaciones ni añadir GLBs.
 - El coste es memoria de instancias por chunk, no draw calls adicionales (solo un nivel está en escena). Se prefiere este enfoque a regenerar props por distancia porque mantiene estable la posición y evita saltos.
+
+# Prioridad calidad: calzadas PBR (2026-11-30)
+
+- Los mapas normales y de rugosidad se derivan del propio canvas albedo en tiempo de carga: no hay texturas externas, UV nuevos ni sesgo entre materiales; el relieve de juntas de granito y agregados se mantiene al repetir cada 4 m.
+- Se prefieren mapas PBR compartidos antes que más geometría viaria: el coste es una muestra de textura adicional por píxel y ~2,6 MB de GPU, frente al aumento de triángulos y draw calls que tendría un adoquinado modelado.

@@ -1178,3 +1178,12 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier (1 TS), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `2e1cb9b`: calle 2,5 % >10, plaza nocturna 1,7 % >10, aéreo 2,5 % >10 (deriva de tráfico), sin recorte ni errores; GPU 7,9/5,2/4,4 ms.
+
+## Sesión intensiva 6 - Materiales de calzada
+
+### Hecho
+- `road-materials.ts` deriva mapas normales y de rugosidad de las texturas procedurales ya existentes; granito, losas, asfalto y tierra reciben relieve y variación de brillo PBR sin assets nuevos ni cambios de UV.
+- Los cinco materiales comparten la misma generación determinista y solo añaden dos texturas de 256² por estilo; las marcas viales conservan su material original.
+
+### Verificación
+- Prettier (1 TS), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `f2dd0cd`: calle 3,1 % >10, plaza nocturna 0,4 % >10, aéreo 3,3 % >10; sin recorte ni errores. GPU 8,1/5,5/5,8 ms.
