@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
-import { deriveAtlasNormalMap } from './kit-pbr';
+import { configureAtlasTexture, deriveAtlasNormalMap } from './kit-pbr';
 import type {
   BlenderBuildingPlacement,
   BlenderModelKey,
@@ -190,11 +190,7 @@ export class BlenderBuildingRenderer {
         source.metalnessMap,
         source.emissiveMap,
       ]) {
-        if (!tex) continue;
-        tex.magFilter = THREE.LinearFilter;
-        tex.minFilter = THREE.LinearFilter;
-        tex.generateMipmaps = false;
-        tex.needsUpdate = true;
+        if (tex) configureAtlasTexture(tex);
       }
       // The albedo atlas already carries baked masonry, tile and wood grain. Deriving the
       // normal map here avoids embedding a fourth texture in all 72 GLBs (~4.7 MB saved).

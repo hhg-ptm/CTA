@@ -695,3 +695,10 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 - La normalización ocurre antes del bundle en `index.html`, sin dependencias nuevas y conservando cualquier otro parámetro de cámara o hora.
 - Se repite en `main.ts` porque un `index.html` cacheado no contiene el script inline; el bundle aliado es la única capa que puede corregir esas entradas antiguas.
 - La verificación final ignora la caché del navegador: si un documento anterior no recarga el bundle nuevo, no puede aplicar la normalización y debe refrescarse; el servidor ya sirve el bundle corregido en el nombre vigente y en todos los alias.
+
+# Prioridad calidad: geometría y atlas coherentes (2026-11-30)
+
+- La diagonal de triangulación del terreno es fija (NW-SE) porque es la que ya usan `sampleHeight()`, las calzadas, los edificios y Rapier. La "diagonal más corta" estaba invertida y generaba hasta cuatro superficies incompatibles en una misma celda.
+- El suavizado del MDT05 se hace con vecinos reales fuera del chunk, no con valores recortados en el borde. Sigue derivando todas las alturas de MDT05 y no inventa geografía.
+- Los LOD de chunks adyacentes cargados se igualan por el más detallado. El coste extra se limita a los cuatro vecinos inmediatos y evita grietas de hasta 1 m en las costuras.
+- Los atlas empaquetados no usan mipmaps: sus muestras tienen separaciones de pocos píxeles y la minificación mezcla fachadas y ventanas vecinas. Se mantiene filtrado lineal y anisotropía, y se corrige `flipY` en las texturas derivadas de glTF.

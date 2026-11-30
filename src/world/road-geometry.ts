@@ -310,7 +310,7 @@ export function sampleHeight(terrain: BuiltTerrainChunk, x: number, z: number): 
   const h01 = terrain.heights[z1 * terrain.samples + x0] ?? h00;
   const h11 = terrain.heights[z1 * terrain.samples + x1] ?? h01;
 
-  // Match buildLod's SW-NW-SE / SE-NW-NE diagonal. Bilinear interpolation
+  // Match buildLod's fixed NW-SE diagonal exactly. Bilinear interpolation
   // creates a different curved surface inside each cell, which let the
   // character sink below steep terrain triangles while walking.
   if (tx + tz <= 1) return h00 + tx * (h10 - h00) + tz * (h01 - h00);

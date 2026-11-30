@@ -1,7 +1,7 @@
 # Informe de fidelidad - Cáceres urbano y ciudad monumental
 
 Región: cc-monumental; CRS: EPSG:25829; rectángulo: 7600 x 7600 m.
-Fuente OSM: fecha base 2026-11-23T11:26:56Z.
+Fuente OSM: fecha base 2026-11-30T15:05:06Z.
 Origen UTM fijado en Plaza Mayor: E 726089.228 m, N 4372723.106 m.
 
 | Medida | Resultado |

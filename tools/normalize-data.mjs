@@ -464,25 +464,29 @@ function chunkFeatures(features, chunkMeters, elevation, region) {
   return chunks;
 }
 
-function sampleHeightGrid(elevation, bounds, region) {
+export function sampleHeightGrid(elevation, bounds, region) {
   const samples = region.gridSamples;
+  const stepMeters = region.chunkMeters / (samples - 1);
+  const quantize = (height) => Math.round(height / 0.25);
   const heights = new Int16Array(samples * samples);
   let missingTerrainSamples = 0;
   for (let row = 0; row < samples; row += 1) {
-    const z = bounds.minZ + (row * region.chunkMeters) / (samples - 1);
+    const z = bounds.minZ + row * stepMeters;
     for (let column = 0; column < samples; column += 1) {
-      const x = bounds.minX + (column * region.chunkMeters) / (samples - 1);
+      const x = bounds.minX + column * stepMeters;
       const height = elevation.sample(x, z);
       const index = row * samples + column;
       if (height === null) {
         heights[index] = NODATA;
         missingTerrainSamples += 1;
       } else {
-        heights[index] = Math.round(height / 0.25);
+        heights[index] = quantize(height);
       }
     }
   }
-  // Light 3x3 smoothing to reduce MDT05 noise for playability (documented in DECISIONS.md).
+  // Light 3x3 smoothing to reduce MDT05 noise for playability (documented in
+  // DECISIONS.md). Neighbours outside this chunk come from the same MDT05 grid,
+  // so a shared border gets identical values in both chunks instead of a ridge.
   const smoothed = Array.from(heights);
   for (let row = 0; row < samples; row += 1) {
     for (let column = 0; column < samples; column += 1) {
@@ -492,12 +496,22 @@ function sampleHeightGrid(elevation, bounds, region) {
       let weight = 0;
       for (let dr = -1; dr <= 1; dr += 1) {
         for (let dc = -1; dc <= 1; dc += 1) {
-          const r = Math.max(0, Math.min(samples - 1, row + dr));
-          const c = Math.max(0, Math.min(samples - 1, column + dc));
-          const i = r * samples + c;
-          if (heights[i] === NODATA) continue;
+          const r = row + dr;
+          const c = column + dc;
+          let value;
+          if (r >= 0 && r < samples && c >= 0 && c < samples) {
+            value = heights[r * samples + c];
+          } else {
+            const outside = elevation.sample(
+              bounds.minX + c * stepMeters,
+              bounds.minZ + r * stepMeters,
+            );
+            if (outside === null) continue;
+            value = quantize(outside);
+          }
+          if (value === undefined || value === NODATA) continue;
           const w = dr === 0 && dc === 0 ? 4 : Math.abs(dr) + Math.abs(dc) === 1 ? 2 : 1;
-          sum += heights[i] * w;
+          sum += value * w;
           weight += w;
         }
       }

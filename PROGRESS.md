@@ -1336,3 +1336,16 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 - Prettier, lint, typecheck, `npm test` (108/26) y build pasan. El enlace raíz ya termina en `?debug=1`, pero un `?safe=1` cacheado seguía sirviendo un HTML sin la normalización.
 - `main.ts` aplica la misma normalización desde el bundle, que se publica bajo todos los alias; así incluso un documento cacheado acaba en `?debug=1`. `index-DxjmBvsg.js` se añade a los alias.
 - El run 84 de Pages terminó correctamente desde `main`. Con recarga ignorando caché, `/`, `/?safe=1` y `/?debug=1&v=main3ee1d83` terminan en `?debug=1`, sirven `index-W9GZm4NO.js` y muestran el mismo estado de streaming sin errores de consola ni peticiones fallidas. El SHA256 del bundle publicado coincide con el local (`4AC5E52D25398C92EED8541D07EB4F9A4938E7D4A198D5DFBDA857FD3E49557A`).
+
+## Sesión intensiva 23 - Edificios, texturas y relieve
+
+### Hecho
+- La malla de terreno vuelve a usar siempre la diagonal NW-SE, igual que `sampleHeight()`, carreteras, edificios y el heightfield de Rapier; la selección invertida por celda hacía que cuatro superficies distintas coincidieran en el mismo punto y produjera dientes de sierra.
+- El suavizado 3×3 del MDT05 ahora consulta muestras fuera del chunk cuando el vecino cae en la celda adyacente, así que los bordes compartidos ya no forman escalones de hasta 0,5 m. `verify-world` comprueba la igualdad de todos los bordes.
+- Los LOD vecinos se armonizan: un chunk lejano se eleva al detalle del más cercano antes de dibujarse, de modo que los bordes comparten la misma densidad de muestreo sin quitar detalle al chunk próximo.
+- Las faldas de chunk tienen vértices propios, normales horizontales hacia fuera y devanado correcto; antes compartían la normal del suelo y parecían crestas iluminadas en cada costura.
+- Las texturas derivadas de los atlas GLB/CityKit copian ahora el `flipY` de la textura glTF y conservan la política sin mipmaps, porque las celdas tienen apenas unos píxeles de separación. El atlas de fachadas procedural aplica la misma política.
+
+### Verificación
+- Se regeneraron los 900 chunks desde el MDT05 cacheado y `npm run data:verify` valida los 900 chunks, 41.527 features, 7.148 edificios, hashes y ahora también la igualdad de todos los bordes compartidos.
+- Prettier, lint, typecheck, `npm test` (113/28) y build pasan. El bundle vigente es `index-q0NbAwTl.js`, con CSS `index-BC8qyEk-.css` y worker `chunk-worker-BoRx7qXb.js`; `postbuild` mantiene los alias históricos.

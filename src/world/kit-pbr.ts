@@ -69,6 +69,25 @@ function neighbourY(y: number, step: number, height: number, cell: number): numb
   return next;
 }
 
+/** Keep derived atlas maps aligned and filtered like their glTF source. */
+export function configureAtlasTexture(texture: THREE.Texture, source?: THREE.Texture): void {
+  // Packed swatch atlases have only a few texels of gutter. Mipmaps average
+  // neighbouring swatches at distance, so keep the same no-mipmap policy as
+  // the generators and rely on anisotropy for oblique views.
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearFilter;
+  texture.generateMipmaps = false;
+  // GLTFLoader sets flipY=false; CanvasTexture defaults to true. Mismatching it
+  // put emissive windows and roughness on the wrong rows of the facade atlas.
+  if (source) {
+    texture.flipY = source.flipY;
+    texture.anisotropy = Math.max(4, source.anisotropy || 1);
+  } else {
+    texture.anisotropy = Math.max(4, texture.anisotropy || 1);
+  }
+  texture.needsUpdate = true;
+}
+
 function makeTexture(
   canvas: HTMLCanvasElement,
   source: THREE.Texture,
@@ -76,10 +95,7 @@ function makeTexture(
 ): THREE.CanvasTexture {
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = colorSpace;
-  texture.magFilter = THREE.LinearFilter;
-  texture.minFilter = THREE.LinearFilter;
-  texture.generateMipmaps = false;
-  texture.anisotropy = source.anisotropy;
+  configureAtlasTexture(texture, source);
   return texture;
 }
 

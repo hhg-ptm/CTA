@@ -46,6 +46,7 @@ const forbidden = blocklist.brands
 let totalFeatures = 0;
 let totalMissingHeights = 0;
 const buildingsById = new Map();
+const terrainByChunk = new Map();
 
 const allowRelationBuildings = manifest.buildingPipeline === 'blender-library';
 
@@ -67,6 +68,7 @@ for (const chunk of manifest.chunks) {
     throw new Error(`Chunk metadata mismatch: ${chunk.path}`);
   if (payload.terrain.heights.includes(-32768))
     throw new Error(`No-data terrain sample found: ${chunk.path}`);
+  terrainByChunk.set(chunk.id, payload.terrain);
   for (const feature of payload.features) {
     if (feature.featureType !== 'building') continue;
     const validBuildingId = allowRelationBuildings
@@ -132,6 +134,38 @@ for (const chunk of manifest.chunks) {
   totalFeatures += payload.features.length;
   totalMissingHeights += chunk.missingTerrainSamples;
 }
+
+const cellId = (id) => {
+  const parts = id.split('_');
+  return [Number(parts[0]), Number(parts[1])];
+};
+let seamMismatches = 0;
+let firstSeamMismatch = null;
+for (const chunk of manifest.chunks) {
+  const terrain = terrainByChunk.get(chunk.id);
+  if (!terrain?.heights) continue;
+  const [x, z] = cellId(chunk.id);
+  const samples = terrain.samples;
+  const neighbours = [
+    [`${x + 1}_${z}`, (row) => row * samples + samples - 1, (row) => row * samples],
+    [`${x}_${z + 1}`, (row) => (samples - 1) * samples + row, (row) => row],
+  ];
+  for (const [id, ownIndex, neighbourIndex] of neighbours) {
+    const neighbour = terrainByChunk.get(id);
+    if (!neighbour?.heights || neighbour.samples !== samples) continue;
+    for (let row = 0; row < samples; row += 1) {
+      const left = terrain.heights[ownIndex(row)];
+      const right = neighbour.heights[neighbourIndex(row)];
+      if (left === right) continue;
+      seamMismatches += 1;
+      firstSeamMismatch ??= `${chunk.id}/${id} row ${row}: ${left} vs ${right}`;
+    }
+  }
+}
+if (seamMismatches > 0)
+  throw new Error(
+    `Shared chunk borders disagree in ${seamMismatches} samples: ${firstSeamMismatch}`,
+  );
 
 if (manifest.roadNetwork) {
   const metadata = manifest.roadNetwork;

@@ -3,6 +3,7 @@ import * as RAPIER from '@dimforge/rapier3d-compat';
 import { buildTerrainChunk } from '../src/world/mesh-builder';
 import { buildChunkBorderGeometry } from '../src/world/chunk-debug';
 import { classifyGround } from '../src/world/materials';
+import { sampleHeight } from '../src/world/road-geometry';
 import {
   createPhysicsWorld,
   TerrainColliders,
@@ -47,6 +48,16 @@ describe('terrain meshes', () => {
     expect(chunk.maximumHeight).toBe(400);
   });
 
+  it('points skirt walls outward without changing the ground normals', () => {
+    const level = buildTerrainChunk(rawChunk).levels[0];
+    const skirtBase = 25;
+    expect(Array.from(level?.normals.slice(0, 3) ?? [])).toEqual([0, 1, 0]);
+    expect(Array.from(level?.normals.slice(skirtBase * 3, skirtBase * 3 + 3) ?? [])).toEqual([
+      0, 0, -1,
+    ]);
+    expect(Array.from(level?.indices.slice(96, 102) ?? [])).toEqual([25, 27, 26, 27, 28, 26]);
+  });
+
   it('colors terrain from mapped land use without adding road geometry', () => {
     const chunk = buildTerrainChunk(rawChunk);
     const centerColorOffset = (2 * 5 + 2) * 3;
@@ -58,6 +69,34 @@ describe('terrain meshes', () => {
     expect(classifyGround('water', 'water', '')).toBe('water');
     expect(classifyGround('natural', 'bare_rock', '')).toBe('rock');
     expect(classifyGround('surface', 'paving', 'paving_stones')).toBe('stone');
+  });
+});
+
+describe('terrain diagonals', () => {
+  const cellChunk = (heights: number[]): RawTerrainChunk => ({
+    id: 'cell',
+    bounds: { minX: -1, minZ: -1, maxX: 1, maxZ: 1 },
+    terrain: {
+      samples: 9,
+      stepMeters: 0.25,
+      quantizationMeters: 1,
+      heights,
+    },
+    features: [],
+  });
+
+  it('keeps one NW-SE diagonal even when the other one is shorter', () => {
+    const heights = new Array<number>(81).fill(0);
+    heights[0] = 0; // south-west
+    heights[1] = 10; // south-east
+    heights[9] = 0; // north-west
+    heights[10] = 0; // north-east
+    const terrain = buildTerrainChunk(cellChunk(heights));
+
+    expect(Array.from(terrain.levels[0]?.indices.slice(0, 6) ?? [])).toEqual([0, 9, 1, 1, 9, 10]);
+    // The rendered triangle and sampleHeight() must describe the same plane.
+    expect(sampleHeight(terrain, -0.8125, -0.9375)).toBeCloseTo(7.5);
+    expect(sampleHeight(terrain, -0.9375, -0.8125)).toBeCloseTo(2.5);
   });
 });
 

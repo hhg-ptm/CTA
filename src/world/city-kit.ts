@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
-import { applyKitPbr, type KitNightController } from './kit-pbr';
+import { applyKitPbr, configureAtlasTexture, type KitNightController } from './kit-pbr';
 import type {
   BuildingDetailKind,
   BuiltBuildingChunk,
@@ -127,10 +127,8 @@ function tintKitAtlas(source: THREE.Texture): THREE.Texture {
   applyAtlasTints(ctx, STONE_TINTS);
   applyAtlasTints(ctx, FOLIAGE_TINTS);
   const texture = new THREE.CanvasTexture(canvas);
-  texture.magFilter = THREE.LinearFilter;
-  texture.minFilter = THREE.LinearFilter;
-  texture.generateMipmaps = false;
   texture.colorSpace = source.colorSpace;
+  configureAtlasTexture(texture, source);
   return texture;
 }
 
@@ -152,10 +150,7 @@ function partsFromGltf(
         material = existing;
       } else {
         if (source instanceof THREE.MeshStandardMaterial && source.map) {
-          source.map.magFilter = THREE.LinearFilter;
-          source.map.minFilter = THREE.LinearFilter;
-          source.map.generateMipmaps = false;
-          source.map.needsUpdate = true;
+          configureAtlasTexture(source.map);
         }
         if (source.map) source.map = tintKitAtlas(source.map);
         if (source instanceof THREE.MeshStandardMaterial) {

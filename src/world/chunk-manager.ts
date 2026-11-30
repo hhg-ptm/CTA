@@ -128,11 +128,21 @@ function createFootprintIndex(
   return { minX: bounds.minX, minZ: bounds.minZ, cellMeters, gridDim, buckets };
 }
 
+/** Chunk ids are `${xIndex}_${zIndex}`; neighbours share full-resolution edges. */
+function neighborChunkIds(id: string): string[] {
+  const parts = id.split('_');
+  const x = Number(parts[0]);
+  const z = Number(parts[1]);
+  if (parts.length !== 2 || !Number.isInteger(x) || !Number.isInteger(z)) return [];
+  return [`${x + 1}_${z}`, `${x - 1}_${z}`, `${x}_${z + 1}`, `${x}_${z - 1}`];
+}
+
 interface ChunkRecord {
   readonly entry: ChunkEntry;
   state: ChunkState;
   distance: number;
   lod: number;
+  desiredLod: number;
   result?: BuiltTerrainChunk;
   footprintIndex?: ChunkFootprintIndex;
   meshes?: THREE.Mesh[];
@@ -446,11 +456,13 @@ export class ChunkManager {
         record = undefined;
       }
       if (!record && distance <= loadRadius) {
+        const desiredLod = this.lodForDistance(boundsDistance);
         record = {
           entry,
           state: 'queued',
           distance,
-          lod: this.lodForDistance(boundsDistance),
+          lod: desiredLod,
+          desiredLod,
           memoryBytes: 0,
           debugMemoryBytes: 0,
           hasCollider: false,
@@ -461,7 +473,7 @@ export class ChunkManager {
       record.distance = distance;
       if (record.state === 'queued' && distance <= unloadRadius) nextQueue.push(entry.id);
       if (record.state !== 'loaded') continue;
-      this.setLod(record, this.lodForDistance(boundsDistance));
+      record.desiredLod = this.lodForDistance(boundsDistance);
       this.syncBlenderCellLods(record, x, z);
       const needsCollider = distance <= colliderRadius;
       if (needsCollider && !record.hasCollider && record.result) {
@@ -471,6 +483,17 @@ export class ChunkManager {
         record.hasCollider = false;
         this.syncDebugOverlays(record);
       }
+    }
+    // Neighbouring chunks must share the same edge sampling density. Without
+    // this, LOD1/LOD2 borders leave cracks of up to 1 m against LOD0 chunks.
+    for (const record of this.records.values()) {
+      if (record.state !== 'loaded') continue;
+      let lod = record.desiredLod;
+      for (const id of neighborChunkIds(record.entry.id)) {
+        const neighbor = this.records.get(id);
+        if (neighbor?.state === 'loaded') lod = Math.min(lod, neighbor.desiredLod);
+      }
+      this.setLod(record, lod);
     }
     nextQueue.sort(
       (left, right) =>

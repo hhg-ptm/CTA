@@ -580,11 +580,21 @@ export function createBuildingMaterials(): Map<BuildingMaterial, THREE.MeshStand
   const cascoGlow = drawFacade('casco', true);
   const ensancheGlow = drawFacade('ensanche', true);
   const periferiaGlow = drawFacade('periferia', true);
+  // Facade atlases pack 128 px swatches without gutters wide enough for
+  // mipmaps; minification would mix adjacent windows and facade bands.
+  const facadeTexture = (canvas: HTMLCanvasElement): THREE.CanvasTexture => {
+    const texture = canvasTexture(canvas, false);
+    texture.minFilter = THREE.LinearFilter;
+    texture.generateMipmaps = false;
+    texture.anisotropy = 8;
+    texture.needsUpdate = true;
+    return texture;
+  };
   const facade = (map: HTMLCanvasElement, glow: HTMLCanvasElement): THREE.MeshStandardMaterial =>
     new THREE.MeshStandardMaterial({
-      map: canvasTexture(map, false),
+      map: facadeTexture(map),
       emissive: '#ffca77',
-      emissiveMap: canvasTexture(glow, false),
+      emissiveMap: facadeTexture(glow),
       emissiveIntensity: 0,
       vertexColors: true,
       roughness: 0.85,

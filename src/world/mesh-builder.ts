@@ -54,9 +54,12 @@ function buildLod(
     throw new Error(`Terrain sample count is incompatible with LOD ${level}.`);
   const vertexCount = size * size;
   const edge = perimeter(size);
-  const positions = new Float32Array((vertexCount + edge.length) * 3);
-  const normals = new Float32Array((vertexCount + edge.length) * 3);
-  const colors = new Float32Array((vertexCount + edge.length) * 3);
+  // Skirts duplicate their top ring so outward-facing normals never leak into
+  // the ground surface that shares the same perimeter coordinates.
+  const skirtVertices = edge.length * 2;
+  const positions = new Float32Array((vertexCount + skirtVertices) * 3);
+  const normals = new Float32Array((vertexCount + skirtVertices) * 3);
+  const colors = new Float32Array((vertexCount + skirtVertices) * 3);
   const indices = new Uint32Array((size - 1) * (size - 1) * 6 + edge.length * 6);
   const spacing = chunk.terrain.stepMeters * sampleStep;
 
@@ -124,33 +127,11 @@ function buildLod(
       const southEast = southWest + 1;
       const northWest = southWest + size;
       const northEast = northWest + 1;
-      const southWestHeight =
-        heights[row * sampleStep * chunk.terrain.samples + column * sampleStep] ?? 0;
-      const southEastHeight =
-        heights[row * sampleStep * chunk.terrain.samples + (column + 1) * sampleStep] ??
-        southWestHeight;
-      const northWestHeight =
-        heights[(row + 1) * sampleStep * chunk.terrain.samples + column * sampleStep] ??
-        southWestHeight;
-      const northEastHeight =
-        heights[(row + 1) * sampleStep * chunk.terrain.samples + (column + 1) * sampleStep] ??
-        southWestHeight;
 
-      // Choose the shorter 3D diagonal so each two-triangle cell follows the
-      // measured relief with less interpolation error, without changing heights.
-      if (
-        Math.abs(southWestHeight - northEastHeight) <= Math.abs(southEastHeight - northWestHeight)
-      ) {
-        indices.set(
-          [southWest, northWest, southEast, southEast, northWest, northEast],
-          indexOffset,
-        );
-      } else {
-        indices.set(
-          [southWest, northWest, northEast, southWest, northEast, southEast],
-          indexOffset,
-        );
-      }
+      // Keep the NW-SE diagonal on every cell. sampleHeight(), roads, buildings
+      // and Rapier's heightfield all use it; flipping per cell made four
+      // different surfaces meet at the same world position and look jagged.
+      indices.set([southWest, northWest, southEast, southEast, northWest, northEast], indexOffset);
       indexOffset += 6;
     }
   }
@@ -159,21 +140,33 @@ function buildLod(
   for (let edgeIndex = 0; edgeIndex < edge.length; edgeIndex += 1) {
     const source = edge[edgeIndex] ?? 0;
     const next = edge[(edgeIndex + 1) % edge.length] ?? source;
-    const skirtIndex = skirtBase + edgeIndex;
-    const positionOffset = source * 3;
-    const lowerOffset = skirtIndex * 3;
-    positions.set(
-      [
-        positions[positionOffset] ?? 0,
-        (positions[positionOffset + 1] ?? 0) - SKIRT_DEPTH_METERS,
-        positions[positionOffset + 2] ?? 0,
-      ],
-      lowerOffset,
+    const topSkirt = skirtBase + edgeIndex * 2;
+    const bottomSkirt = topSkirt + 1;
+    const sourceOffset = source * 3;
+    const topOffset = topSkirt * 3;
+    const bottomOffset = bottomSkirt * 3;
+    const x = positions[sourceOffset] ?? 0;
+    const y = positions[sourceOffset + 1] ?? 0;
+    const z = positions[sourceOffset + 2] ?? 0;
+    const nextX = positions[next * 3] ?? 0;
+    const nextZ = positions[next * 3 + 2] ?? 0;
+    positions.set([x, y, z], topOffset);
+    positions.set([x, y - SKIRT_DEPTH_METERS, z], bottomOffset);
+    // The perimeter is clockwise seen from above, so (dz, 0, -dx) faces outward.
+    // Sharing the ground normal or vertex made seams light up like raised ridges.
+    const edgeLength = Math.hypot(nextX - x, nextZ - z) || 1;
+    const outwardX = (nextZ - z) / edgeLength;
+    const outwardZ = -(nextX - x) / edgeLength;
+    normals.set([outwardX, 0, outwardZ], topOffset);
+    normals.set([outwardX, 0, outwardZ], bottomOffset);
+    colors.set(colors.subarray(sourceOffset, sourceOffset + 3), topOffset);
+    colors.set(colors.subarray(sourceOffset, sourceOffset + 3), bottomOffset);
+    const nextTopSkirt = skirtBase + ((edgeIndex + 1) % edge.length) * 2;
+    const nextBottomSkirt = nextTopSkirt + 1;
+    indices.set(
+      [topSkirt, nextTopSkirt, bottomSkirt, nextTopSkirt, nextBottomSkirt, bottomSkirt],
+      indexOffset,
     );
-    normals.set(normals.subarray(positionOffset, positionOffset + 3), lowerOffset);
-    colors.set(colors.subarray(positionOffset, positionOffset + 3), lowerOffset);
-    const nextSkirt = skirtBase + ((edgeIndex + 1) % edge.length);
-    indices.set([source, skirtIndex, next, next, skirtIndex, nextSkirt], indexOffset);
     indexOffset += 6;
   }
   return { level, size, stepMeters: spacing, positions, normals, colors, indices };
