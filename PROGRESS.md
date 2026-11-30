@@ -1335,3 +1335,4 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 ### Verificación
 - Prettier, lint, typecheck, `npm test` (108/26) y build pasan. El enlace raíz ya termina en `?debug=1`, pero un `?safe=1` cacheado seguía sirviendo un HTML sin la normalización.
 - `main.ts` aplica la misma normalización desde el bundle, que se publica bajo todos los alias; así incluso un documento cacheado acaba en `?debug=1`. `index-DxjmBvsg.js` se añade a los alias.
+- El run 84 de Pages terminó correctamente desde `main`. Con recarga ignorando caché, `/`, `/?safe=1` y `/?debug=1&v=main3ee1d83` terminan en `?debug=1`, sirven `index-W9GZm4NO.js` y muestran el mismo estado de streaming sin errores de consola ni peticiones fallidas. El SHA256 del bundle publicado coincide con el local (`4AC5E52D25398C92EED8541D07EB4F9A4938E7D4A198D5DFBDA857FD3E49557A`).
