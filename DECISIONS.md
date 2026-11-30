@@ -688,3 +688,8 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 
 - Un error en cualquier sistema o en el render detenía `requestAnimationFrame` sin dejar rastro; ahora el bucle informa y sigue, y solo muestra un aviso tras cinco fallos consecutivos.
 - El modo de compatibilidad se activa solo ante errores, una muestra sostenida de píxeles negros o `?safe=1`; cambia el composer por `renderer.render`, desactiva sombras y timer queries, y mantiene la misma escena y cámara.
+
+# Prioridad calidad: enlace único (2026-11-30)
+
+- El enlace raíz y `?safe=1` se normalizan a `?debug=1`, la vista que se ha venido verificando; `?debug=0` queda como salida explícita al modo inmersivo.
+- La normalización ocurre antes del bundle en `index.html`, sin dependencias nuevas y conservando cualquier otro parámetro de cámara o hora.

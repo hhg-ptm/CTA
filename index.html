@@ -12,6 +12,18 @@
       content="Cáceres Criminal: prototipo técnico de una ciudad abierta en el navegador."
     />
     <title>Cáceres Criminal — prototipo</title>
+    <script>
+      // The published link must land on the same verified view used during QA;
+      // an explicit ?debug=0 still opts out of that default.
+      const params = new URLSearchParams(window.location.search);
+      if (!params.has('debug')) {
+        params.delete('safe');
+        params.set('debug', '1');
+        window.location.replace(
+          `${window.location.pathname}?${params.toString()}${window.location.hash}`,
+        );
+      }
+    </script>
   </head>
   <body>
     <main id="game" aria-label="Cáceres Criminal">

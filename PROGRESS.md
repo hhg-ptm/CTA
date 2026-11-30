@@ -1325,3 +1325,12 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 ### Verificación
 - Prettier, lint, typecheck, `npm test` (108/26) y build pasan. En navegador local, tanto el modo normal como `?safe=1` ocultan la pantalla de carga, siguen dibujando a 30 fps con dos pestañas abiertas, sin errores ni overlay; el muestreo de ambas capturas da 0 % de píxeles negros.
 - El run 78 de Pages terminó correctamente desde `main`: `index-DxjmBvsg.js` y sus tres alias responden 200 con el mismo SHA256 local, y en modo normal y `?safe=1` no hay errores ni peticiones fallidas; ambas capturas tienen 0 % de píxeles negros.
+
+## Sesión intensiva 22 - Enlace público unificado
+
+### Hecho
+- `index.html` normaliza cualquier entrada sin `debug` a `?debug=1`, que es la vista verificada en QA; `?debug=0` sigue permitiendo el modo inmersivo sin panel.
+- `?safe=1` también se normaliza a la vista verificada porque la recuperación automática ya activa el render directo cuando hace falta.
+
+### Verificación
+- Prettier, lint, typecheck, `npm test` (108/26) y build pasan. Tras el despliegue, el enlace raíz debe terminar en `?debug=1` y servir el mismo bundle que la vista de QA.
