@@ -640,3 +640,8 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 
 - La silueta por especie se deriva de la clave OSM ya presente: no se inventa vegetación ni se añaden assets; el coste por lote sigue siendo dos `InstancedMesh`.
 - Las hojas de palma se generan `toNonIndexed()` para fusionarse con la corona policédrica; los recursos se marcan `sharedGeometry` y viven en la caché del renderer hasta su `dispose()`.
+
+# Prioridad calidad: contacto al suelo (2026-11-30)
+
+- Se prefiere un decal de oclusión compartido antes que más luces: ancla objetos al pavimento con una sola textura y sin mapas de sombra adicionales.
+- Cada chunk guarda tres niveles de matrices (LOD0, LOD1 y vacío) en el mismo `InstancedMesh`; así no quedan sombras flotantes cuando CityKit retira props por distancia.

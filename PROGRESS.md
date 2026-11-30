@@ -1241,3 +1241,12 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier, lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `fbd0191`: calle 2,1 % >10, plaza nocturna 0,1 % >10, aéreo 0,3 % >10; sin errores ni recorte. GPU 6,0/7,4/4,5 ms.
+
+## Sesión intensiva 13 - Sombras de contacto
+
+### Hecho
+- `contact-shadows.ts` comparte una `DataTexture` radial y un plano; los props urbanos y el tráfico usan un `InstancedMesh` adicional cada uno, y el coche del jugador una malla.
+- Las matrices por LOD evitan sombras bajo bancos y papeleras en LOD1 y bajo cualquier prop en LOD2; se conservan las sombras dinámicas originales.
+
+### Verificación
+- Prettier, lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `7b3306c`: calle 2,7 % >10, plaza nocturna 0,2 % >10, aéreo 0,3 % >10; sin errores ni recorte. GPU 5,9/6,0/5,8 ms.

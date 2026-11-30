@@ -3,6 +3,7 @@ import * as RAPIER from '@dimforge/rapier3d-compat';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { World } from '@dimforge/rapier3d-compat';
 import type { ChunkManager } from './chunk-manager';
+import { contactShadowGeometry, contactShadowMaterial } from './contact-shadows';
 import { brakeGlowTexture, headlightBeamTexture } from './light-projections';
 import { createSedanBodyGeometry, createWheelArchGeometry } from './npc-models';
 
@@ -346,6 +347,13 @@ export class Vehicle {
       this.group.add(pivot);
       this.wheels.push(pivot);
     }
+
+    // Added after proceduralParts capture so the GLB swap never hides it.
+    const contactShadow = new THREE.Mesh(contactShadowGeometry(), contactShadowMaterial());
+    contactShadow.position.set(0, -0.805, 0);
+    contactShadow.scale.set(1.15, 1, 2.25);
+    contactShadow.renderOrder = 1;
+    this.group.add(contactShadow);
   }
 
   /** Applies controls only; the physics world is stepped once by VehicleSimulation. */

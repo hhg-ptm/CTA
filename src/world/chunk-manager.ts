@@ -14,6 +14,7 @@ import {
   type BlenderShadowMode,
 } from './blender-building-renderer';
 import { CityKit } from './city-kit';
+import { applyPropContactShadowLod, createPropContactShadows } from './contact-shadows';
 import { sampleHeight } from './road-geometry';
 import { RoadRenderer } from './road-renderer';
 import { RoadHeightIndex } from './road-height-index';
@@ -730,6 +731,7 @@ export class ChunkManager {
     for (const mesh of record.decorationMeshes ?? []) {
       if (mesh instanceof THREE.InstancedMesh) {
         mesh.castShadow = mesh.userData.initialCastShadow === true && lod === 0;
+        if (mesh.userData.contactShadow === true) applyPropContactShadowLod(mesh, lod);
       }
     }
     this.syncDebugOverlays(record);
@@ -949,6 +951,11 @@ export class ChunkManager {
         for (let level = 0; level < 2; level += 1) {
           for (const mesh of roadPropMeshes[level] ?? []) mesh.visible = level === record.lod;
         }
+      }
+      const propShadows = createPropContactShadows(item.result.roads, centerX, centerZ);
+      if (propShadows) {
+        decorationMeshes.push(propShadows);
+        applyPropContactShadowLod(propShadows, record.lod);
       }
       for (const mesh of decorationMeshes) {
         if (mesh instanceof THREE.InstancedMesh) {

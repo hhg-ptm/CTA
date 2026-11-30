@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Camera } from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type { AgentColliderSink } from './agent-colliders';
+import { createContactShadowMesh } from './contact-shadows';
 import { headlightBeamTexture } from './light-projections';
 import { RoadGraph } from './road-graph';
 import type { AgentMode } from './road-graph';
@@ -116,6 +117,7 @@ export class NpcSystem {
   private readonly crowd: PedestrianCrowd;
   private readonly vehicleMesh: THREE.InstancedMesh;
   private readonly vehicleBeamMesh: THREE.InstancedMesh;
+  private readonly vehicleShadowMesh: THREE.InstancedMesh;
   private readonly pedestrianCapacity: number;
   private readonly vehicleCapacity: number;
   private readonly active: Uint8Array;
@@ -202,8 +204,17 @@ export class NpcSystem {
     this.vehicleBeamMesh.renderOrder = 2;
     this.vehicleBeamMesh.visible = false;
     this.vehicleBeamMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.vehicleShadowMesh = createContactShadowMesh(
+      this.vehicleCapacity,
+      'traffic-contact-shadows',
+    );
     // Keep the historical child order: crowd first, traffic second, then extras.
-    this.group.add(this.crowd.mesh(0), this.vehicleMesh, this.vehicleBeamMesh);
+    this.group.add(
+      this.crowd.mesh(0),
+      this.vehicleMesh,
+      this.vehicleBeamMesh,
+      this.vehicleShadowMesh,
+    );
     for (let variant = 1; variant < this.crowd.meshes.length; variant += 1)
       this.group.add(this.crowd.mesh(variant));
     this.active = new Uint8Array(capacity);
@@ -437,6 +448,8 @@ export class NpcSystem {
     if (this.vehicleMesh.instanceColor) this.vehicleMesh.instanceColor.needsUpdate = true;
     this.vehicleBeamMesh.count = this.night ? this.activeVehicles : 0;
     if (this.night) this.vehicleBeamMesh.instanceMatrix.needsUpdate = true;
+    this.vehicleShadowMesh.count = this.activeVehicles;
+    this.vehicleShadowMesh.instanceMatrix.needsUpdate = true;
   }
 
   dispose(): void {
@@ -444,10 +457,11 @@ export class NpcSystem {
       if (this.active[slot] === 1) this.release(slot);
     }
     for (const mesh of this.crowd.meshes) this.group.remove(mesh);
-    this.group.remove(this.vehicleMesh, this.vehicleBeamMesh);
+    this.group.remove(this.vehicleMesh, this.vehicleBeamMesh, this.vehicleShadowMesh);
     this.crowd.dispose();
     disposeAgentMesh(this.vehicleMesh);
     disposeAgentMesh(this.vehicleBeamMesh);
+    // Shadow geometry and material are shared process-wide, so do not dispose them here.
   }
 
   private maintainPopulation(dt: number, player: THREE.Vector3, world: NpcWorld): void {
@@ -922,6 +936,11 @@ export class NpcSystem {
       this.dummy.rotation.set(0, vehicleHeading, 0);
       this.dummy.updateMatrix();
       this.vehicleBeamMesh.setMatrixAt(instance, this.dummy.matrix);
+      const vehicleScale = this.scale[slot] ?? 1;
+      this.dummy.position.set(this.x[slot] ?? 0, (this.y[slot] ?? 0) + 0.02, this.z[slot] ?? 0);
+      this.dummy.scale.set(1.1 * vehicleScale, 1, 2.2 * vehicleScale);
+      this.dummy.updateMatrix();
+      this.vehicleShadowMesh.setMatrixAt(instance, this.dummy.matrix);
     }
   }
 
@@ -952,6 +971,8 @@ export class NpcSystem {
     if (!isPedestrian) {
       this.vehicleBeamMesh.setMatrixAt(instance, this.dummy.matrix);
       this.vehicleBeamMesh.instanceMatrix.needsUpdate = true;
+      this.vehicleShadowMesh.setMatrixAt(instance, this.dummy.matrix);
+      this.vehicleShadowMesh.instanceMatrix.needsUpdate = true;
     }
 
     if (isPedestrian) {
