@@ -1250,3 +1250,12 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier, lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `7b3306c`: calle 2,7 % >10, plaza nocturna 0,2 % >10, aéreo 0,3 % >10; sin errores ni recorte. GPU 5,9/6,0/5,8 ms.
+
+## Sesión intensiva 14 - Sombras de peatones
+
+### Hecho
+- `npc-system.ts` añade un único `InstancedMesh` de sombras de contacto para peatones usando la misma `DataTexture` compartida que props y tráfico.
+- El índice agrupado por silueta mantiene el conteo compacto y la liberación escribe matriz cero para evitar sombras fantasma.
+
+### Verificación
+- Prettier, lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `0dc6a09`: calle 1,3 % >10, plaza nocturna 0,1 % >10, aéreo 0,3 % >10; sin errores ni recorte. GPU 7,3/5,7/5,5 ms.

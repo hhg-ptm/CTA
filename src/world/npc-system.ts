@@ -118,6 +118,7 @@ export class NpcSystem {
   private readonly vehicleMesh: THREE.InstancedMesh;
   private readonly vehicleBeamMesh: THREE.InstancedMesh;
   private readonly vehicleShadowMesh: THREE.InstancedMesh;
+  private readonly pedestrianShadowMesh: THREE.InstancedMesh;
   private readonly pedestrianCapacity: number;
   private readonly vehicleCapacity: number;
   private readonly active: Uint8Array;
@@ -165,6 +166,7 @@ export class NpcSystem {
   private spawnCooldown = 0;
   private activePedestrians = 0;
   private activeVehicles = 0;
+  private pedestrianShadowHigh = 0;
   private totalReroutes = 0;
   private totalDespawns = 0;
   private followingBrakes = 0;
@@ -208,12 +210,17 @@ export class NpcSystem {
       this.vehicleCapacity,
       'traffic-contact-shadows',
     );
+    this.pedestrianShadowMesh = createContactShadowMesh(
+      this.pedestrianCapacity,
+      'pedestrian-contact-shadows',
+    );
     // Keep the historical child order: crowd first, traffic second, then extras.
     this.group.add(
       this.crowd.mesh(0),
       this.vehicleMesh,
       this.vehicleBeamMesh,
       this.vehicleShadowMesh,
+      this.pedestrianShadowMesh,
     );
     for (let variant = 1; variant < this.crowd.meshes.length; variant += 1)
       this.group.add(this.crowd.mesh(variant));
@@ -450,6 +457,8 @@ export class NpcSystem {
     if (this.night) this.vehicleBeamMesh.instanceMatrix.needsUpdate = true;
     this.vehicleShadowMesh.count = this.activeVehicles;
     this.vehicleShadowMesh.instanceMatrix.needsUpdate = true;
+    this.pedestrianShadowMesh.count = this.pedestrianShadowHigh;
+    this.pedestrianShadowMesh.instanceMatrix.needsUpdate = true;
   }
 
   dispose(): void {
@@ -457,7 +466,12 @@ export class NpcSystem {
       if (this.active[slot] === 1) this.release(slot);
     }
     for (const mesh of this.crowd.meshes) this.group.remove(mesh);
-    this.group.remove(this.vehicleMesh, this.vehicleBeamMesh, this.vehicleShadowMesh);
+    this.group.remove(
+      this.vehicleMesh,
+      this.vehicleBeamMesh,
+      this.vehicleShadowMesh,
+      this.pedestrianShadowMesh,
+    );
     this.crowd.dispose();
     disposeAgentMesh(this.vehicleMesh);
     disposeAgentMesh(this.vehicleBeamMesh);
@@ -536,6 +550,7 @@ export class NpcSystem {
         this.pedestrianVariant[slot] = variant;
         this.pedestrianInstance[slot] = instance;
         this.variantHigh[variant] = Math.max(this.variantHigh[variant] ?? 0, instance + 1);
+        this.pedestrianShadowHigh = Math.max(this.pedestrianShadowHigh, instance + 1);
       }
       this.active[slot] = 1;
       this.kind[slot] = kind;
@@ -924,6 +939,13 @@ export class NpcSystem {
       // Near-white modulation keeps the baked skin and cloth colours readable.
       const tint = this.pedestrianTints[this.colorIndex[slot] ?? 0];
       if (tint) mesh.setColorAt(instance, tint);
+      const pedestrianScale = this.scale[slot] ?? 1;
+      const build = PEDESTRIAN_VARIANTS[variant]?.build ?? 1;
+      this.dummy.position.set(this.x[slot] ?? 0, (this.y[slot] ?? 0) + 0.02, this.z[slot] ?? 0);
+      this.dummy.rotation.set(0, this.heading[slot] ?? 0, 0);
+      this.dummy.scale.set(0.62 * pedestrianScale * build, 1, 0.42 * pedestrianScale);
+      this.dummy.updateMatrix();
+      this.pedestrianShadowMesh.setMatrixAt(instance, this.dummy.matrix);
     } else {
       const color = this.vehicleColors[this.colorIndex[slot] ?? 0] ?? this.vehicleColors[0];
       if (color) mesh.setColorAt(instance, this.temporaryColor.copy(color));
@@ -976,6 +998,8 @@ export class NpcSystem {
     }
 
     if (isPedestrian) {
+      this.pedestrianShadowMesh.setMatrixAt(instance, this.dummy.matrix);
+      this.pedestrianShadowMesh.instanceMatrix.needsUpdate = true;
       this.variantFree[variant]?.push(instance);
       this.activePedestrians -= 1;
       this.freePedestrians.push(slot);

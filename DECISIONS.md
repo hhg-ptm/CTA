@@ -645,3 +645,8 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 
 - Se prefiere un decal de oclusión compartido antes que más luces: ancla objetos al pavimento con una sola textura y sin mapas de sombra adicionales.
 - Cada chunk guarda tres niveles de matrices (LOD0, LOD1 y vacío) en el mismo `InstancedMesh`; así no quedan sombras flotantes cuando CityKit retira props por distancia.
+
+# Prioridad calidad: contacto de peatones (2026-11-30)
+
+- La sombra del peatón reutiliza el decal compartido y se agrupa en un solo `InstancedMesh`; no se crea una malla por agente ni se tocan sus posiciones OSM.
+- El contador sigue el máximo de instancias usadas, pero cada liberación deja una matriz de escala cero: ahorra dibujo sin dejar rastros visibles.
