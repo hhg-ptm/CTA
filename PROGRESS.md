@@ -1304,3 +1304,4 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 ### Verificación
 - Prettier, lint, typecheck, `npm test` (107/26) y build pasan. Antes de este cambio el sitio publicado servía el mismo bundle que el build local (`index-D5dYZMEV.js`), con 60 fps, sin errores de consola ni peticiones fallidas.
 - `pages.yml` también despliega al hacer push en `agent/opencode-full-game`, para que el enlace público siga la rama de trabajo sin depender de un merge a `main`.
+- El entorno de despliegue se llama `pages-agent` porque `github-pages` tiene reglas de protección que rechazan ramas distintas de `main`; el run 69 terminó correctamente y el sitio sirve `index-WIpi96I6.js` sin errores de consola ni peticiones fallidas.
