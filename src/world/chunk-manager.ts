@@ -136,6 +136,7 @@ interface ChunkRecord {
   meshes?: THREE.Mesh[];
   buildingMeshes?: THREE.Mesh[][];
   buildingDetailMeshes?: THREE.Mesh[][];
+  roadPropMeshes?: THREE.Mesh[][];
   blenderCells?: BlenderQuadrantCell[];
   blenderLod2Batch?: BlenderChunkLod2Batch;
   blenderLod2InScene?: boolean;
@@ -701,6 +702,10 @@ export class ChunkManager {
       mesh.visible = false;
       this.scene.remove(mesh);
     }
+    for (const mesh of record.roadPropMeshes?.[record.lod] ?? []) {
+      mesh.visible = false;
+      this.scene.remove(mesh);
+    }
     record.lod = lod;
     const next = record.meshes?.[lod];
     if (next) {
@@ -712,6 +717,10 @@ export class ChunkManager {
       this.scene.add(mesh);
     }
     for (const mesh of record.buildingDetailMeshes?.[lod] ?? []) {
+      mesh.visible = true;
+      this.scene.add(mesh);
+    }
+    for (const mesh of record.roadPropMeshes?.[lod] ?? []) {
       mesh.visible = true;
       this.scene.add(mesh);
     }
@@ -920,10 +929,25 @@ export class ChunkManager {
         centerZ,
         !kitActive,
       );
+      const roadPropMeshes: THREE.Mesh[][] = [[], [], []];
       if (kitActive && this.cityKit) {
-        decorationMeshes.push(
-          ...this.cityKit.createRoadPropMeshes(item.result.roads, centerX, centerZ, record.lod),
+        roadPropMeshes[0] = this.cityKit.createRoadPropMeshes(
+          item.result.roads,
+          centerX,
+          centerZ,
+          0,
         );
+        roadPropMeshes[1] = this.cityKit.createRoadPropMeshes(
+          item.result.roads,
+          centerX,
+          centerZ,
+          1,
+        );
+        // Both levels stay resident so distance changes swap geometry, not placement.
+        decorationMeshes.push(...roadPropMeshes[0], ...roadPropMeshes[1]);
+        for (let level = 0; level < 2; level += 1) {
+          for (const mesh of roadPropMeshes[level] ?? []) mesh.visible = level === record.lod;
+        }
       }
       for (const mesh of decorationMeshes) {
         if (mesh instanceof THREE.InstancedMesh) {
@@ -978,6 +1002,7 @@ export class ChunkManager {
       record.blenderLod2InScene = false;
       this.syncBlenderCellLods(record, this.lastCameraX, this.lastCameraZ);
       record.decorationMeshes = decorationMeshes;
+      record.roadPropMeshes = roadPropMeshes;
       record.storks = (item.result.buildings?.storks ?? []).map((instance) => {
         const stork = createStork();
         stork.position.set(instance.position[0], instance.position[1], instance.position[2]);

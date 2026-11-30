@@ -1160,3 +1160,39 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier (2 TS), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `9f1261c`: calle 0,8 % >10, plaza nocturna 0,4 % >10, aéreo 3,3 % >10 / 2,3 % >20 (posiciones de tráfico). Sin errores ni recorte; NPC-AI 0,4-0,5 ms y 72/94/31 fps en las tres vistas.
+
+## Sesión intensiva 4 - Cámara
+
+### Hecho
+- `camera-rig.ts`: look-ahead suavizado hacia la marcha del coche/peatón, altura de mirada y deriva lateral leve al girar; sin asignaciones por fotograma y sin tocar yaw ni orbit, por lo que el movimiento sigue siendo cámara-relativo.
+- La distancia segura devuelta por la oclusión limita también la cámara suavizada; `resetFeel()` anula FOV, temblor, look-ahead y delta de ratón en teleports y vistas de auditoría. El contexto de juego se desactiva con `?debug=1`.
+
+### Verificación
+- Prettier (3 TS), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `0b5eccc`: calle 1,2 % >10, plaza nocturna 1,7 % >10, aéreo 2,5 % >10 (deriva de tráfico), sin recorte. Consola sin errores en vistas fijas y al caminar sin debug.
+
+## Sesión intensiva 5 - LOD de vegetación
+
+### Hecho
+- `chunk-manager.ts` crea y mantiene simultáneamente los dos niveles de `citykit` para árboles, marquesinas y fuentes; `setLod()` intercambia mallas en vez de conservar el LOD congelado del momento de carga.
+- Las mallas inactivas permanecen fuera de escena con `visible=false`; su sombra se recalcula con el resto de decoración y la liberación del chunk sigue usando la ruta existente.
+
+### Verificación
+- Prettier (1 TS), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `2e1cb9b`: calle 2,5 % >10, plaza nocturna 1,7 % >10, aéreo 2,5 % >10 (deriva de tráfico), sin recorte ni errores; GPU 7,9/5,2/4,4 ms.
+
+## Sesión intensiva 6 - Materiales de calzada
+
+### Hecho
+- `road-materials.ts` deriva mapas normales y de rugosidad de las texturas procedurales ya existentes; granito, losas, asfalto y tierra reciben relieve y variación de brillo PBR sin assets nuevos ni cambios de UV.
+- Los cinco materiales comparten la misma generación determinista y solo añaden dos texturas de 256² por estilo; las marcas viales conservan su material original.
+
+### Verificación
+- Prettier (1 TS), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `f2dd0cd`: calle 3,1 % >10, plaza nocturna 0,4 % >10, aéreo 3,3 % >10; sin recorte ni errores. GPU 8,1/5,5/5,8 ms.
+
+## Sesión intensiva 7 - Ventanas iluminadas en atlas
+
+### Hecho
+- Dos nuevos swatches emisivos (`glass_sky_lit`, `glass_frosted_lit`) en el atlas compartido y hash estable por panel: ~40 % de los vidrios se iluminan sin cambiar la topología ni los materiales por GLB.
+- Se regeneraron los 72 GLB y el manifiesto con Blender 5.2; el número de triángulos y materiales es idéntico, solo crecen ~584 bytes por archivo por las celdas nuevas del atlas.
+
+### Verificación
+- Prettier (manifest), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `78d52c1`: calle 2,5 % >10, plaza nocturna 0,2 % >10, aéreo 3,4 % >10; sin errores de consola. GPU 6,4/6,4/4,4 ms.

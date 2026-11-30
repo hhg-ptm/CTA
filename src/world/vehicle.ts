@@ -439,7 +439,8 @@ export class Vehicle {
     this.paintMaterial = material;
   }
 
-  private forwardSpeed(): number {
+  /** Signed speed along the chassis heading, without vertical-speed spikes. */
+  forwardSpeed(): number {
     const velocity = this.chassisBody.linvel();
     const heading = this.heading;
     return velocity.x * Math.sin(heading) + velocity.z * Math.cos(heading);

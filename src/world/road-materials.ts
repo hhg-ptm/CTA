@@ -14,16 +14,38 @@ const ROAD_PALETTES: Record<
   earth: [172, 134, 94],
 };
 
+// Albedo alone reads as painted paper on nearby paving. A tangent-space normal
+// and roughness map, derived from the same deterministic canvas, give granite
+// joints and asphalt aggregate real relief without new assets or UV changes.
+const NORMAL_STRENGTH: Record<Exclude<RoadSurfaceStyle, 'marking'>, number> = {
+  asphalt: 0.55,
+  stone: 1.5,
+  sidewalk: 1.1,
+  concrete: 0.8,
+  earth: 0.9,
+};
+const ROUGHNESS_LEVEL: Record<Exclude<RoadSurfaceStyle, 'marking'>, number> = {
+  asphalt: 232,
+  stone: 224,
+  sidewalk: 218,
+  concrete: 226,
+  earth: 246,
+};
+
 export function createRoadMaterials(): Map<RoadSurfaceStyle, THREE.MeshStandardMaterial> {
   const materials = new Map<RoadSurfaceStyle, THREE.MeshStandardMaterial>();
   for (const style of ['asphalt', 'stone', 'sidewalk', 'concrete', 'earth'] as const) {
     const texture = makeRoadTexture(style);
+    const detail = deriveRoadDetail(style, texture.image as HTMLCanvasElement);
     materials.set(
       style,
       new THREE.MeshStandardMaterial({
         map: texture,
+        normalMap: detail.normalMap,
+        normalScale: new THREE.Vector2(NORMAL_STRENGTH[style], NORMAL_STRENGTH[style]),
+        roughnessMap: detail.roughnessMap,
         vertexColors: true,
-        roughness: 0.92,
+        roughness: 1,
         side: THREE.DoubleSide,
       }),
     );
@@ -164,6 +186,84 @@ function makeRoadTexture(style: Exclude<RoadSurfaceStyle, 'marking'>): THREE.Can
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
   texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+interface RoadDetailTextures {
+  readonly normalMap: THREE.CanvasTexture;
+  readonly roughnessMap: THREE.CanvasTexture;
+}
+
+function deriveRoadDetail(
+  style: Exclude<RoadSurfaceStyle, 'marking'>,
+  canvas: HTMLCanvasElement,
+): RoadDetailTextures {
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('Could not read procedural road texture.');
+  const { width, height } = canvas;
+  const pixels = context.getImageData(0, 0, width, height).data;
+  const heights = new Float32Array(width * height);
+  for (let index = 0; index < heights.length; index += 1) {
+    const offset = index * 4;
+    heights[index] =
+      (0.2126 * (pixels[offset] ?? 0) +
+        0.7152 * (pixels[offset + 1] ?? 0) +
+        0.0722 * (pixels[offset + 2] ?? 0)) /
+      255;
+  }
+
+  const normalCanvas = document.createElement('canvas');
+  const roughnessCanvas = document.createElement('canvas');
+  normalCanvas.width = roughnessCanvas.width = width;
+  normalCanvas.height = roughnessCanvas.height = height;
+  const normalContext = normalCanvas.getContext('2d');
+  const roughnessContext = roughnessCanvas.getContext('2d');
+  if (!normalContext || !roughnessContext)
+    throw new Error('Could not create procedural road detail textures.');
+  const normalImage = normalContext.createImageData(width, height);
+  const roughnessImage = roughnessContext.createImageData(width, height);
+  const strength = NORMAL_STRENGTH[style];
+  const roughnessLevel = ROUGHNESS_LEVEL[style];
+
+  for (let y = 0; y < height; y += 1) {
+    const up = ((y + height - 1) % height) * width;
+    const down = ((y + 1) % height) * width;
+    for (let x = 0; x < width; x += 1) {
+      const index = y * width + x;
+      const left = heights[y * width + ((x + width - 1) % width)] ?? 0;
+      const right = heights[y * width + ((x + 1) % width)] ?? 0;
+      const nx = (left - right) * strength;
+      const ny = ((heights[up + x] ?? 0) - (heights[down + x] ?? 0)) * strength;
+      const inverse = 1 / Math.hypot(nx, ny, 1);
+      const offset = index * 4;
+      normalImage.data[offset] = Math.round((nx * inverse * 0.5 + 0.5) * 255);
+      normalImage.data[offset + 1] = Math.round((ny * inverse * 0.5 + 0.5) * 255);
+      normalImage.data[offset + 2] = Math.round((inverse * 0.5 + 0.5) * 255);
+      normalImage.data[offset + 3] = 255;
+      const roughness = Math.round(
+        Math.max(150, Math.min(255, roughnessLevel + ((heights[index] ?? 0) - 0.5) * 34)),
+      );
+      roughnessImage.data[offset] = roughness;
+      roughnessImage.data[offset + 1] = roughness;
+      roughnessImage.data[offset + 2] = roughness;
+      roughnessImage.data[offset + 3] = 255;
+    }
+  }
+  normalContext.putImageData(normalImage, 0, 0);
+  roughnessContext.putImageData(roughnessImage, 0, 0);
+  return {
+    normalMap: detailTexture(normalCanvas),
+    roughnessMap: detailTexture(roughnessCanvas),
+  };
+}
+
+function detailTexture(canvas: HTMLCanvasElement): THREE.CanvasTexture {
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.colorSpace = THREE.NoColorSpace;
   texture.anisotropy = 4;
   texture.needsUpdate = true;
   return texture;

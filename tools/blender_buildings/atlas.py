@@ -21,7 +21,15 @@ ATLAS_ROWS = 8
 CELL_PX = 64
 ATLAS_SIZE = ATLAS_COLS * CELL_PX  # 512x512
 
-GLASS_SWATCHES = frozenset({"glass_sky", "glass_frosted", "glass_warm_shop", "lamp_glow"})
+GLASS_SWATCHES = frozenset({
+    "glass_sky",
+    "glass_frosted",
+    "glass_warm_shop",
+    "lamp_glow",
+    "glass_sky_lit",
+    "glass_frosted_lit",
+})
+LIT_GLASS_VARIANTS = {"glass_sky": "glass_sky_lit", "glass_frosted": "glass_frosted_lit"}
 
 
 def _parse_hex(hex_str: str) -> tuple[int, int, int]:
@@ -188,6 +196,13 @@ def ensure_shared_atlas_materials(tex_dir: Path) -> tuple[bpy.types.Material, bp
     return mat_opaque, mat_glass, coords
 
 
+def _window_is_lit(poly: bpy.types.MeshPolygon) -> bool:
+    """Stable per-pane hash: only some windows light up, without touching mesh topology."""
+    center = poly.center
+    key = int(abs(center.x) * 1237 + abs(center.y) * 1979 + abs(center.z) * 2671)
+    return key % 5 in (0, 1)
+
+
 def bake_object_to_shared_atlas(
     obj: bpy.types.Object,
     mat_opaque: bpy.types.Material,
@@ -216,6 +231,8 @@ def bake_object_to_shared_atlas(
 
     for p_idx, poly in enumerate(mesh.polygons):
         mat_name = orig_names[poly.material_index] if poly.material_index < len(orig_names) else "trim_ivory"
+        if mat_name in LIT_GLASS_VARIANTS and _window_is_lit(poly):
+            mat_name = LIT_GLASS_VARIANTS[mat_name]
         col, row = coords.get(mat_name, coords.get("trim_ivory", (0, 0)))
         u0, u1, v0, v1 = cell_uv_bounds(col, row)
         n = poly.loop_total
