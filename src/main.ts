@@ -466,6 +466,8 @@ function modelUrl(path: string): string {
 
 function loadVehicleVisual(vehicle: Vehicle): void {
   if (!chunks) return;
+  // Late spawns must match the current time of day before their GLB materials merge.
+  vehicle.setNight(nightEnabled ?? false);
   void vehicle
     .loadModel(chunks, modelUrl('models/vehicles/caceres-gt.glb'))
     .catch((error: unknown) => {
@@ -1120,6 +1122,7 @@ const loop = new FixedStepLoop([], (interpolation, frameSeconds, timestamp) => {
   if (chunks && nightEnabled !== shouldBeNight) {
     nightEnabled = shouldBeNight;
     chunks.setNight(shouldBeNight);
+    for (const car of vehicles) car.setNight(shouldBeNight);
     bloomPass.strength = shouldBeNight ? 1.1 : 0.22;
     bloomPass.radius = shouldBeNight ? 0.55 : 0.38;
     bloomPass.threshold = shouldBeNight ? 0.5 : 0.53;

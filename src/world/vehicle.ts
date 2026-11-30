@@ -41,8 +41,13 @@ export class Vehicle {
   private readonly wheels: THREE.Object3D[] = [];
   private readonly wheelHardpoints: THREE.Vector3[] = [];
   private readonly brakeLightMaterials: THREE.MeshStandardMaterial[] = [];
+  private readonly headlightMaterials: THREE.MeshStandardMaterial[] = [];
   private readonly proceduralParts: THREE.Object3D[] = [];
   private readonly world: World;
+  private paintMaterial: THREE.MeshPhysicalMaterial | null = null;
+  private dayClearcoat = 0;
+  private night = false;
+  private braking = false;
   private smoothedSteering = 0;
 
   constructor(world: World, x: number, y: number, z: number, heading = 0, color = CAR_COLOR) {
@@ -332,8 +337,17 @@ export class Vehicle {
 
     this.controller.updateVehicle(deltaSeconds);
     const braking = input.handbrake || (input.backward && !input.forward);
-    for (const material of this.brakeLightMaterials)
-      material.emissiveIntensity = braking ? 2.2 : 0.12;
+    if (braking !== this.braking) {
+      this.braking = braking;
+      this.applyLighting();
+    }
+  }
+
+  /** Time-of-day changes are infrequent; update shared light uniforms only then. */
+  setNight(enabled: boolean): void {
+    if (this.night === enabled) return;
+    this.night = enabled;
+    this.applyLighting();
   }
 
   /** Runs after the single world step. Returns true when a contact was clamped. */
@@ -383,6 +397,48 @@ export class Vehicle {
     return clamped;
   }
 
+  /** Derives every tunable material from the two booleans, in any update order. */
+  private applyLighting(): void {
+    const headlight = this.night ? 2.2 : 1.0;
+    for (let i = 0; i < this.headlightMaterials.length; i += 1) {
+      const material = this.headlightMaterials[i];
+      if (material) material.emissiveIntensity = headlight;
+    }
+
+    const rear = rearLightIntensity(this.night, this.braking);
+    for (let i = 0; i < this.brakeLightMaterials.length; i += 1) {
+      const material = this.brakeLightMaterials[i];
+      if (material) material.emissiveIntensity = rear;
+    }
+
+    if (this.paintMaterial) this.paintMaterial.clearcoat = this.night ? 1 : this.dayClearcoat;
+  }
+
+  /** GLB material names are the stable hook for tuning lights without new assets. */
+  private registerVisualMaterial(material: THREE.Material): void {
+    const role = visualMaterialRole(material.name);
+    if (role === 'paint') {
+      if (material instanceof THREE.MeshPhysicalMaterial) this.configurePaint(material);
+      return;
+    }
+    if (role !== 'headlight' && role !== 'rear') return;
+    if (!(material instanceof THREE.MeshStandardMaterial)) return;
+    const target = role === 'headlight' ? this.headlightMaterials : this.brakeLightMaterials;
+    // A reused GLB material can appear in several merged batches; add it once.
+    if (!target.includes(material)) target.push(material);
+  }
+
+  private configurePaint(material: THREE.MeshPhysicalMaterial): void {
+    this.dayClearcoat = Math.max(material.clearcoat, 0.01);
+    // Clearcoat is a shader define only when it crosses zero. Reserve a tiny
+    // day value once at load so later toggles change a uniform, not the program.
+    if (material.clearcoat <= 0) {
+      material.clearcoat = this.dayClearcoat;
+      material.needsUpdate = true;
+    }
+    this.paintMaterial = material;
+  }
+
   private forwardSpeed(): number {
     const velocity = this.chassisBody.linvel();
     const heading = this.heading;
@@ -422,7 +478,9 @@ export class Vehicle {
       wheel.parent?.remove(wheel);
       return wheel;
     });
-    const model = mergeVehicleVisual(source, -0.42);
+    const model = mergeVehicleVisual(source, -0.42, (material) =>
+      this.registerVisualMaterial(material),
+    );
     model.name = 'Caceres GT';
     model.traverse((object) => {
       if (!(object instanceof THREE.Mesh)) return;
@@ -449,6 +507,8 @@ export class Vehicle {
       pivot.add(wheel);
     }
     for (const part of this.proceduralParts) part.visible = false;
+    // Late spawns inherit the current night flag after their materials exist.
+    this.applyLighting();
   }
 
   get speed(): number {
@@ -475,8 +535,34 @@ function taperedCabinGeometry(): THREE.BufferGeometry {
   return geometry;
 }
 
+/** Maps the authored GLB names to the small set of tunable visual roles. */
+function visualMaterialRole(name: string): 'paint' | 'headlight' | 'rear' | null {
+  switch (name) {
+    case 'Deep metallic blue clearcoat':
+      return 'paint';
+    case 'Cool white LED':
+      return 'headlight';
+    case 'Rear lamp red lens':
+    case 'Red LED':
+    case 'Amber LED':
+      return 'rear';
+    default:
+      return null;
+  }
+}
+
+/** Night adds a faint tail glow; braking is the bright flare in either state. */
+function rearLightIntensity(night: boolean, braking: boolean): number {
+  if (braking) return night ? 2.8 : 2.2;
+  return night ? 0.25 : 0.12;
+}
+
 /** Merge the GLB body into one batch per material; wheels are handled by their pivots. */
-function mergeVehicleVisual(source: THREE.Object3D, yOffset: number): THREE.Group {
+function mergeVehicleVisual(
+  source: THREE.Object3D,
+  yOffset: number,
+  onMaterial: (material: THREE.Material) => void,
+): THREE.Group {
   source.updateMatrixWorld(true);
   const batches = new Map<
     string,
@@ -504,6 +590,7 @@ function mergeVehicleVisual(source: THREE.Object3D, yOffset: number): THREE.Grou
     for (const group of groups) {
       const material = materials[group.materialIndex ?? 0];
       if (!material) continue;
+      onMaterial(material);
       // Transmission would force Three.js to render the whole scene again; the
       // tinted glass is already transparent through alpha.
       if (material instanceof THREE.MeshPhysicalMaterial && material.transmission > 0) {

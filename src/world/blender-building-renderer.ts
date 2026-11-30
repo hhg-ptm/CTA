@@ -222,9 +222,24 @@ export class BlenderBuildingRenderer {
   }
 
   setNight(enabled: boolean): void {
-    const glass = this.sharedMaterials.get('CC_Atlas_Glass');
-    if (glass instanceof THREE.MeshStandardMaterial) {
-      glass.emissiveIntensity = enabled ? 0.65 : 0.45;
+    this.applyGlassNight('CC_Atlas_Glass', enabled);
+    this.applyGlassNight('CC_Atlas_Glass_LOD2', enabled);
+  }
+
+  private applyGlassNight(key: 'CC_Atlas_Glass' | 'CC_Atlas_Glass_LOD2', enabled: boolean): void {
+    const glass = this.sharedMaterials.get(key);
+    if (!(glass instanceof THREE.MeshStandardMaterial)) return;
+    // Cache the authored emissive tint so daytime restores it without touching the atlas material.
+    const cached: unknown = glass.userData.originalEmissive;
+    if (!(cached instanceof THREE.Color)) {
+      glass.userData.originalEmissive = glass.emissive.clone();
+    }
+    glass.emissiveIntensity = enabled ? 1 : 0.45;
+    if (enabled) {
+      glass.emissive.setRGB(1, 0.88, 0.7);
+    } else {
+      const original: unknown = glass.userData.originalEmissive;
+      if (original instanceof THREE.Color) glass.emissive.copy(original);
     }
   }
 

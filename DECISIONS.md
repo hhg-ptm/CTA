@@ -585,3 +585,8 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 
 - Con la dirección high-poly, ampliar LOD0/LOD1 a 70/170 m (wide 110/250) da detalle arquitectónico real en la vista aérea (51,2 % >10) con 58 fps y ~6 ms GPU; no toca geografía ni datos OSM.
 - La multitud usa 9 variantes deterministas por slot: más variedad visual sin nuevos GLB ni asignaciones por fotograma. Las fachadas comerciales reutilizan GLB `citykit` ya atribuidos en `ATTRIBUTION.md`.
+
+# Prioridad calidad: arbolado y noche (2026-11-30)
+
+- La dirección high-poly permite 3008 tris en árboles LOD0 (antes 376) con troncos de 12 lados y copas multinivel; el GLB sigue siendo original generado por `tools/generate_citykit.py` y LOD1 se mantiene ligero (232 tris). El A/B fijo muestra 4,4 % de píxeles >10 y 80 fps, sin recorte nuevo.
+- El vidrio LOD2 y los materiales del Cáceres GT siguen el mismo ciclo día/noche que el resto de la escena, con intensidades/emisivos estables (sin recrear materiales ni recompilar shaders). Se sincronizan también los vehículos que cargan su GLB después del cambio de hora.

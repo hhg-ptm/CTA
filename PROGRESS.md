@@ -1142,3 +1142,12 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier (5 archivos), lint, typecheck, `npm test` (107/26) y build pasan. A/B aéreo fijo: 51,2 % >10, 41,0 % >20 vs IBL; vista de calle 0,9 % >10 y noche 0,3 % (cambio principalmente visible a distancia). Consola sin errores; 58 fps de día / 72 de noche, GPU ~6,1/3,8 ms, sin recorte nuevo.
+
+## Sesión intensiva 2 - Vegetación y noche
+
+### Hecho
+- `tools/generate_citykit.py`: encinas/árboles LOD0 de 376→3008 tris (troncos 12 lados, copas multinivel), pinos, palmeras y cipreses más densos; GLB y manifiesto regenerados con Blender 5.2.
+- `blender-building-renderer.ts`: `setNight` corrige también el vidrio LOD2 (0,45→1,0 con tono cálido); `vehicle.ts`/`main.ts`: faros, intermitentes y pintura del Cáceres GT responden al ciclo día/noche y al freno.
+
+### Verificación
+- Prettier (3 TS), lint, typecheck, `npm test` (107/26, auditoría CityKit actualizada) y build pasan. A/B arbolado fijo (13,190): 4,4 % >10, 1,8 % >20, 80 fps y GPU ~4,9 ms; calle diurna 1,7 % >10 y plaza nocturna 0,9 % >10. Consola sin errores; sin recorte nuevo.
