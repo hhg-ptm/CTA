@@ -1187,3 +1187,12 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier (1 TS), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `f2dd0cd`: calle 3,1 % >10, plaza nocturna 0,4 % >10, aéreo 3,3 % >10; sin recorte ni errores. GPU 8,1/5,5/5,8 ms.
+
+## Sesión intensiva 7 - Ventanas iluminadas en atlas
+
+### Hecho
+- Dos nuevos swatches emisivos (`glass_sky_lit`, `glass_frosted_lit`) en el atlas compartido y hash estable por panel: ~40 % de los vidrios se iluminan sin cambiar la topología ni los materiales por GLB.
+- Se regeneraron los 72 GLB y el manifiesto con Blender 5.2; el número de triángulos y materiales es idéntico, solo crecen ~584 bytes por archivo por las celdas nuevas del atlas.
+
+### Verificación
+- Prettier (manifest), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `78d52c1`: calle 2,5 % >10, plaza nocturna 0,2 % >10, aéreo 3,4 % >10; sin errores de consola. GPU 6,4/6,4/4,4 ms.

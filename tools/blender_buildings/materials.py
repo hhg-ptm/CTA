@@ -85,6 +85,21 @@ PALETTE_SPECS: dict[str, dict[str, object]] = {
     "sidewalk_stone": {"color": "#D4CCB9", "roughness": 0.86, "metallic": 0.0},
     "curb_granite": {"color": "#9E978B", "roughness": 0.82, "metallic": 0.0},
     "grass_lawn": {"color": "#589D48", "roughness": 0.88, "metallic": 0.0},
+    # Deterministic lit windows: same pane geometry, different atlas emissive cell.
+    "glass_sky_lit": {
+        "color": "#6D97B8",
+        "roughness": 0.12,
+        "metallic": 0.18,
+        "emission": "#E9A24B",
+        "emission_strength": 1.10,
+    },
+    "glass_frosted_lit": {
+        "color": "#A8C7DA",
+        "roughness": 0.26,
+        "metallic": 0.08,
+        "emission": "#F2C578",
+        "emission_strength": 0.95,
+    },
 }
 
 

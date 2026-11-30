@@ -610,3 +610,8 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 
 - Los mapas normales y de rugosidad se derivan del propio canvas albedo en tiempo de carga: no hay texturas externas, UV nuevos ni sesgo entre materiales; el relieve de juntas de granito y agregados se mantiene al repetir cada 4 m.
 - Se prefieren mapas PBR compartidos antes que más geometría viaria: el coste es una muestra de textura adicional por píxel y ~2,6 MB de GPU, frente al aumento de triángulos y draw calls que tendría un adoquinado modelado.
+
+# Prioridad calidad: ventanas iluminadas (2026-11-30)
+
+- La iluminación nocturna se hornea en el atlas emisivo compartido con un hash determinista por panel, en lugar de añadir luces o materiales por ventana. El coste es solo el tamaño del atlas y cero draw calls nuevos.
+- Se mantienen los 2 materiales por GLB y las cuentas de triángulos del manifiesto; el cambio es puramente de textura/UV, así que no afecta a LOD ni al presupuesto de geometría.
