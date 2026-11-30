@@ -1302,4 +1302,5 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 - El aviso se crea por DOM con estilo en línea; no añade assets, texturas, luces ni cambios de geometría.
 
 ### Verificación
-- Prettier, lint, typecheck, `npm test` (107/26) y build pasan. Antes de este cambio el sitio publicado servía el mismo bundle que el build local (`index-D5dYZMEV.js`), con 60 fps, sin errores de consola ni peticiones fallidas; el nuevo bundle queda pendiente de despliegue.
+- Prettier, lint, typecheck, `npm test` (107/26) y build pasan. Antes de este cambio el sitio publicado servía el mismo bundle que el build local (`index-D5dYZMEV.js`), con 60 fps, sin errores de consola ni peticiones fallidas.
+- `pages.yml` también despliega al hacer push en `agent/opencode-full-game`, para que el enlace público siga la rama de trabajo sin depender de un merge a `main`.
