@@ -600,3 +600,8 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 
 - El look-ahead se aplica al objetivo visual, nunca al yaw ni al origen del orbit, para no romper el movimiento relativo a cámara ni los gateos del E2E. La altura de mirada y la deriva al girar son pequeñas y están acotadas; no hay asignaciones por fotograma.
 - El modo `?debug=1` desactiva el contexto de juego y `resetFeel()` limpia FOV/temblor/aim: las tres vistas A/B siguen siendo reproducibles (diferencia ≤1,7 % >10 en calle y plaza).
+
+# Prioridad calidad: LOD de vegetación (2026-11-30)
+
+- Los props de carretera ya no quedan congelados en el LOD de carga: se generan LOD0 y LOD1 y se intercambian en `setLod()`. Así los árboles de 3008 tris bajan a 232 al alejarse sin recalcular ubicaciones ni añadir GLBs.
+- El coste es memoria de instancias por chunk, no draw calls adicionales (solo un nivel está en escena). Se prefiere este enfoque a regenerar props por distancia porque mantiene estable la posición y evita saltos.

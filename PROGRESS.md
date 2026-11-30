@@ -1169,3 +1169,12 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier (3 TS), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `0b5eccc`: calle 1,2 % >10, plaza nocturna 1,7 % >10, aéreo 2,5 % >10 (deriva de tráfico), sin recorte. Consola sin errores en vistas fijas y al caminar sin debug.
+
+## Sesión intensiva 5 - LOD de vegetación
+
+### Hecho
+- `chunk-manager.ts` crea y mantiene simultáneamente los dos niveles de `citykit` para árboles, marquesinas y fuentes; `setLod()` intercambia mallas en vez de conservar el LOD congelado del momento de carga.
+- Las mallas inactivas permanecen fuera de escena con `visible=false`; su sombra se recalcula con el resto de decoración y la liberación del chunk sigue usando la ruta existente.
+
+### Verificación
+- Prettier (1 TS), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `2e1cb9b`: calle 2,5 % >10, plaza nocturna 1,7 % >10, aéreo 2,5 % >10 (deriva de tráfico), sin recorte ni errores; GPU 7,9/5,2/4,4 ms.
