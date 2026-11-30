@@ -1323,4 +1323,5 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 - `main.ts` activa un modo de compatibilidad que dibuja directamente sin composer, sombras ni timer queries cuando hay errores repetidos, una pantalla negra sostenida o `?safe=1`.
 
 ### Verificación
-- Prettier, lint, typecheck, `npm test` (108/26) y build pasan. En navegador local, tanto el modo normal como `?safe=1` ocultan la pantalla de carga, siguen dibujando a 30 fps con dos pestañas abiertas, sin errores ni overlay; el muestreo de ambas capturas da 0 % de píxeles negros. Queda pendiente comprobar el despliegue de Pages tras el push.
+- Prettier, lint, typecheck, `npm test` (108/26) y build pasan. En navegador local, tanto el modo normal como `?safe=1` ocultan la pantalla de carga, siguen dibujando a 30 fps con dos pestañas abiertas, sin errores ni overlay; el muestreo de ambas capturas da 0 % de píxeles negros.
+- El run 78 de Pages terminó correctamente desde `main`: `index-DxjmBvsg.js` y sus tres alias responden 200 con el mismo SHA256 local, y en modo normal y `?safe=1` no hay errores ni peticiones fallidas; ambas capturas tienen 0 % de píxeles negros.
