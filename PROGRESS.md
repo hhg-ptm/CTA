@@ -1196,3 +1196,12 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier (manifest), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `78d52c1`: calle 2,5 % >10, plaza nocturna 0,2 % >10, aéreo 3,4 % >10; sin errores de consola. GPU 6,4/6,4/4,4 ms.
+
+## Sesión intensiva 8 - Fases de marcha de peatones
+
+### Hecho
+- `createDetailedPedestrianGeometry()` admite `poseTime`; las nueve siluetas instanciadas hornean fases distintas del clip `walk` en lugar de compartir un único fotograma congelado.
+- No hay GLB nuevos ni draw calls adicionales: se reutiliza el mismo rig y se sustituye la geometría por variante durante la carga.
+
+### Verificación
+- Prettier (2 TS), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `c080d1c`: calle 4,5 % >10, plaza nocturna 0,2 % >10, aéreo 0,7 % >10; sin errores. GPU 6,4/5,0/5,0 ms.

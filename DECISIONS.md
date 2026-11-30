@@ -615,3 +615,8 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 
 - La iluminación nocturna se hornea en el atlas emisivo compartido con un hash determinista por panel, en lugar de añadir luces o materiales por ventana. El coste es solo el tamaño del atlas y cero draw calls nuevos.
 - Se mantienen los 2 materiales por GLB y las cuentas de triángulos del manifiesto; el cambio es puramente de textura/UV, así que no afecta a LOD ni al presupuesto de geometría.
+
+# Prioridad calidad: fases de peatones (2026-11-30)
+
+- La variedad de peatones se consigue horneando nueve fases del mismo clip de marcha, no con nuevos GLB: mantiene la carga inicial y el número de draw calls, y evita que la acera parezca una copia de la misma pose.
+- Los paquetes FBX originales de Kenney no están disponibles en este equipo, así que se descarta generar clips nuevos y se reutiliza el GLB ya licenciado; las fases se derivan en tiempo de carga sin assets nuevos.

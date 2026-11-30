@@ -42,6 +42,8 @@ const LANE_BLEND_RATE = 4;
 const LOD_NEAR_METERS = 90;
 const LOD_MID_METERS = 210;
 const NEIGHBOR_CELL_METERS = 12;
+// The baked walk clip lasts 0.958 s; nine phases avoid a repeated freeze-frame.
+const PEDESTRIAN_POSE_TIMES = [0.02, 0.13, 0.24, 0.35, 0.46, 0.57, 0.68, 0.79, 0.9] as const;
 
 type DetailedModel = {
   readonly geometry: THREE.BufferGeometry;
@@ -71,15 +73,17 @@ class PedestrianCrowd {
     return mesh;
   }
 
-  /** The baked GLB is shared by all variants; dispose each old resource once. */
-  replaceModel(detailed: DetailedModel): void {
+  /** Assign one baked pose per silhouette; dispose each old resource once. */
+  replaceModels(detailed: readonly DetailedModel[]): void {
     const geometries = new Set<THREE.BufferGeometry>();
     const materials = new Set<THREE.Material>();
-    for (const mesh of this.meshes) {
-      geometries.add(mesh.geometry);
-      collectMaterials(mesh.material, materials);
-      mesh.geometry = detailed.geometry;
-      mesh.material = detailed.material;
+    for (const mesh of this.meshes) geometries.add(mesh.geometry);
+    for (const mesh of this.meshes) collectMaterials(mesh.material, materials);
+    for (const [index, mesh] of this.meshes.entries()) {
+      const model = detailed[index] ?? detailed[0];
+      if (!model) throw new Error('Pedestrian crowd has no baked models.');
+      mesh.geometry = model.geometry;
+      mesh.material = model.material;
     }
     for (const geometry of geometries) geometry.dispose();
     for (const material of materials) material.dispose();
@@ -267,9 +271,11 @@ export class NpcSystem {
     }
   }
 
-  /** Replace the low-poly crowd with one baked walk pose from the CC0 rigged asset. */
+  /** Replace the low-poly crowd with distinct baked walk phases from the CC0 rig. */
   setPedestrianModel(gltf: GLTF): void {
-    this.crowd.replaceModel(createDetailedPedestrianGeometry(gltf));
+    this.crowd.replaceModels(
+      PEDESTRIAN_POSE_TIMES.map((time) => createDetailedPedestrianGeometry(gltf, time)),
+    );
   }
 
   /** Replace the built-in sedans with the instanced Caceres GT traffic LOD. */
