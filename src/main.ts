@@ -38,6 +38,40 @@ function requiredElement<T extends Element>(selector: string): T {
   return element;
 }
 
+// A failed WebGL context used to leave an empty black canvas with no explanation.
+function showRenderFailure(message: string): void {
+  if (document.querySelector('#render-failure')) return;
+  const overlay = document.createElement('section');
+  overlay.id = 'render-failure';
+  overlay.setAttribute('role', 'alert');
+  overlay.style.cssText =
+    'position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:2rem;background:#101312;color:#f3ede3;font:16px/1.5 system-ui,sans-serif;text-align:center';
+  const content = document.createElement('div');
+  content.style.maxWidth = '36rem';
+  const title = document.createElement('h1');
+  title.textContent = 'No se puede iniciar el juego';
+  const detail = document.createElement('p');
+  detail.textContent = message;
+  content.append(title, detail);
+  overlay.append(content);
+  document.body.append(overlay);
+}
+
+function createRenderer(canvas: HTMLCanvasElement): THREE.WebGLRenderer {
+  try {
+    return new THREE.WebGLRenderer({
+      canvas,
+      antialias: QUALITY_PRESETS.high.antialias,
+      powerPreference: 'high-performance',
+    });
+  } catch (error) {
+    showRenderFailure(
+      'Tu navegador o dispositivo no ha podido crear un contexto WebGL 2. Activa la aceleración gráfica, actualiza el navegador y vuelve a cargar la página.',
+    );
+    throw error;
+  }
+}
+
 const canvas = requiredElement<HTMLCanvasElement>('#world');
 const fpsLabel = requiredElement<HTMLElement>('#fps');
 const frameLabel = requiredElement<HTMLElement>('#frame-time');
@@ -70,10 +104,12 @@ if (debugMode) {
 }
 const cityKitEnabled = query.get('citykit') !== '0';
 const quality = QUALITY_PRESETS.high;
-const renderer = new THREE.WebGLRenderer({
-  canvas,
-  antialias: quality.antialias,
-  powerPreference: 'high-performance',
+const renderer = createRenderer(canvas);
+canvas.addEventListener('webglcontextlost', (event) => {
+  event.preventDefault();
+  showRenderFailure(
+    'El contexto gráfico se ha perdido. Recarga la página para volver a entrar en Cáceres.',
+  );
 });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, quality.pixelRatio));
 renderer.setSize(window.innerWidth, window.innerHeight);

@@ -1294,3 +1294,12 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier, lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `268b021`: calle 1,7 % >10 (0,3 % >20), plaza nocturna 0,1 % >10, aéreo 0,9 % >10; ruido 0,9 %/0,1 %/0,6 %. Superficies neutras 8,3 % >10 en calle y 4,8 % en aéreo frente a 3,4 %/2,4 % de ruido; luminancia y recorte estables, sin errores WebGL.
+
+## Sesión intensiva 19 - Fallo visible de WebGL
+
+### Hecho
+- `main.ts` muestra un aviso en español si `WebGLRenderer` no puede crear el contexto o si llega `webglcontextlost`, en vez de dejar el lienzo negro sin explicación.
+- El aviso se crea por DOM con estilo en línea; no añade assets, texturas, luces ni cambios de geometría.
+
+### Verificación
+- Prettier, lint, typecheck, `npm test` (107/26) y build pasan. Antes de este cambio el sitio publicado servía el mismo bundle que el build local (`index-D5dYZMEV.js`), con 60 fps, sin errores de consola ni peticiones fallidas; el nuevo bundle queda pendiente de despliegue.

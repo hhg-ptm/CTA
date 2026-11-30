@@ -670,3 +670,8 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 
 - Solo cambian `ROAD_PALETTES` y `ROUGHNESS_LEVEL`; las texturas procedurales, UV, mallas y draw calls son los mismos y `marking` queda intacto.
 - La separación combina temperatura y roughness en vez de subir la luminancia global, para no recortar aceras ni apagar el modo nocturno.
+
+# Prioridad calidad: fallback de WebGL (2026-11-30)
+
+- El despliegue de Pages servía el bundle actual, pero un contexto WebGL 2 rechazado o perdido dejaba una pantalla negra sin pista alguna; ahora se muestra un aviso en español con la acción recomendada.
+- El aviso se inyecta por DOM sin CSS ni assets nuevos, para que no cambie el pipeline de render ni los A/B fijos cuando WebGL funciona.
