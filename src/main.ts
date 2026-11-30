@@ -1132,6 +1132,7 @@ const loop = new FixedStepLoop([], (interpolation, frameSeconds, timestamp) => {
     nightEnabled = shouldBeNight;
     chunks.setNight(shouldBeNight);
     for (const car of vehicles) car.setNight(shouldBeNight);
+    npcs?.setNight(shouldBeNight);
     bloomPass.strength = shouldBeNight ? 1.1 : 0.22;
     bloomPass.radius = shouldBeNight ? 0.55 : 0.38;
     bloomPass.threshold = shouldBeNight ? 0.5 : 0.53;
@@ -1476,6 +1477,7 @@ async function initializeNpcs(worldBaseUrl: URL): Promise<void> {
     agentColliders,
   );
   scene.add(npcs.group);
+  npcs.setNight(timeOfDay.hour >= 19 || timeOfDay.hour < 7);
   police = new PoliceSystem(graph, agentColliders);
   scene.add(police.group);
   if (chunks) {

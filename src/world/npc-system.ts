@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Camera } from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type { AgentColliderSink } from './agent-colliders';
+import { headlightBeamTexture } from './light-projections';
 import { RoadGraph } from './road-graph';
 import type { AgentMode } from './road-graph';
 import {
@@ -114,6 +115,7 @@ export class NpcSystem {
   private readonly colliderIds: Int32Array;
   private readonly crowd: PedestrianCrowd;
   private readonly vehicleMesh: THREE.InstancedMesh;
+  private readonly vehicleBeamMesh: THREE.InstancedMesh;
   private readonly pedestrianCapacity: number;
   private readonly vehicleCapacity: number;
   private readonly active: Uint8Array;
@@ -166,6 +168,7 @@ export class NpcSystem {
   private followingBrakes = 0;
   private roundaboutExits = 0;
   private updateFrame = 0;
+  private night = false;
   private readonly lodPopulation: [number, number, number] = [0, 0, 0];
 
   constructor(graph: RoadGraph, counts: NpcCounts, colliders?: AgentColliderSink) {
@@ -177,8 +180,30 @@ export class NpcSystem {
     this.colliderIds = new Int32Array(capacity).fill(-1);
     this.crowd = new PedestrianCrowd(this.pedestrianCapacity);
     this.vehicleMesh = createVehicleMesh(this.vehicleCapacity);
+    const beamGeometry = new THREE.PlaneGeometry(2.4, 9);
+    beamGeometry.rotateX(Math.PI / 2);
+    const beamMaterial = new THREE.MeshBasicMaterial({
+      map: headlightBeamTexture(),
+      transparent: true,
+      opacity: 0.58,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+    });
+    this.vehicleBeamMesh = new THREE.InstancedMesh(
+      beamGeometry,
+      beamMaterial,
+      this.vehicleCapacity,
+    );
+    this.vehicleBeamMesh.name = 'traffic-headlights';
+    this.vehicleBeamMesh.count = 0;
+    this.vehicleBeamMesh.frustumCulled = false;
+    this.vehicleBeamMesh.renderOrder = 2;
+    this.vehicleBeamMesh.visible = false;
+    this.vehicleBeamMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     // Keep the historical child order: crowd first, traffic second, then extras.
-    this.group.add(this.crowd.mesh(0), this.vehicleMesh);
+    this.group.add(this.crowd.mesh(0), this.vehicleMesh, this.vehicleBeamMesh);
     for (let variant = 1; variant < this.crowd.meshes.length; variant += 1)
       this.group.add(this.crowd.mesh(variant));
     this.active = new Uint8Array(capacity);
@@ -281,6 +306,12 @@ export class NpcSystem {
   /** Replace the built-in sedans with the instanced Caceres GT traffic LOD. */
   setVehicleModel(gltf: GLTF): void {
     replaceInstancedModel(this.vehicleMesh, createDetailedVehicleGeometry(gltf));
+  }
+
+  /** Ambient headlight pools are only drawn during the dark hours. */
+  setNight(enabled: boolean): void {
+    this.night = enabled;
+    this.vehicleBeamMesh.visible = enabled;
   }
 
   /** Pedestrians within the radius run away and avoid the threat at junctions. */
@@ -404,6 +435,8 @@ export class NpcSystem {
     this.vehicleMesh.count = this.activeVehicles;
     this.vehicleMesh.instanceMatrix.needsUpdate = true;
     if (this.vehicleMesh.instanceColor) this.vehicleMesh.instanceColor.needsUpdate = true;
+    this.vehicleBeamMesh.count = this.night ? this.activeVehicles : 0;
+    if (this.night) this.vehicleBeamMesh.instanceMatrix.needsUpdate = true;
   }
 
   dispose(): void {
@@ -411,9 +444,10 @@ export class NpcSystem {
       if (this.active[slot] === 1) this.release(slot);
     }
     for (const mesh of this.crowd.meshes) this.group.remove(mesh);
-    this.group.remove(this.vehicleMesh);
+    this.group.remove(this.vehicleMesh, this.vehicleBeamMesh);
     this.crowd.dispose();
     disposeAgentMesh(this.vehicleMesh);
+    disposeAgentMesh(this.vehicleBeamMesh);
   }
 
   private maintainPopulation(dt: number, player: THREE.Vector3, world: NpcWorld): void {
@@ -879,6 +913,15 @@ export class NpcSystem {
     } else {
       const color = this.vehicleColors[this.colorIndex[slot] ?? 0] ?? this.vehicleColors[0];
       if (color) mesh.setColorAt(instance, this.temporaryColor.copy(color));
+      const vehicleHeading = this.heading[slot] ?? 0;
+      this.dummy.position.set(
+        (this.x[slot] ?? 0) + Math.sin(vehicleHeading) * 5,
+        (this.y[slot] ?? 0) + 0.02,
+        (this.z[slot] ?? 0) + Math.cos(vehicleHeading) * 5,
+      );
+      this.dummy.rotation.set(0, vehicleHeading, 0);
+      this.dummy.updateMatrix();
+      this.vehicleBeamMesh.setMatrixAt(instance, this.dummy.matrix);
     }
   }
 
@@ -906,6 +949,10 @@ export class NpcSystem {
     this.dummy.updateMatrix();
     mesh.setMatrixAt(instance, this.dummy.matrix);
     mesh.instanceMatrix.needsUpdate = true;
+    if (!isPedestrian) {
+      this.vehicleBeamMesh.setMatrixAt(instance, this.dummy.matrix);
+      this.vehicleBeamMesh.instanceMatrix.needsUpdate = true;
+    }
 
     if (isPedestrian) {
       this.variantFree[variant]?.push(instance);

@@ -1223,3 +1223,12 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier, lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `7cacc71`: calle 2,3 % >10, plaza nocturna 0,3 % >10, aéreo 1,9 % >10; sin errores ni recorte. GPU 8,1/4,4/5,7 ms.
+
+## Sesión intensiva 11 - Proyecciones de luces de vehículos
+
+### Hecho
+- `light-projections.ts` genera texturas reutilizables; el coche del jugador proyecta dos haces cálidos delanteros y una mancha roja al frenar.
+- El tráfico instanciado añade un único `InstancedMesh` de haces nocturnos y `setNight()` lo activa junto al resto del ciclo día/noche.
+
+### Verificación
+- Prettier, lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `ce676b0`: calle 0,5 % >10, plaza nocturna 0,4 % >10, aéreo 0,3 % >10; sin errores ni recorte. GPU 7,2/6,8/6,6 ms.

@@ -630,3 +630,8 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 
 - Se hornea el patrón en el atlas de base y se deriva el normal en navegador: incrustarlo en los 72 GLB añadía ~4,7 MB sin una ganancia visual adicional medible en las vistas fijas.
 - Se conservan UV, materiales y triángulos; el cambio es puramente de textura, así que no altera LOD, FPS ni draw calls.
+
+# Prioridad calidad: luces de vehículos (2026-11-30)
+
+- Los haces y el freno usan decales `DataTexture` aditivos compartidos en vez de `SpotLight`: aportan lectura nocturna sin sombras nuevas ni llamadas de dibujo por coche.
+- El tráfico aglutina todos los haces en un `InstancedMesh` y se oculta de día; la textura se genera sin DOM para que las pruebas unitarias sigan funcionando en Node.
