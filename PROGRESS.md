@@ -1285,3 +1285,12 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier, lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `9c3f664`: calle 1,2 % >10, plaza nocturna 0,1 % >10, aéreo 0,6 % >10; píxeles verdes 10,0 % >10 en calle y 8,6 % en aéreo frente a 1,2 %/4,5 % de ruido; luminancia y recorte estables, sin errores WebGL.
+
+## Sesión intensiva 18 - Contraste entre pavimentos
+
+### Hecho
+- `road-materials.ts` separa los estilos OSM ya presentes: asfalto más frío y oscuro, piedra y acera más cálidas/frías según caso, hormigón más frío y tierra más saturada.
+- La roughness sigue el mismo criterio sin nuevas texturas: pavimentos claros más lisos, asfalto y hormigón más mates.
+
+### Verificación
+- Prettier, lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `268b021`: calle 1,7 % >10 (0,3 % >20), plaza nocturna 0,1 % >10, aéreo 0,9 % >10; ruido 0,9 %/0,1 %/0,6 %. Superficies neutras 8,3 % >10 en calle y 4,8 % en aéreo frente a 3,4 %/2,4 % de ruido; luminancia y recorte estables, sin errores WebGL.

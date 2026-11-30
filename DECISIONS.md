@@ -665,3 +665,8 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 
 - Con CityKit activo las copas salen del atlas compartido, no de la caché de `road-renderer`; se tiñen sus celdas de hoja (19, 20, 33-37) según las claves OSM ya mapeadas en los GLB.
 - El multiplicador es en destructor y no crea materiales por especie: mantiene el mismo `InstancedMesh`, sombras de contacto y emisivo nocturno.
+
+# Prioridad calidad: pavimentos por estilo (2026-11-30)
+
+- Solo cambian `ROAD_PALETTES` y `ROUGHNESS_LEVEL`; las texturas procedurales, UV, mallas y draw calls son los mismos y `marking` queda intacto.
+- La separación combina temperatura y roughness en vez de subir la luminancia global, para no recortar aceras ni apagar el modo nocturno.

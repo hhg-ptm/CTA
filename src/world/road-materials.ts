@@ -7,11 +7,11 @@ const ROAD_PALETTES: Record<
   Exclude<RoadSurfaceStyle, 'marking'>,
   readonly [number, number, number]
 > = {
-  asphalt: [52, 56, 64],
-  stone: [178, 180, 176],
-  sidewalk: [216, 216, 210],
-  concrete: [160, 164, 166],
-  earth: [172, 134, 94],
+  asphalt: [38, 44, 54],
+  stone: [190, 186, 176],
+  sidewalk: [210, 216, 218],
+  concrete: [146, 152, 160],
+  earth: [184, 120, 76],
 };
 
 // Albedo alone reads as painted paper on nearby paving. A tangent-space normal
@@ -25,11 +25,11 @@ const NORMAL_STRENGTH: Record<Exclude<RoadSurfaceStyle, 'marking'>, number> = {
   earth: 0.9,
 };
 const ROUGHNESS_LEVEL: Record<Exclude<RoadSurfaceStyle, 'marking'>, number> = {
-  asphalt: 232,
-  stone: 224,
-  sidewalk: 218,
-  concrete: 226,
-  earth: 246,
+  asphalt: 242,
+  stone: 210,
+  sidewalk: 208,
+  concrete: 234,
+  earth: 238,
 };
 
 export function createRoadMaterials(): Map<RoadSurfaceStyle, THREE.MeshStandardMaterial> {
