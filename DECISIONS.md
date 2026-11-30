@@ -660,3 +660,8 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 
 - La asignación cicla solo las 14 pinturas ya presentes; se mantiene el `random()` del spawn para que geometría, posiciones y LOD no cambien.
 - El orden claro/oscuro/saturado mejora la lectura nocturna sin luces ni texturas nuevas; el ruido diurno y aéreo queda en el baseline.
+
+# Prioridad calidad: copas por especie (2026-11-30)
+
+- Con CityKit activo las copas salen del atlas compartido, no de la caché de `road-renderer`; se tiñen sus celdas de hoja (19, 20, 33-37) según las claves OSM ya mapeadas en los GLB.
+- El multiplicador es en destructor y no crea materiales por especie: mantiene el mismo `InstancedMesh`, sombras de contacto y emisivo nocturno.

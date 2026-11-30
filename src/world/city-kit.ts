@@ -89,7 +89,31 @@ const STONE_TINTS: Readonly<Record<number, readonly [number, number, number]>> =
   28: [0.9, 0.85, 0.78], // limestone trim
 };
 
-/** Recolour the shared swatch atlas in-place so every instanced kit detail gains stone depth. */
+/** Leaf swatches: distinct multipliers keep the OSM species readable in the same atlas. */
+const FOLIAGE_TINTS: Readonly<Record<number, readonly [number, number, number]>> = {
+  19: [0.62, 0.78, 0.95], // oak and cypress deep leaf
+  20: [0.75, 1.0, 0.8], // secondary broadleaf
+  33: [0.7, 1.05, 1.25], // pine blue-green
+  34: [0.95, 1.18, 0.62], // generic and deciduous leaf
+  35: [0.6, 0.75, 0.85], // cypress shadow green
+  36: [1.15, 1.05, 0.5], // palm yellow-green
+  37: [1.05, 1.0, 0.6], // secondary warm leaf
+};
+
+type AtlasTints = Readonly<Record<number, readonly [number, number, number]>>;
+
+function applyAtlasTints(ctx: CanvasRenderingContext2D, tints: AtlasTints): void {
+  for (const [index, tint] of Object.entries(tints)) {
+    const swatch = Number(index);
+    const col = swatch % 8;
+    const row = Math.floor(swatch / 8);
+    const [r, g, b] = tint;
+    ctx.fillStyle = `rgb(${Math.round(r * 255)} ${Math.round(g * 255)} ${Math.round(b * 255)})`;
+    ctx.fillRect(col * ATLAS_CELL, (ATLAS_ROWS - 1 - row) * ATLAS_CELL, ATLAS_CELL, ATLAS_CELL);
+  }
+}
+
+/** Recolour the shared swatch atlas in-place for stone depth and foliage contrast. */
 function tintKitAtlas(source: THREE.Texture): THREE.Texture {
   const image = source.image as CanvasImageSource | undefined;
   if (!image) return source;
@@ -100,14 +124,8 @@ function tintKitAtlas(source: THREE.Texture): THREE.Texture {
   if (!ctx) return source;
   ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
   ctx.globalCompositeOperation = 'multiply';
-  for (const [index, tint] of Object.entries(STONE_TINTS)) {
-    const swatch = Number(index);
-    const col = swatch % 8;
-    const row = Math.floor(swatch / 8);
-    const [r, g, b] = tint;
-    ctx.fillStyle = `rgb(${Math.round(r * 255)} ${Math.round(g * 255)} ${Math.round(b * 255)})`;
-    ctx.fillRect(col * ATLAS_CELL, (ATLAS_ROWS - 1 - row) * ATLAS_CELL, ATLAS_CELL, ATLAS_CELL);
-  }
+  applyAtlasTints(ctx, STONE_TINTS);
+  applyAtlasTints(ctx, FOLIAGE_TINTS);
   const texture = new THREE.CanvasTexture(canvas);
   texture.magFilter = THREE.LinearFilter;
   texture.minFilter = THREE.LinearFilter;

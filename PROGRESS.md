@@ -1276,3 +1276,12 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier, lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `e13af58`: calle 0,9 % >10, plaza nocturna 1,7 % >10 (1,5 % >20), aéreo 0,5 % >10; luminancia y recorte estables; sin errores WebGL.
+
+## Sesión intensiva 17 - Contraste de copas por especie
+
+### Hecho
+- `city-kit.ts` extrae `applyAtlasTints` y multiplica solo las celdas de hoja del atlas compartido que usan los GLB de cada especie OSM.
+- Las copas alternan verde azulado, verde profundo y amarillento sin tocar geometría, posiciones, conteos, LOD, luces ni assets.
+
+### Verificación
+- Prettier, lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `9c3f664`: calle 1,2 % >10, plaza nocturna 0,1 % >10, aéreo 0,6 % >10; píxeles verdes 10,0 % >10 en calle y 8,6 % en aéreo frente a 1,2 %/4,5 % de ruido; luminancia y recorte estables, sin errores WebGL.
