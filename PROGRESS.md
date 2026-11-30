@@ -1232,3 +1232,12 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier, lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `ce676b0`: calle 0,5 % >10, plaza nocturna 0,4 % >10, aéreo 0,3 % >10; sin errores ni recorte. GPU 7,2/6,8/6,6 ms.
+
+## Sesión intensiva 12 - Especies de árbol
+
+### Hecho
+- `road-renderer.ts` distingue seis claves OSM de árbol con tronco, copa y paleta propias: hoja redonda, conífera escalonada, ciprés estrecho y palma con hojas radiales.
+- Geometría y materiales se internan por especie; cada chunk sigue emitiendo dos `InstancedMesh`. Se corrigió el índice mixto de las hojas de palma detectado en la primera captura.
+
+### Verificación
+- Prettier, lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `fbd0191`: calle 2,1 % >10, plaza nocturna 0,1 % >10, aéreo 0,3 % >10; sin errores ni recorte. GPU 6,0/7,4/4,5 ms.

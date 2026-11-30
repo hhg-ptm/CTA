@@ -635,3 +635,8 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 
 - Los haces y el freno usan decales `DataTexture` aditivos compartidos en vez de `SpotLight`: aportan lectura nocturna sin sombras nuevas ni llamadas de dibujo por coche.
 - El tráfico aglutina todos los haces en un `InstancedMesh` y se oculta de día; la textura se genera sin DOM para que las pruebas unitarias sigan funcionando en Node.
+
+# Prioridad calidad: especies de árbol (2026-11-30)
+
+- La silueta por especie se deriva de la clave OSM ya presente: no se inventa vegetación ni se añaden assets; el coste por lote sigue siendo dos `InstancedMesh`.
+- Las hojas de palma se generan `toNonIndexed()` para fusionarse con la corona policédrica; los recursos se marcan `sharedGeometry` y viven en la caché del renderer hasta su `dispose()`.
