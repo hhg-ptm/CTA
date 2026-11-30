@@ -654,6 +654,7 @@ export class ChunkManager {
   setNight(enabled: boolean): void {
     this.buildingRenderer.setNight(enabled);
     this.blenderBuildings.setNight(enabled);
+    this.cityKit?.setNight(enabled);
   }
 
   close(): void {

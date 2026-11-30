@@ -620,3 +620,8 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 
 - La variedad de peatones se consigue horneando nueve fases del mismo clip de marcha, no con nuevos GLB: mantiene la carga inicial y el número de draw calls, y evita que la acera parezca una copia de la misma pose.
 - Los paquetes FBX originales de Kenney no están disponibles en este equipo, así que se descarta generar clips nuevos y se reutiliza el GLB ya licenciado; las fases se derivan en tiempo de carga sin assets nuevos.
+
+# Prioridad calidad: PBR del CityKit (2026-11-30)
+
+- Los mapas PBR se derivan en navegador del atlas ya existente: añaden volumen a fachadas, vegetación y mobiliario sin regenerar 72 GLB ni aumentar draw calls; se prefieren antes que subdivuir geometría.
+- La emisión nocturna se codifica en las celdas de cristal y farola del mismo atlas y se activa desde `ChunkManager.setNight()`, de modo que respeta el ciclo día/noche sin luces dinámicas adicionales.

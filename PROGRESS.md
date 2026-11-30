@@ -1205,3 +1205,12 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier (2 TS), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `c080d1c`: calle 4,5 % >10, plaza nocturna 0,2 % >10, aéreo 0,7 % >10; sin errores. GPU 6,4/5,0/5,0 ms.
+
+## Sesión intensiva 9 - PBR y nocturno del CityKit
+
+### Hecho
+- `kit-pbr.ts` deriva mapas normales y de rugosidad del atlas compartido ya teñido, con gradientes confinados a cada swatch para evitar sangrado entre celdas.
+- El mismo atlas genera un mapa emisivo para escaparates, farolas y vidrios; `CityKit.setNight()` lo activa junto al resto de materiales nocturnos.
+
+### Verificación
+- Prettier (3 TS), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `ce0855d`: calle 3,8 % >10, plaza nocturna 0,2 % >10; sin errores ni recorte. GPU 6,6 ms de día y 6,6 ms de noche.
