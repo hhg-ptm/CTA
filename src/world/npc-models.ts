@@ -2,8 +2,85 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 
-// Instanced crowds draw the same mesh for every agent: decorative capsules and
+// Instanced crowds draw baked vertex-coloured outfits: decorative capsules and
 // spheres use fewer sides so the visual pass stays inside the triangle budget.
+
+/** A silhouette + outfit baked into one geometry, drawn by one InstancedMesh. */
+export interface PedestrianVariant {
+  readonly shape: 0 | 1 | 2;
+  readonly palette: 0 | 1 | 2;
+  /** Width multiplier; height varies per instance, width comes from the build. */
+  readonly build: number;
+}
+
+const PEDESTRIAN_SHAPES = [0, 1, 2] as const;
+const PEDESTRIAN_PALETTES = [0, 1, 2] as const;
+const PEDESTRIAN_BUILDS = [1, 1.1, 0.92] as const;
+
+/** Nine deterministic combinations; slots pick one so every crowd is mixed. */
+export const PEDESTRIAN_VARIANTS: readonly PedestrianVariant[] = PEDESTRIAN_SHAPES.flatMap(
+  (shape, index) =>
+    PEDESTRIAN_PALETTES.map((palette) => ({
+      shape,
+      palette,
+      build: PEDESTRIAN_BUILDS[index] ?? 1,
+    })),
+);
+
+interface PedestrianOutfit {
+  readonly skin: number;
+  readonly hair: number;
+  readonly coat: number;
+  readonly trousers: number;
+  readonly shirt: number;
+  readonly accent: number;
+  readonly shoes: number;
+  readonly bag: number;
+}
+
+const URBAN_OUTFIT: PedestrianOutfit = {
+  skin: 0xe8bd9b,
+  hair: 0x38271f,
+  coat: 0x536c76,
+  trousers: 0x353a43,
+  shirt: 0xd8d0c4,
+  accent: 0x8a4438,
+  shoes: 0x282522,
+  bag: 0x483427,
+};
+const OUTFITS: readonly PedestrianOutfit[] = [
+  URBAN_OUTFIT,
+  {
+    skin: 0x8a5a3c,
+    hair: 0x1f1a18,
+    coat: 0x6d5b45,
+    trousers: 0x2f3a46,
+    shirt: 0xd6cfc0,
+    accent: 0x3f6b63,
+    shoes: 0x201d1b,
+    bag: 0x5b3b28,
+  },
+  {
+    skin: 0xc08b63,
+    hair: 0x4a2c1e,
+    coat: 0x7a3f42,
+    trousers: 0x4b4c52,
+    shirt: 0xe8dcd0,
+    accent: 0xd0a35c,
+    shoes: 0x3a2f29,
+    bag: 0x2f4048,
+  },
+];
+
+function outfitFor(index: number): PedestrianOutfit {
+  return OUTFITS[index] ?? URBAN_OUTFIT;
+}
+
+const DEFAULT_PEDESTRIAN_VARIANT: PedestrianVariant = PEDESTRIAN_VARIANTS[0] ?? {
+  shape: 0,
+  palette: 0,
+  build: 1,
+};
 
 function colorPart(geometry: THREE.BufferGeometry, color: number): THREE.BufferGeometry {
   const count = geometry.getAttribute('position')?.count ?? 0;
@@ -31,14 +108,21 @@ function finish(
   return mergeGeometries(parts, false) ?? colorPart(fallback, 0xffffff);
 }
 
-/** Low-poly but shaped crowd models, merged so each agent category stays one draw call. */
-function pedestrianGeometry(): THREE.BufferGeometry {
+/** Bakes one outfit and silhouette into a single vertex-coloured geometry. */
+function pedestrianGeometry(
+  variant: PedestrianVariant = DEFAULT_PEDESTRIAN_VARIANT,
+): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
-  const skin = 0xe8bd9b;
-  const jacket = 0x536c76;
-  const torso = new THREE.CylinderGeometry(0.2, 0.25, 0.56, 9, 1);
-  torso.scale(1, 1, 0.78);
-  addPart(parts, torso, jacket, new THREE.Vector3(0, 1.15, 0));
+  const outfit = outfitFor(variant.palette);
+  const { skin, hair, coat, trousers, shirt, accent, shoes, bag } = outfit;
+  const longCoat = variant.shape === 1;
+  const boots = variant.shape === 2;
+  // A longer, wider torso changes the silhouette without adding extra meshes.
+  const torso = longCoat
+    ? new THREE.CylinderGeometry(0.23, 0.34, 0.86, 9, 1)
+    : new THREE.CylinderGeometry(0.2, 0.25, 0.56, 9, 1);
+  torso.scale(1, 1, longCoat ? 0.82 : 0.78);
+  addPart(parts, torso, coat, new THREE.Vector3(0, longCoat ? 0.94 : 1.15, 0));
   addPart(
     parts,
     new THREE.CylinderGeometry(0.105, 0.13, 0.11, 8),
@@ -48,17 +132,17 @@ function pedestrianGeometry(): THREE.BufferGeometry {
   addPart(
     parts,
     new THREE.CylinderGeometry(0.2, 0.22, 0.27, 9),
-    0x353a43,
+    trousers,
     new THREE.Vector3(0, 0.78, 0),
   );
-  // Cloth panels and a belt add contrast without the old flat, box-like torso.
+  // Cloth panels and a belt add contrast without a flat, box-like torso.
   addPart(
     parts,
     new THREE.CylinderGeometry(0.085, 0.11, 0.4, 7),
-    0xd8d0c4,
+    shirt,
     new THREE.Vector3(0, 1.15, 0.17),
   );
-  addPart(parts, new THREE.ConeGeometry(0.06, 0.23, 5), 0x8a4438, new THREE.Vector3(0, 1.02, 0.24));
+  addPart(parts, new THREE.ConeGeometry(0.06, 0.23, 5), accent, new THREE.Vector3(0, 1.02, 0.24));
   addPart(
     parts,
     new THREE.CapsuleGeometry(0.21, 0.025, 2, 8),
@@ -71,14 +155,14 @@ function pedestrianGeometry(): THREE.BufferGeometry {
     0xc5b27e,
     new THREE.Vector3(0, 0.84, 0.2),
   );
-  addPart(parts, new THREE.SphereGeometry(0.145, 10, 8), 0xe8bd9b, new THREE.Vector3(0, 1.68, 0));
+  addPart(parts, new THREE.SphereGeometry(0.145, 10, 8), skin, new THREE.Vector3(0, 1.68, 0));
   addPart(
     parts,
     new THREE.SphereGeometry(0.15, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2),
-    0x38271f,
+    hair,
     new THREE.Vector3(0, 1.73, 0),
   );
-  addPart(parts, new THREE.SphereGeometry(0.035, 7, 5), 0x38271f, new THREE.Vector3(0, 1.62, 0.14));
+  addPart(parts, new THREE.SphereGeometry(0.035, 7, 5), hair, new THREE.Vector3(0, 1.62, 0.14));
   addPart(parts, new THREE.SphereGeometry(0.03, 7, 5), skin, new THREE.Vector3(0, 1.64, 0.145));
   addPart(
     parts,
@@ -86,6 +170,21 @@ function pedestrianGeometry(): THREE.BufferGeometry {
     0x815b4d,
     new THREE.Vector3(0, 1.59, 0.14),
   );
+  // Hat brim and crown replace the bare head of the other silhouettes.
+  if (boots) {
+    addPart(
+      parts,
+      new THREE.CylinderGeometry(0.23, 0.23, 0.025, 10),
+      bag,
+      new THREE.Vector3(0, 1.86, 0),
+    );
+    addPart(
+      parts,
+      new THREE.CylinderGeometry(0.135, 0.155, 0.15, 9),
+      bag,
+      new THREE.Vector3(0, 1.94, 0),
+    );
+  }
   for (const side of [-1, 1]) {
     addPart(
       parts,
@@ -102,24 +201,24 @@ function pedestrianGeometry(): THREE.BufferGeometry {
     addPart(
       parts,
       new THREE.CapsuleGeometry(0.048, 0.1, 2, 6),
-      0xd8d0c4,
+      shirt,
       new THREE.Vector3(side * 0.12, 1.18, 0.22),
     );
     addPart(
       parts,
       new THREE.SphereGeometry(0.035, 6, 4),
-      0x38271f,
+      hair,
       new THREE.Vector3(side * 0.15, 1.78, 0.015),
     );
   }
   for (const side of [-1, 1]) {
     const arm = new THREE.CapsuleGeometry(0.085, 0.3, 3, 7);
     arm.rotateZ(side * -0.12);
-    addPart(parts, arm, jacket, new THREE.Vector3(side * 0.29, 1.14, 0));
+    addPart(parts, arm, coat, new THREE.Vector3(side * 0.29, 1.14, 0));
     addPart(
       parts,
       new THREE.CylinderGeometry(0.045, 0.058, 0.19, 7),
-      jacket,
+      coat,
       new THREE.Vector3(side * 0.32, 0.84, 0.015),
     );
     addPart(
@@ -128,35 +227,76 @@ function pedestrianGeometry(): THREE.BufferGeometry {
       skin,
       new THREE.Vector3(side * 0.32, 0.71, 0.025),
     );
-    const leg = new THREE.CapsuleGeometry(0.09, 0.4, 3, 7);
-    addPart(parts, leg, 0x353a43, new THREE.Vector3(side * 0.12, 0.48, 0));
-    const shoe = new THREE.SphereGeometry(0.13, 9, 6);
-    shoe.scale(1, 0.55, 1.55);
-    addPart(parts, shoe, 0x282522, new THREE.Vector3(side * 0.12, 0.08, 0.055));
-    // Crisp sneaker midsole (white sidewall) and dark tread
-    const midsole = new THREE.SphereGeometry(0.132, 8, 5);
-    midsole.scale(1, 0.22, 1.52);
-    addPart(parts, midsole, 0xf0f2f5, new THREE.Vector3(side * 0.12, 0.042, 0.055));
-    const sole = new THREE.SphereGeometry(0.13, 8, 5);
-    sole.scale(1, 0.16, 1.5);
-    addPart(parts, sole, 0x111315, new THREE.Vector3(side * 0.12, 0.018, 0.055));
+    addPart(
+      parts,
+      new THREE.CapsuleGeometry(0.09, 0.4, 3, 7),
+      trousers,
+      new THREE.Vector3(side * 0.12, 0.48, 0),
+    );
+    if (boots) {
+      // Tall boots read as a different footprint and use fewer triangles.
+      addPart(
+        parts,
+        new THREE.CylinderGeometry(0.105, 0.125, 0.3, 8),
+        shoes,
+        new THREE.Vector3(side * 0.12, 0.2, 0.02),
+      );
+      addPart(
+        parts,
+        new THREE.SphereGeometry(0.115, 8, 5),
+        shoes,
+        new THREE.Vector3(side * 0.12, 0.07, 0.12),
+      );
+    } else {
+      const shoe = new THREE.SphereGeometry(0.13, 9, 6);
+      shoe.scale(1, 0.55, 1.55);
+      addPart(parts, shoe, shoes, new THREE.Vector3(side * 0.12, 0.08, 0.055));
+      if (!longCoat) {
+        // Sneakers keep their white sidewall and dark tread; flat shoes do not.
+        const midsole = new THREE.SphereGeometry(0.132, 8, 5);
+        midsole.scale(1, 0.22, 1.52);
+        addPart(parts, midsole, 0xf0f2f5, new THREE.Vector3(side * 0.12, 0.042, 0.055));
+        const sole = new THREE.SphereGeometry(0.13, 8, 5);
+        sole.scale(1, 0.16, 1.5);
+        addPart(parts, sole, 0x111315, new THREE.Vector3(side * 0.12, 0.018, 0.055));
+      }
+    }
     addPart(
       parts,
       new THREE.CapsuleGeometry(0.035, 0.08, 2, 5),
-      0x282522,
+      shoes,
       new THREE.Vector3(side * 0.15, 0.91, 0.12),
     );
   }
-  // Sunglasses for urban character flair
-  const glasses = new THREE.BoxGeometry(0.18, 0.038, 0.04);
-  addPart(parts, glasses, 0x18181a, new THREE.Vector3(0, 1.685, 0.145));
-  // Crossbody leather bag strap and hip satchel
-  const satchel = new THREE.BoxGeometry(0.16, 0.18, 0.08);
-  addPart(parts, satchel, 0x483427, new THREE.Vector3(0.24, 0.88, 0.06));
-  const strap = new THREE.CapsuleGeometry(0.016, 0.65, 2, 5);
-  strap.rotateZ(0.5);
-  addPart(parts, strap, 0x483427, new THREE.Vector3(0.04, 1.18, 0.16));
-  return finish(parts, new THREE.CapsuleGeometry(0.25, 1.2, 4, 8));
+  if (variant.shape === 0) {
+    // Sunglasses and a crossbody satchel belong to the urban silhouette only.
+    addPart(
+      parts,
+      new THREE.BoxGeometry(0.18, 0.038, 0.04),
+      0x18181a,
+      new THREE.Vector3(0, 1.685, 0.145),
+    );
+    addPart(
+      parts,
+      new THREE.BoxGeometry(0.16, 0.18, 0.08),
+      bag,
+      new THREE.Vector3(0.24, 0.88, 0.06),
+    );
+    const strap = new THREE.CapsuleGeometry(0.016, 0.65, 2, 5);
+    strap.rotateZ(0.5);
+    addPart(parts, strap, bag, new THREE.Vector3(0.04, 1.18, 0.16));
+  } else if (longCoat) {
+    // A scarf gives the coat silhouette a readable neck accessory.
+    addPart(
+      parts,
+      new THREE.CapsuleGeometry(0.065, 0.12, 2, 6),
+      accent,
+      new THREE.Vector3(0, 1.39, 0.04),
+    );
+  }
+  const geometry = finish(parts, new THREE.CapsuleGeometry(0.25, 1.2, 4, 8));
+  geometry.scale(variant.build, 1, variant.build);
+  return geometry;
 }
 
 function paneGeometry(
@@ -560,14 +700,28 @@ function vehicleMaterial(): THREE.MeshStandardMaterial {
   });
 }
 
-export function createPedestrianMesh(capacity: number): THREE.InstancedMesh {
-  const mesh = new THREE.InstancedMesh(pedestrianGeometry(), pedestrianMaterial(), capacity);
-  mesh.name = 'pedestrians';
+/** Adds one silhouette mesh; the caller pools instance indices per variant. */
+export function createPedestrianVariantMesh(
+  capacity: number,
+  variant: number,
+): THREE.InstancedMesh {
+  const descriptor = PEDESTRIAN_VARIANTS[variant] ?? DEFAULT_PEDESTRIAN_VARIANT;
+  const mesh = new THREE.InstancedMesh(
+    pedestrianGeometry(descriptor),
+    pedestrianMaterial(),
+    capacity,
+  );
+  mesh.name = variant === 0 ? 'pedestrians' : `pedestrians-${variant}`;
   mesh.count = 0;
   mesh.frustumCulled = false;
   mesh.castShadow = true;
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   return mesh;
+}
+
+/** Historical entry point: variant 0 keeps the original crowd mesh contract. */
+export function createPedestrianMesh(capacity: number): THREE.InstancedMesh {
+  return createPedestrianVariantMesh(capacity, 0);
 }
 
 /** Bake one walk pose from the rigged CC0 pedestrian into geometry for crowd instancing. */

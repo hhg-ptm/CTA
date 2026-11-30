@@ -580,3 +580,8 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 # Reflejos IBL diurnos (2026-11-30)
 
 - PMREM del cielo real con intensidad 0,35 da reflejos PBR a cristales, pintura y piedra (64,4 % de píxeles >10 de día, recorte 0,2 %). Se retira de noche: el mapa está horneado con luz diurna y aclaraba las calles. Sin assets ni dependencias nuevas.
+
+# Prioridad calidad: LOD y variedad (2026-11-30)
+
+- Con la dirección high-poly, ampliar LOD0/LOD1 a 70/170 m (wide 110/250) da detalle arquitectónico real en la vista aérea (51,2 % >10) con 58 fps y ~6 ms GPU; no toca geografía ni datos OSM.
+- La multitud usa 9 variantes deterministas por slot: más variedad visual sin nuevos GLB ni asignaciones por fotograma. Las fachadas comerciales reutilizan GLB `citykit` ya atribuidos en `ATTRIBUTION.md`.

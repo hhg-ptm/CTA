@@ -7,9 +7,10 @@ import type { AgentMode } from './road-graph';
 import {
   createDetailedPedestrianGeometry,
   createDetailedVehicleGeometry,
-  createPedestrianMesh,
+  createPedestrianVariantMesh,
   createVehicleMesh,
   disposeAgentMesh,
+  PEDESTRIAN_VARIANTS,
   replaceInstancedModel,
 } from './npc-models';
 
@@ -40,17 +41,72 @@ const LOD_NEAR_METERS = 90;
 const LOD_MID_METERS = 210;
 const NEIGHBOR_CELL_METERS = 12;
 
+type DetailedModel = {
+  readonly geometry: THREE.BufferGeometry;
+  readonly material: THREE.Material;
+};
+
+function collectMaterials(
+  material: THREE.Material | THREE.Material[],
+  into: Set<THREE.Material>,
+): void {
+  if (Array.isArray(material)) for (const item of material) into.add(item);
+  else into.add(material);
+}
+
+/** One interface for the small set of per-silhouette pedestrian meshes. */
+class PedestrianCrowd {
+  readonly meshes: THREE.InstancedMesh[] = [];
+
+  constructor(capacity: number) {
+    for (let variant = 0; variant < PEDESTRIAN_VARIANTS.length; variant += 1)
+      this.meshes.push(createPedestrianVariantMesh(capacity, variant));
+  }
+
+  mesh(variant: number): THREE.InstancedMesh {
+    const mesh = this.meshes[variant] ?? this.meshes[0];
+    if (!mesh) throw new Error('Pedestrian crowd has no meshes.');
+    return mesh;
+  }
+
+  /** The baked GLB is shared by all variants; dispose each old resource once. */
+  replaceModel(detailed: DetailedModel): void {
+    const geometries = new Set<THREE.BufferGeometry>();
+    const materials = new Set<THREE.Material>();
+    for (const mesh of this.meshes) {
+      geometries.add(mesh.geometry);
+      collectMaterials(mesh.material, materials);
+      mesh.geometry = detailed.geometry;
+      mesh.material = detailed.material;
+    }
+    for (const geometry of geometries) geometry.dispose();
+    for (const material of materials) material.dispose();
+  }
+
+  dispose(): void {
+    const geometries = new Set<THREE.BufferGeometry>();
+    const materials = new Set<THREE.Material>();
+    for (const mesh of this.meshes) {
+      geometries.add(mesh.geometry);
+      collectMaterials(mesh.material, materials);
+      mesh.dispose();
+    }
+    for (const geometry of geometries) geometry.dispose();
+    for (const material of materials) material.dispose();
+  }
+}
+
 /**
  * Ambient pedestrians and traffic driven by the OSM-derived road graph.
  * All agent state lives in typed arrays and instances are pooled, so the hot
- * loop performs no per-agent allocations and stays at two draw calls.
+ * loop performs no per-agent allocations; silhouettes add draw calls, not work.
  */
 export class NpcSystem {
   readonly group = new THREE.Group();
   private readonly graph: RoadGraph;
   private readonly colliders: AgentColliderSink | undefined;
   private readonly colliderIds: Int32Array;
-  private readonly pedestrianMesh: THREE.InstancedMesh;
+  private readonly crowd: PedestrianCrowd;
   private readonly vehicleMesh: THREE.InstancedMesh;
   private readonly pedestrianCapacity: number;
   private readonly vehicleCapacity: number;
@@ -74,12 +130,16 @@ export class NpcSystem {
   private readonly claimTime: Float32Array;
   private readonly intersectionOwner: Int32Array;
   private readonly colorIndex: Uint8Array;
+  private readonly pedestrianVariant: Uint8Array;
+  private readonly pedestrianInstance: Uint32Array;
+  private readonly variantFree: number[][] = [];
+  private readonly variantHigh: number[] = [];
+  private readonly pedestrianTints: THREE.Color[] = [];
   private readonly fleeTime: Float32Array;
   private readonly fleeX: Float32Array;
   private readonly fleeZ: Float32Array;
   private readonly freePedestrians: number[] = [];
   private readonly freeVehicles: number[] = [];
-  private readonly pedestrianColors: THREE.Color[] = [];
   private readonly vehicleColors: THREE.Color[] = [];
   private readonly dummy = new THREE.Object3D();
   private readonly cameraDirection = new THREE.Vector3();
@@ -105,9 +165,12 @@ export class NpcSystem {
     this.vehicleCapacity = Math.max(1, counts.vehicles);
     const capacity = this.pedestrianCapacity + this.vehicleCapacity;
     this.colliderIds = new Int32Array(capacity).fill(-1);
-    this.pedestrianMesh = createPedestrianMesh(this.pedestrianCapacity);
+    this.crowd = new PedestrianCrowd(this.pedestrianCapacity);
     this.vehicleMesh = createVehicleMesh(this.vehicleCapacity);
-    this.group.add(this.pedestrianMesh, this.vehicleMesh);
+    // Keep the historical child order: crowd first, traffic second, then extras.
+    this.group.add(this.crowd.mesh(0), this.vehicleMesh);
+    for (let variant = 1; variant < this.crowd.meshes.length; variant += 1)
+      this.group.add(this.crowd.mesh(variant));
     this.active = new Uint8Array(capacity);
     this.kind = new Uint8Array(capacity);
     this.x = new Float32Array(capacity);
@@ -128,6 +191,8 @@ export class NpcSystem {
     this.claimTime = new Float32Array(graph.nodeCount);
     this.intersectionOwner = new Int32Array(graph.nodeCount);
     this.colorIndex = new Uint8Array(capacity);
+    this.pedestrianVariant = new Uint8Array(capacity);
+    this.pedestrianInstance = new Uint32Array(capacity);
     this.fleeTime = new Float32Array(capacity);
     this.fleeX = new Float32Array(capacity);
     this.fleeZ = new Float32Array(capacity);
@@ -135,13 +200,18 @@ export class NpcSystem {
       this.freePedestrians.push(slot);
     for (let slot = capacity - 1; slot >= this.pedestrianCapacity; slot -= 1)
       this.freeVehicles.push(slot);
-    // Curated European pedestrian palettes: earthy tones, denims, leathers and jackets
-    const PEDESTRIAN_COLORS = [
-      0x384a5c, 0x5a4638, 0x2d3439, 0x6a7568, 0x85684e, 0x423b4e, 0x314241, 0x68584a, 0x2c3138,
-      0x763f38, 0x485869, 0x505050, 0x866e51, 0x3a483e, 0x5e4758, 0x494e55, 0x755e44, 0x243036,
-      0x7d4f3e, 0x3a4650,
+    // Whole-instance tints stay near white so baked skin and cloth colours survive.
+    const TINT_HEXES = [
+      0xffffff, 0xf5eee6, 0xe9e2d8, 0xdad6d0, 0xe7eef6, 0xf3e5dc, 0xe9e6f2, 0xdfe8e2,
     ];
-    for (const hex of PEDESTRIAN_COLORS) this.pedestrianColors.push(new THREE.Color(hex));
+    for (const hex of TINT_HEXES) this.pedestrianTints.push(new THREE.Color(hex));
+    // Each silhouette owns an instance range; pooling keeps the counts compact.
+    for (let variant = 0; variant < PEDESTRIAN_VARIANTS.length; variant += 1) {
+      const instances: number[] = [];
+      for (let index = this.pedestrianCapacity - 1; index >= 0; index -= 1) instances.push(index);
+      this.variantFree.push(instances);
+      this.variantHigh.push(0);
+    }
     // Curated realistic automotive paint finishes (metallic pearl, graphite, navy, burgundy, champagne)
     const AUTOMOTIVE_PAINTS = [
       0xf0f3f6, 0x1c1d20, 0x383c42, 0x9da3a8, 0x8b1e22, 0x1c3258, 0x274332, 0xb29b7c, 0x325a88,
@@ -189,7 +259,7 @@ export class NpcSystem {
 
   /** Replace the low-poly crowd with one baked walk pose from the CC0 rigged asset. */
   setPedestrianModel(gltf: GLTF): void {
-    replaceInstancedModel(this.pedestrianMesh, createDetailedPedestrianGeometry(gltf));
+    this.crowd.replaceModel(createDetailedPedestrianGeometry(gltf));
   }
 
   /** Replace the built-in sedans with the instanced Caceres GT traffic LOD. */
@@ -308,11 +378,15 @@ export class NpcSystem {
       // Redraw every frame: a pooled instance must not show the previous agent.
       if (this.active[slot] === 1) this.render(slot);
     }
-    this.pedestrianMesh.count = this.activePedestrians;
+    // High-water counts cover every live instance; released ones keep a zero matrix.
+    for (let variant = 0; variant < this.crowd.meshes.length; variant += 1) {
+      const mesh = this.crowd.mesh(variant);
+      mesh.count = this.variantHigh[variant] ?? 0;
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    }
     this.vehicleMesh.count = this.activeVehicles;
-    this.pedestrianMesh.instanceMatrix.needsUpdate = true;
     this.vehicleMesh.instanceMatrix.needsUpdate = true;
-    if (this.pedestrianMesh.instanceColor) this.pedestrianMesh.instanceColor.needsUpdate = true;
     if (this.vehicleMesh.instanceColor) this.vehicleMesh.instanceColor.needsUpdate = true;
   }
 
@@ -320,8 +394,9 @@ export class NpcSystem {
     for (let slot = 0; slot < this.active.length; slot += 1) {
       if (this.active[slot] === 1) this.release(slot);
     }
-    this.group.remove(this.pedestrianMesh, this.vehicleMesh);
-    disposeAgentMesh(this.pedestrianMesh);
+    for (const mesh of this.crowd.meshes) this.group.remove(mesh);
+    this.group.remove(this.vehicleMesh);
+    this.crowd.dispose();
     disposeAgentMesh(this.vehicleMesh);
   }
 
@@ -369,12 +444,25 @@ export class NpcSystem {
       if (edges.length === 0) continue;
       const first = edges[Math.floor(this.random() * edges.length)] ?? -1;
       if (first < 0) continue;
+      if (kind === 0) {
+        // Slot modulo spreads slots evenly across silhouettes; instances are
+        // pooled per variant so each mesh only draws its own agents.
+        const variant = slot % PEDESTRIAN_VARIANTS.length;
+        const instance = this.variantFree[variant]?.pop();
+        if (instance === undefined) {
+          pool.push(slot);
+          return;
+        }
+        this.pedestrianVariant[slot] = variant;
+        this.pedestrianInstance[slot] = instance;
+        this.variantHigh[variant] = Math.max(this.variantHigh[variant] ?? 0, instance + 1);
+      }
       this.active[slot] = 1;
       this.kind[slot] = kind;
       this.x[slot] = x;
       this.y[slot] = height;
       this.z[slot] = z;
-      this.scale[slot] = kind === 0 ? 0.88 + this.random() * 0.24 : 0.92 + this.random() * 0.16;
+      this.scale[slot] = kind === 0 ? 0.84 + this.random() * 0.32 : 0.92 + this.random() * 0.16;
       this.speed[slot] = 0;
       this.accumulatedUpdateSeconds[slot] = 0;
       this.edge[slot] = first;
@@ -385,9 +473,10 @@ export class NpcSystem {
       this.checkedMid[slot] = 0;
       this.reroutes[slot] = 0;
       this.fleeTime[slot] = 0;
-      this.colorIndex[slot] = Math.floor(
-        this.random() * (kind === 0 ? this.pedestrianColors.length : this.vehicleColors.length),
-      );
+      this.colorIndex[slot] =
+        kind === 0
+          ? (slot * 5 + 3) % this.pedestrianTints.length
+          : Math.floor(this.random() * this.vehicleColors.length);
       if (kind === 0) this.activePedestrians += 1;
       else this.activeVehicles += 1;
       this.colliderIds[slot] = this.colliders?.create(mode, x, height, z, 0) ?? -1;
@@ -673,25 +762,38 @@ export class NpcSystem {
   }
 
   private render(slot: number): void {
-    const mesh = this.kind[slot] === 0 ? this.pedestrianMesh : this.vehicleMesh;
-    const instance = this.kind[slot] === 0 ? slot : slot - this.pedestrianCapacity;
+    const isPedestrian = this.kind[slot] === 0;
+    const variant = isPedestrian ? (this.pedestrianVariant[slot] ?? 0) : 0;
+    const mesh = isPedestrian ? this.crowd.mesh(variant) : this.vehicleMesh;
+    const instance = isPedestrian
+      ? (this.pedestrianInstance[slot] ?? 0)
+      : slot - this.pedestrianCapacity;
     // Taller bob, offset by slot index to break the unison.
     const walkSpeed = this.speed[slot] ?? 0;
-    const bob =
-      this.kind[slot] === 0
-        ? Math.sin(this.elapsed * 9.5 + slot * 2.3) * Math.min(walkSpeed / 3, 0.12)
-        : 0;
-    const pitch = this.kind[slot] === 0 ? Math.min(walkSpeed / 25, 0.12) : 0;
+    const bob = isPedestrian
+      ? Math.sin(this.elapsed * 9.5 + slot * 2.3) * Math.min(walkSpeed / 3, 0.12)
+      : 0;
+    const pitch = isPedestrian ? Math.min(walkSpeed / 25, 0.12) : 0;
     this.dummy.position.set(this.x[slot] ?? 0, (this.y[slot] ?? 0) + bob, this.z[slot] ?? 0);
     this.dummy.rotation.set(pitch, this.heading[slot] ?? 0, 0);
-    this.dummy.scale.setScalar(this.scale[slot] ?? 1);
+    if (isPedestrian) {
+      // Width comes from the baked variant, height from the per-instance scale.
+      const build = PEDESTRIAN_VARIANTS[variant]?.build ?? 1;
+      const size = this.scale[slot] ?? 1;
+      this.dummy.scale.set(size * build, size, size * build);
+    } else {
+      this.dummy.scale.setScalar(this.scale[slot] ?? 1);
+    }
     this.dummy.updateMatrix();
     mesh.setMatrixAt(instance, this.dummy.matrix);
-    const palette = this.kind[slot] === 0 ? this.pedestrianColors : this.vehicleColors;
-    const color = palette[this.colorIndex[slot] ?? 0] ?? palette[0];
-    // Crowd vertex colors already separate skin, clothing and shoes. Applying
-    // one instance tint to the whole person colored every face and garment.
-    if (color && this.kind[slot] !== 0) mesh.setColorAt(instance, this.temporaryColor.copy(color));
+    if (isPedestrian) {
+      // Near-white modulation keeps the baked skin and cloth colours readable.
+      const tint = this.pedestrianTints[this.colorIndex[slot] ?? 0];
+      if (tint) mesh.setColorAt(instance, tint);
+    } else {
+      const color = this.vehicleColors[this.colorIndex[slot] ?? 0] ?? this.vehicleColors[0];
+      if (color) mesh.setColorAt(instance, this.temporaryColor.copy(color));
+    }
   }
 
   private release(slot: number): void {
@@ -704,8 +806,11 @@ export class NpcSystem {
 
     // Immediately remove/hide the released agent instance matrix so no ghost stays behind.
     const isPedestrian = this.kind[slot] === 0;
-    const instance = isPedestrian ? slot : slot - this.pedestrianCapacity;
-    const mesh = isPedestrian ? this.pedestrianMesh : this.vehicleMesh;
+    const variant = this.pedestrianVariant[slot] ?? 0;
+    const instance = isPedestrian
+      ? (this.pedestrianInstance[slot] ?? 0)
+      : slot - this.pedestrianCapacity;
+    const mesh = isPedestrian ? this.crowd.mesh(variant) : this.vehicleMesh;
     this.dummy.position.set(0, -9999, 0);
     this.dummy.scale.set(0, 0, 0);
     this.dummy.updateMatrix();
@@ -713,6 +818,7 @@ export class NpcSystem {
     mesh.instanceMatrix.needsUpdate = true;
 
     if (isPedestrian) {
+      this.variantFree[variant]?.push(instance);
       this.activePedestrians -= 1;
       this.freePedestrians.push(slot);
     } else {

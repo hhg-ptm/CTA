@@ -418,6 +418,9 @@ export class Character {
         next.reset().fadeIn(0.18).play();
         this.activeAction = next;
       }
+      // The CC0 rig only ships idle/walk clips; retiming walk gives a believable sprint
+      // without a second asset and keeps footfalls in step with the higher travel speed.
+      if (this.walkAction) this.walkAction.timeScale = input.isPressed('sprint') ? 1.7 : 1;
       this.mixer.update(deltaSeconds);
       return;
     }

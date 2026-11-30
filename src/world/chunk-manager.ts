@@ -42,20 +42,20 @@ export interface ShadowProfileConfig {
 
 export const SHADOW_PROFILE_CONFIGS: Readonly<Record<ShadowLodProfile, ShadowProfileConfig>> = {
   wide: {
-    lod0RadiusMeters: 75,
-    lod1RadiusMeters: 165,
+    lod0RadiusMeters: 110,
+    lod1RadiusMeters: 250,
     shadowCutoffMeters: 245,
     lod1ShadowMode: 'lod1',
   },
   balanced: {
-    lod0RadiusMeters: 42,
-    lod1RadiusMeters: 115,
+    lod0RadiusMeters: 70,
+    lod1RadiusMeters: 170,
     shadowCutoffMeters: 235,
     lod1ShadowMode: 'lod1',
   },
   proxy: {
-    lod0RadiusMeters: 42,
-    lod1RadiusMeters: 115,
+    lod0RadiusMeters: 70,
+    lod1RadiusMeters: 170,
     shadowCutoffMeters: 235,
     lod1ShadowMode: 'proxy',
   },

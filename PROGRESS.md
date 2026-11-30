@@ -1133,3 +1133,12 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier (src/main.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (misma vista diurna): 64,4 % >10, 33,5 % >20, luminancia 113→127, recorte 0,2 %. De noche solo 5,2 % >10 (luminancia 50→49). Consola sin errores. Descartada intensidad 1 (recorte 6,2 %).
+
+## Sesión intensiva 1 - Ciudad y multitud
+
+### Hecho
+- `npc-models.ts`/`npc-system.ts`: 9 siluetas-atuvio deterministas (3 formas × 3 paletas) con altura/complexión por instancia, sin assets nuevos.
+- `blender-roof-details.ts`: marquesinas comerciales, portón industrial y torrecilla de esquina usando GLB `citykit` ya licenciados; `chunk-manager.ts` amplía LOD0/LOD1 a 70/170 m (wide 110/250); `character.ts` reutiliza `walk` a 1,7× para sprint.
+
+### Verificación
+- Prettier (5 archivos), lint, typecheck, `npm test` (107/26) y build pasan. A/B aéreo fijo: 51,2 % >10, 41,0 % >20 vs IBL; vista de calle 0,9 % >10 y noche 0,3 % (cambio principalmente visible a distancia). Consola sin errores; 58 fps de día / 72 de noche, GPU ~6,1/3,8 ms, sin recorte nuevo.
