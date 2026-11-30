@@ -1305,3 +1305,12 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 - Prettier, lint, typecheck, `npm test` (107/26) y build pasan. Antes de este cambio el sitio publicado servía el mismo bundle que el build local (`index-D5dYZMEV.js`), con 60 fps, sin errores de consola ni peticiones fallidas.
 - `pages.yml` también despliega al hacer push en `agent/opencode-full-game`, para que el enlace público siga la rama de trabajo sin depender de un merge a `main`.
 - El entorno de despliegue se llama `pages-agent` porque `github-pages` tiene reglas de protección que rechazan ramas distintas de `main`; el run 69 terminó correctamente y el sitio sirve `index-WIpi96I6.js` sin errores de consola ni peticiones fallidas.
+
+## Sesión intensiva 20 - Enlace publicado sin pantalla negra
+
+### Hecho
+- `index.html` muestra una pantalla de carga en español y desactiva la caché del documento; `main.ts` la oculta cuando la ciudad está lista.
+- `postbuild` copia el bundle actual bajo los nombres hasheados anteriores (`index-D5dYZMEV.js`, `index-WIpi96I6.js` y `index-3SDH2ZT3.css`), para que un `index.html` cacheado siga cargando el juego en vez de un 404.
+
+### Verificación
+- Prettier, lint, typecheck, `npm test` (107/26) y build pasan. El build genera `index-CVIHrH1-.js` y `index-BC8qyEk-.css` y deja los tres alias con el mismo tamaño que el bundle actual.

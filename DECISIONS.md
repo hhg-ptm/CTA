@@ -677,3 +677,8 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 - El aviso se inyecta por DOM sin CSS ni assets nuevos, para que no cambie el pipeline de render ni los A/B fijos cuando WebGL funciona.
 - Pages antes solo reaccionaba a `main`; se añade `agent/opencode-full-game` al disparador de push para que el enlace público no se quede atrás de la rama en la que se desarrolla el juego.
 - El trabajo de despliegue usa el entorno `pages-agent`: `github-pages` tiene reglas de protección que impiden desplegar desde otra rama, y `actions/deploy-pages` permite otro nombre de entorno.
+
+# Prioridad calidad: enlace publicado (2026-11-30)
+
+- La causa más probable de la pantalla negra persistente es un `index.html` en caché que pide un chunks hasheado ya eliminado; por eso se publican alias de los nombres anteriores con el contenido del bundle actual.
+- La pantalla de carga evita confundir el tiempo de streaming con un fallo, y las metaetiquetas `no-cache` reducen la probabilidad de volver a servir un documento obsoleto.

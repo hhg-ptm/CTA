@@ -1489,6 +1489,7 @@ async function initializeWorld(): Promise<void> {
     });
   for (const vehicle of vehicles) loadVehicleVisual(vehicle);
   statusLabel.textContent = 'Ciudad lista · WASD camina · clic captura el ratón';
+  document.getElementById('loading-screen')?.classList.add('is-hidden');
   logger.info('World streaming initialized', { region: requestedWorld, stepHz: 60, lods: 3 });
   void initializeNpcs(worldBaseUrl).catch((error: unknown) => {
     agentsLabel.textContent = 'sin red viaria';
