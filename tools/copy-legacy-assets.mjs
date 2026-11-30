@@ -3,7 +3,12 @@ import { resolve } from 'node:path';
 
 // Cached index.html files keep requesting previous hashed entries after a deploy.
 // Copy current entries under known legacy names so a stale page still boots.
-const LEGACY_ENTRIES = ['index-D5dYZMEV.js', 'index-WIpi96I6.js', 'index-3SDH2ZT3.css'];
+const LEGACY_ENTRIES = [
+  'index-D5dYZMEV.js',
+  'index-WIpi96I6.js',
+  'index-CVIHrH1-.js',
+  'index-3SDH2ZT3.css',
+];
 
 const assetsDir = resolve(process.cwd(), 'dist/assets');
 const files = readdirSync(assetsDir);

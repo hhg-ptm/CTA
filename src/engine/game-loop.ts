@@ -10,22 +10,27 @@ export type RenderCallback = (
   timestamp: number,
 ) => void;
 
+export type LoopErrorCallback = (error: unknown, consecutiveErrors: number) => void;
+
 /** Fixed-step accumulator with an explicit spiral-of-death guard. */
 export class FixedStepLoop {
   readonly stepSeconds: number;
   readonly maxStepsPerFrame: number;
   private readonly systems: readonly GameSystem[];
   private readonly render: RenderCallback;
+  private readonly onError?: LoopErrorCallback;
   private accumulator = 0;
   private frameHandle: number | undefined;
   private lastTimestamp = 0;
   private running = false;
+  private consecutiveErrors = 0;
 
   constructor(
     systems: readonly GameSystem[],
     render: RenderCallback,
     stepSeconds = 1 / 60,
     maxStepsPerFrame = 5,
+    onError?: LoopErrorCallback,
   ) {
     if (!Number.isFinite(stepSeconds) || stepSeconds <= 0)
       throw new RangeError('The fixed step must be greater than zero.');
@@ -33,6 +38,7 @@ export class FixedStepLoop {
       throw new RangeError('At least one fixed step must be allowed per frame.');
     this.systems = [...systems].sort((left, right) => left.order - right.order);
     this.render = render;
+    this.onError = onError;
     this.stepSeconds = stepSeconds;
     this.maxStepsPerFrame = maxStepsPerFrame;
   }
@@ -68,7 +74,15 @@ export class FixedStepLoop {
     if (!this.running) return;
     const elapsed = (timestamp - this.lastTimestamp) / 1000;
     this.lastTimestamp = timestamp;
-    this.advance(elapsed);
+    try {
+      this.advance(elapsed);
+      this.consecutiveErrors = 0;
+    } catch (error) {
+      this.consecutiveErrors += 1;
+      this.onError?.(error, this.consecutiveErrors);
+    }
+    // Keep scheduling after a recoverable error: a silent stopped loop is indistinguishable
+    // from a black screen. Repeated failures are reported by onError.
     this.frameHandle = requestAnimationFrame(this.frame);
   };
 }

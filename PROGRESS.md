@@ -1315,3 +1315,12 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 ### Verificación
 - Prettier, lint, typecheck, `npm test` (107/26) y build pasan. El build genera `index-CVIHrH1-.js` y `index-BC8qyEk-.css` y deja los tres alias con el mismo tamaño que el bundle actual.
 - El run 74 de Pages terminó correctamente desde `main`: los cinco nombres de entry (actual y cuatro alias) responden 200 con el mismo SHA256 que el build local, la pantalla de carga se oculta, no hay errores de consola ni peticiones fallidas y el muestreo de la captura da 0 % de píxeles negros.
+
+## Sesión intensiva 21 - Recuperación de bucle de render
+
+### Hecho
+- `FixedStepLoop` ya no se detiene en silencio si un sistema o el render lanza: informa del error consecutivo y sigue solicitando frames.
+- `main.ts` activa un modo de compatibilidad que dibuja directamente sin composer, sombras ni timer queries cuando hay errores repetidos, una pantalla negra sostenida o `?safe=1`.
+
+### Verificación
+- Prettier, lint, typecheck, `npm test` (108/26) y build pasan. En navegador local, tanto el modo normal como `?safe=1` ocultan la pantalla de carga, siguen dibujando a 30 fps con dos pestañas abiertas, sin errores ni overlay; el muestreo de ambas capturas da 0 % de píxeles negros. Queda pendiente comprobar el despliegue de Pages tras el push.

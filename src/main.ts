@@ -134,43 +134,64 @@ const gl2 =
   typeof WebGL2RenderingContext !== 'undefined' && rawGl instanceof WebGL2RenderingContext
     ? rawGl
     : null;
-const timerExt = gl2
+let timerExt = gl2
   ? (gl2.getExtension('EXT_disjoint_timer_query_webgl2') as DisjointTimerQueryExt | null)
   : null;
 const pendingGpuQueries: PendingGpuQuery[] = [];
 let gpuShadowMs: number | null = null;
 let gpuMainMs: number | null = null;
 
+function disableGpuTimer(): void {
+  timerExt = null;
+  pendingGpuQueries.length = 0;
+}
+
 function pollGpuQueries(): void {
   if (!gl2 || !timerExt || pendingGpuQueries.length === 0) return;
-  const disjoint = Boolean(gl2.getParameter(timerExt.GPU_DISJOINT_EXT));
-  while (pendingGpuQueries.length > 0) {
-    const head = pendingGpuQueries[0];
-    if (!head) break;
-    const available = Boolean(gl2.getQueryParameter(head.query, gl2.QUERY_RESULT_AVAILABLE));
-    if (!available && !disjoint) break;
-    pendingGpuQueries.shift();
-    if (!disjoint && available) {
-      const ns = Number(gl2.getQueryParameter(head.query, gl2.QUERY_RESULT));
-      const ms = ns / 1_000_000;
-      if (head.kind === 'shadow') gpuShadowMs = ms;
-      else gpuMainMs = ms;
+  const ext = timerExt;
+  try {
+    const disjoint = Boolean(gl2.getParameter(ext.GPU_DISJOINT_EXT));
+    while (pendingGpuQueries.length > 0) {
+      const head = pendingGpuQueries[0];
+      if (!head) break;
+      const available = Boolean(gl2.getQueryParameter(head.query, gl2.QUERY_RESULT_AVAILABLE));
+      if (!available && !disjoint) break;
+      pendingGpuQueries.shift();
+      if (!disjoint && available) {
+        const ns = Number(gl2.getQueryParameter(head.query, gl2.QUERY_RESULT));
+        const ms = ns / 1_000_000;
+        if (head.kind === 'shadow') gpuShadowMs = ms;
+        else gpuMainMs = ms;
+      }
+      gl2.deleteQuery(head.query);
     }
-    gl2.deleteQuery(head.query);
+  } catch {
+    disableGpuTimer();
   }
 }
 
 function beginGpuTimer(): WebGLQuery | null {
   if (!gl2 || !timerExt || pendingGpuQueries.length >= 6) return null;
-  const query = gl2.createQuery();
-  if (!query) return null;
-  gl2.beginQuery(timerExt.TIME_ELAPSED_EXT, query);
-  return query;
+  const ext = timerExt;
+  try {
+    const query = gl2.createQuery();
+    if (!query) return null;
+    gl2.beginQuery(ext.TIME_ELAPSED_EXT, query);
+    return query;
+  } catch {
+    disableGpuTimer();
+    return null;
+  }
 }
 
 function endGpuTimer(query: WebGLQuery | null, kind: 'shadow' | 'main'): void {
   if (!gl2 || !timerExt || !query) return;
-  gl2.endQuery(timerExt.TIME_ELAPSED_EXT);
+  try {
+    gl2.endQuery(timerExt.TIME_ELAPSED_EXT);
+  } catch {
+    disableGpuTimer();
+    return;
+  }
   pendingGpuQueries.push({ kind, query });
 }
 
@@ -427,6 +448,68 @@ const saturationPass = new ShaderPass({
 composer.addPass(saturationPass);
 composer.addPass(new OutputPass());
 const logger = new Logger('world', 'info');
+
+// Some drivers render the post-processing chain as a black screen without throwing.
+// A direct render of the same scene keeps the game playable on those devices.
+let safeRenderMode = false;
+let showShadows = true;
+let worldReady = false;
+let blackFrames = 0;
+let blackChecks = 0;
+const blackPixel = new Uint8Array(4);
+const blackSamplePoints: readonly (readonly [number, number])[] = [
+  [0.5, 0.5],
+  [0.25, 0.5],
+  [0.75, 0.5],
+  [0.5, 0.25],
+  [0.5, 0.75],
+];
+
+function enableSafeMode(reason: string): void {
+  if (safeRenderMode) return;
+  safeRenderMode = true;
+  timerExt = null;
+  showShadows = false;
+  renderer.shadowMap.enabled = false;
+  renderer.setPixelRatio(1);
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  composer.setSize(window.innerWidth, window.innerHeight);
+  logger.warn('Direct rendering fallback enabled', { reason });
+}
+
+if (query.get('safe') === '1') enableSafeMode('requested by ?safe=1');
+
+function checkBlackFrame(): void {
+  if (!worldReady || safeRenderMode || blackChecks >= 90 || !gl2) return;
+  blackChecks += 1;
+  try {
+    gl2.bindFramebuffer(gl2.FRAMEBUFFER, null);
+    const width = gl2.drawingBufferWidth;
+    const height = gl2.drawingBufferHeight;
+    let bright = false;
+    for (const [fx, fy] of blackSamplePoints) {
+      gl2.readPixels(
+        Math.floor(width * fx),
+        Math.floor(height * fy),
+        1,
+        1,
+        gl2.RGBA,
+        gl2.UNSIGNED_BYTE,
+        blackPixel,
+      );
+      if ((blackPixel[0] ?? 0) > 8 || (blackPixel[1] ?? 0) > 8 || (blackPixel[2] ?? 0) > 8) {
+        bright = true;
+        break;
+      }
+    }
+    blackFrames = bright ? 0 : blackFrames + 1;
+    if (blackFrames >= 45) enableSafeMode('black canvas after world was ready');
+  } catch {
+    // A driver that refuses readPixels should not keep paying for the probe.
+    blackChecks = 90;
+  }
+}
+
 const character = new Character();
 
 // Primary hemispheric lighting: bright sky, warm ground bounce for natural daylight
@@ -526,7 +609,6 @@ let showChunkBorders = debugMode;
 let showColliderWireframes = false;
 let showRoadWireframes = false;
 let showLodBounds = false;
-let showShadows = true;
 let noclipEnabled = false;
 let frameCount = 0;
 let frameWindowStart = performance.now();
@@ -1020,10 +1102,11 @@ function updateDebug(timestamp: number): void {
   // Update currency display
   const balance = currency.getBalance();
   balanceLabel.textContent = `${balance} €`;
-  statusLabel.textContent =
+  statusLabel.textContent = `${
     chunks.loadedCount > 0
       ? 'Edificios, calles y terreno MDT05 en streaming'
-      : 'Preparando la ciudad desde datos oficiales…';
+      : 'Preparando la ciudad desde datos oficiales…'
+  }${safeRenderMode ? ' · modo compatibilidad' : ''}`;
   if (noticeUntil > 0 && timestamp >= noticeUntil) {
     noticeLabel.hidden = true;
     noticeUntil = 0;
@@ -1031,284 +1114,305 @@ function updateDebug(timestamp: number): void {
   lastStatsUpdate = timestamp;
 }
 
-const loop = new FixedStepLoop([], (interpolation, frameSeconds, timestamp) => {
-  void interpolation;
-  // Rapier raycasts (vehicle suspension, camera occlusion) need an up-to-date
-  // query pipeline before any of this frame's collider consumers run.
-  let systemStart = debugMode ? performance.now() : 0;
-  chunks?.refreshPhysicsQueries();
-  if (debugMode) physicsQueryMs = performance.now() - systemStart;
-  systemStart = debugMode ? performance.now() : 0;
-  const rawFrameMs = Math.max(0, timestamp - previousFrameTimestamp);
-  previousFrameTimestamp = timestamp;
-  maximumFrameMs = Math.max(maximumFrameMs, rawFrameMs);
-  let driveInput: VehicleDriveInput = NEUTRAL_DRIVE_INPUT;
-  if (inVehicle && activeVehicle) {
-    driveInput = {
-      forward: input.isPressed('moveForward'),
-      backward: input.isPressed('moveBack'),
-      left: input.isPressed('moveLeft'),
-      right: input.isPressed('moveRight'),
-      handbrake: spacePressed,
-    };
-  }
-  // One Rapier step for every dynamic chassis, including parked traffic cars.
-  vehicleSimulation?.step(frameSeconds, inVehicle ? activeVehicle : null, driveInput);
-  const focus = inVehicle && activeVehicle ? activeVehicle.position : character.position;
-  let playerSpeed = 0;
-  if (focusInitialized)
-    playerSpeed = Math.min(focus.distanceTo(previousFocus) / Math.max(frameSeconds, 1 / 120), 25);
-  previousFocus.copy(focus);
-  focusInitialized = true;
-  if (inVehicle && activeVehicle) playerSpeed = activeVehicle.speed;
-  if (inVehicle && activeVehicle) {
-    audio.updateVehicleEngine(true, activeVehicle.speed, driveInput.forward || driveInput.backward);
-    const isSkidding =
-      (driveInput.handbrake && activeVehicle.speed > 3) ||
-      ((driveInput.left || driveInput.right) && activeVehicle.speed > 9);
-    audio.updateSkid(isSkidding);
-    audio.setHorn(hornPressed);
-    if (debugMode) actorUpdateMs = performance.now() - systemStart;
-    const camStart = debugMode ? performance.now() : 0;
-    cameraRig.mode = 'thirdPerson';
-    const forwardSpeed = Math.abs(activeVehicle.forwardSpeed());
-    const steer = (driveInput.right ? 1 : 0) - (driveInput.left ? 1 : 0);
-    cameraRig.setSpeedFov(forwardSpeed);
-    // Fixed debug views must not inherit gameplay look-ahead or target height.
-    if (!debugMode)
-      cameraRig.setFeel(activeVehicle.heading, Math.min(forwardSpeed * 0.16, 4.5), steer, 0.8);
-    cameraRig.update(frameSeconds, activeVehicle.position);
-    const vh = chunks?.groundHeightAt(camera.position.x, camera.position.z);
-    if (vh !== undefined && camera.position.y < vh + 0.5) camera.position.y = vh + 0.5;
-    if (chunks?.collidesWithBuilding(camera.position.x, camera.position.z, 0)) {
-      camFallbackDir.copy(camera.position).sub(activeVehicle.position);
-      const dist = camFallbackDir.length();
-      if (dist > 0.1) {
-        camFallbackDir.normalize();
-        for (let i = 0; i < 8; i += 1) {
-          camera.position
-            .copy(activeVehicle.position)
-            .addScaledVector(camFallbackDir, dist * (1 - (i + 1) / 9));
-          if (!chunks.collidesWithBuilding(camera.position.x, camera.position.z, 0)) break;
-        }
-      }
-    }
-    if (debugMode) cameraOcclusionMs = performance.now() - camStart;
-  } else if (cameraRig.mode === 'thirdPerson') {
-    cameraRig.resetFov();
-    audio.updateVehicleEngine(false, 0, false);
-    audio.updateSkid(false);
-    audio.setHorn(false);
-    const groundHere = chunks?.groundHeightAt(character.position.x, character.position.z);
-    if (groundHere !== undefined) {
-      character.update(frameSeconds, input, chunks, cameraRig.getYaw(), spacePressed);
-      if (character.stepTriggered) audio.playFootstep();
-      // The character is scripted (not a Rapier body), so resolve agent overlap here.
-      npcs?.resolveCollision(character.position, 0.35);
-      police?.resolveCollision(character.position, 0.35);
-    }
-    if (debugMode) actorUpdateMs = performance.now() - systemStart;
-    const camStart = debugMode ? performance.now() : 0;
-    if (!debugMode)
-      cameraRig.setFeel(character.group.rotation.y, Math.min(playerSpeed * 0.18, 1.4), 0, 1.1);
-    cameraRig.update(frameSeconds, character.position);
-    const ch = chunks?.groundHeightAt(camera.position.x, camera.position.z);
-    if (ch !== undefined && camera.position.y < ch + 0.5) camera.position.y = ch + 0.5;
-    // Safety: if the camera ended up inside a building footprint, pull it toward the character.
-    if (chunks?.collidesWithBuilding(camera.position.x, camera.position.z, 0)) {
-      camFallbackDir.copy(camera.position).sub(character.position);
-      const dist = camFallbackDir.length();
-      if (dist > 0.1) {
-        camFallbackDir.normalize();
-        for (let i = 0; i < 8; i += 1) {
-          camera.position
-            .copy(character.position)
-            .addScaledVector(camFallbackDir, dist * (1 - (i + 1) / 9));
-          if (!chunks.collidesWithBuilding(camera.position.x, camera.position.z, 0)) break;
-        }
-      }
-      const ch2 = chunks.groundHeightAt(camera.position.x, camera.position.z);
-      if (ch2 !== undefined && camera.position.y < ch2 + 0.5) camera.position.y = ch2 + 0.5;
-    }
-    if (debugMode) cameraOcclusionMs = performance.now() - camStart;
-  } else {
-    audio.updateVehicleEngine(false, 0, false);
-    audio.updateSkid(false);
-    audio.setHorn(false);
-    if (debugMode) actorUpdateMs = performance.now() - systemStart;
-    const camStart = debugMode ? performance.now() : 0;
-    cameraRig.update(frameSeconds);
-    character.position.copy(camera.position);
-    const characterGround = chunks?.groundHeightAt(character.position.x, character.position.z);
-    if (characterGround !== undefined) character.position.y = characterGround;
-    if (debugMode) cameraOcclusionMs = performance.now() - camStart;
-  }
-  if (cameraRig.mode === 'free' && !noclipEnabled) {
-    camera.position.x = THREE.MathUtils.clamp(camera.position.x, -500, 500);
-    camera.position.z = THREE.MathUtils.clamp(camera.position.z, -500, 500);
-    const groundHeight = chunks?.groundHeightAt(camera.position.x, camera.position.z);
-    if (groundHeight !== undefined) camera.position.y = groundHeight + 1.7;
-  }
-  timeOfDay.advance(frameSeconds);
-  timeOfDay.apply(focus);
-  const shouldBeNight = timeOfDay.hour >= 19 || timeOfDay.hour < 7;
-  // The baked map is a daylight capture; night keeps its dark mood without it.
-  const desiredEnvironment = shouldBeNight ? null : skyEnvMap;
-  if (scene.environment !== desiredEnvironment) scene.environment = desiredEnvironment;
-  const daylight = Math.max(0, Math.sin(((timeOfDay.hour - 6) / 12) * Math.PI));
-  cloudGroup.position.copy(focus);
-  cloudGroup.visible = daylight > 0.12;
-  cloudMaterial.opacity = 0.62 * Math.min(1, daylight * 1.6);
-  const nightFactor = 1 - daylight;
-  character.setLantern(nightFactor > 0.25);
-  stars.position.copy(focus);
-  stars.visible = nightFactor > 0.15;
-  starMaterial.opacity = 0.85 * Math.min(1, nightFactor * 1.4);
-  if (chunks && nightEnabled !== shouldBeNight) {
-    nightEnabled = shouldBeNight;
-    chunks.setNight(shouldBeNight);
-    for (const car of vehicles) car.setNight(shouldBeNight);
-    npcs?.setNight(shouldBeNight);
-    bloomPass.strength = shouldBeNight ? 1.1 : 0.22;
-    bloomPass.radius = shouldBeNight ? 0.55 : 0.38;
-    bloomPass.threshold = shouldBeNight ? 0.5 : 0.53;
-  }
-
-  const aiStart = debugMode ? performance.now() : 0;
-  if (npcs && chunks) npcs.update(frameSeconds, focus, camera, chunks);
-  if (police && chunks) {
-    police.update(frameSeconds, crime.stars, focus, camera, chunks);
-    crime.update(frameSeconds, police.nearestDistance(focus), playerSpeed);
-    if (crime.busted && timestamp > bustCooldownUntil) handleBust(timestamp);
-  }
-  if (crime.stars > previousStars) {
-    audio.playCrimeAlert();
-  }
-  previousStars = crime.stars;
-  audio.updatePoliceSiren(crime.stars, police ? police.nearestDistance(focus) : 999);
-  if (debugMode) npcAiMs = performance.now() - aiStart;
-
-  if (
-    npcs &&
-    inVehicle &&
-    activeVehicle &&
-    activeVehicle.speed > 6 &&
-    npcs.checkVehicleImpact(activeVehicle.position)
-  ) {
-    if (crime.report('pedestrianImpact', activeVehicle.position.x, activeVehicle.position.z)) {
-      npcs.alarm(activeVehicle.position.x, activeVehicle.position.z);
-      showNotice(t('notice.pedestrianImpact'), timestamp);
-      audio.playCollision(0.8);
-      cameraRig.addTrauma(0.55);
-    }
-  }
-  if (inVehicle && activeVehicle && activeVehicle.speed > 16) {
-    recklessSeconds += frameSeconds;
-    if (recklessSeconds > 2.5 && crime.report('recklessDriving', focus.x, focus.z))
-      recklessSeconds = 0;
-  } else {
-    recklessSeconds = 0;
-  }
-
-  if (npcs) npcs.getVehiclePositions(minimapVehicles);
-  if (police) police.getPatrolPositions(minimapPolice);
-  minimap.update(
-    focus.x,
-    focus.z,
-    cameraRig.getYaw(),
-    inVehicle,
-    crime.stars,
-    minimapVehicles,
-    minimapPolice,
-    frameSeconds,
-  );
-
-  systemStart = debugMode ? performance.now() : 0;
-  chunks?.update(camera, timestamp);
-  if (debugMode) streamingUpdateMs = performance.now() - systemStart;
-  // The initial vehicle is created before chunk heights exist; place it as soon
-  // as streaming publishes the spawn height so it cannot fall through the map.
-  const initialVehicle = vehicles[0];
-  if (!initialVehiclePlaced && initialVehicle && chunks) {
-    const ground = chunks.groundHeightAt(8, 8);
-    if (ground !== undefined) {
-      initialVehicle.teleport(8, ground, 8, 0);
-      initialVehiclePlaced = true;
-    }
-  }
-  pollGpuQueries();
-  if (renderer.shadowMap.enabled) {
-    if (!shadowTriggerPoints.parent) {
-      scene.add(shadowTriggerPoints);
-      sun.layers.enable(SHADOW_TRIGGER_LAYER);
-      shadowTriggerPoints.onBeforeRender = () => {
-        if (!runShadowCaptureOnTrigger) return;
-        shadowDriverCamera.layers.enable(0);
-        shadowDriverCamera.layers.enable(SHADOW_PROXY_LAYER);
-        renderer.info.reset();
-        renderer.shadowMap.needsUpdate = true;
-        const shadowStart = debugMode ? performance.now() : 0;
-        const shadowQuery = beginGpuTimer();
-        (
-          renderer.shadowMap as unknown as {
-            render(lights: THREE.Light[], s: THREE.Scene, c: THREE.Camera): void;
-          }
-        ).render([sun], scene, shadowDriverCamera);
-        endGpuTimer(shadowQuery, 'shadow');
-        if (debugMode) shadowRenderMs = performance.now() - shadowStart;
-        shadowDrawCallsCount = renderer.info.render.calls;
-        shadowTrianglesCount = renderer.info.render.triangles;
-        shadowDriverCamera.layers.set(SHADOW_TRIGGER_LAYER);
-        renderer.shadowMap.needsUpdate = false;
+const loop = new FixedStepLoop(
+  [],
+  (interpolation, frameSeconds, timestamp) => {
+    void interpolation;
+    // Rapier raycasts (vehicle suspension, camera occlusion) need an up-to-date
+    // query pipeline before any of this frame's collider consumers run.
+    let systemStart = debugMode ? performance.now() : 0;
+    chunks?.refreshPhysicsQueries();
+    if (debugMode) physicsQueryMs = performance.now() - systemStart;
+    systemStart = debugMode ? performance.now() : 0;
+    const rawFrameMs = Math.max(0, timestamp - previousFrameTimestamp);
+    previousFrameTimestamp = timestamp;
+    maximumFrameMs = Math.max(maximumFrameMs, rawFrameMs);
+    let driveInput: VehicleDriveInput = NEUTRAL_DRIVE_INPUT;
+    if (inVehicle && activeVehicle) {
+      driveInput = {
+        forward: input.isPressed('moveForward'),
+        backward: input.isPressed('moveBack'),
+        left: input.isPressed('moveLeft'),
+        right: input.isPressed('moveRight'),
+        handbrake: spacePressed,
       };
     }
+    // One Rapier step for every dynamic chassis, including parked traffic cars.
+    vehicleSimulation?.step(frameSeconds, inVehicle ? activeVehicle : null, driveInput);
+    const focus = inVehicle && activeVehicle ? activeVehicle.position : character.position;
+    let playerSpeed = 0;
+    if (focusInitialized)
+      playerSpeed = Math.min(focus.distanceTo(previousFocus) / Math.max(frameSeconds, 1 / 120), 25);
+    previousFocus.copy(focus);
+    focusInitialized = true;
+    if (inVehicle && activeVehicle) playerSpeed = activeVehicle.speed;
+    if (inVehicle && activeVehicle) {
+      audio.updateVehicleEngine(
+        true,
+        activeVehicle.speed,
+        driveInput.forward || driveInput.backward,
+      );
+      const isSkidding =
+        (driveInput.handbrake && activeVehicle.speed > 3) ||
+        ((driveInput.left || driveInput.right) && activeVehicle.speed > 9);
+      audio.updateSkid(isSkidding);
+      audio.setHorn(hornPressed);
+      if (debugMode) actorUpdateMs = performance.now() - systemStart;
+      const camStart = debugMode ? performance.now() : 0;
+      cameraRig.mode = 'thirdPerson';
+      const forwardSpeed = Math.abs(activeVehicle.forwardSpeed());
+      const steer = (driveInput.right ? 1 : 0) - (driveInput.left ? 1 : 0);
+      cameraRig.setSpeedFov(forwardSpeed);
+      // Fixed debug views must not inherit gameplay look-ahead or target height.
+      if (!debugMode)
+        cameraRig.setFeel(activeVehicle.heading, Math.min(forwardSpeed * 0.16, 4.5), steer, 0.8);
+      cameraRig.update(frameSeconds, activeVehicle.position);
+      const vh = chunks?.groundHeightAt(camera.position.x, camera.position.z);
+      if (vh !== undefined && camera.position.y < vh + 0.5) camera.position.y = vh + 0.5;
+      if (chunks?.collidesWithBuilding(camera.position.x, camera.position.z, 0)) {
+        camFallbackDir.copy(camera.position).sub(activeVehicle.position);
+        const dist = camFallbackDir.length();
+        if (dist > 0.1) {
+          camFallbackDir.normalize();
+          for (let i = 0; i < 8; i += 1) {
+            camera.position
+              .copy(activeVehicle.position)
+              .addScaledVector(camFallbackDir, dist * (1 - (i + 1) / 9));
+            if (!chunks.collidesWithBuilding(camera.position.x, camera.position.z, 0)) break;
+          }
+        }
+      }
+      if (debugMode) cameraOcclusionMs = performance.now() - camStart;
+    } else if (cameraRig.mode === 'thirdPerson') {
+      cameraRig.resetFov();
+      audio.updateVehicleEngine(false, 0, false);
+      audio.updateSkid(false);
+      audio.setHorn(false);
+      const groundHere = chunks?.groundHeightAt(character.position.x, character.position.z);
+      if (groundHere !== undefined) {
+        character.update(frameSeconds, input, chunks, cameraRig.getYaw(), spacePressed);
+        if (character.stepTriggered) audio.playFootstep();
+        // The character is scripted (not a Rapier body), so resolve agent overlap here.
+        npcs?.resolveCollision(character.position, 0.35);
+        police?.resolveCollision(character.position, 0.35);
+      }
+      if (debugMode) actorUpdateMs = performance.now() - systemStart;
+      const camStart = debugMode ? performance.now() : 0;
+      if (!debugMode)
+        cameraRig.setFeel(character.group.rotation.y, Math.min(playerSpeed * 0.18, 1.4), 0, 1.1);
+      cameraRig.update(frameSeconds, character.position);
+      const ch = chunks?.groundHeightAt(camera.position.x, camera.position.z);
+      if (ch !== undefined && camera.position.y < ch + 0.5) camera.position.y = ch + 0.5;
+      // Safety: if the camera ended up inside a building footprint, pull it toward the character.
+      if (chunks?.collidesWithBuilding(camera.position.x, camera.position.z, 0)) {
+        camFallbackDir.copy(camera.position).sub(character.position);
+        const dist = camFallbackDir.length();
+        if (dist > 0.1) {
+          camFallbackDir.normalize();
+          for (let i = 0; i < 8; i += 1) {
+            camera.position
+              .copy(character.position)
+              .addScaledVector(camFallbackDir, dist * (1 - (i + 1) / 9));
+            if (!chunks.collidesWithBuilding(camera.position.x, camera.position.z, 0)) break;
+          }
+        }
+        const ch2 = chunks.groundHeightAt(camera.position.x, camera.position.z);
+        if (ch2 !== undefined && camera.position.y < ch2 + 0.5) camera.position.y = ch2 + 0.5;
+      }
+      if (debugMode) cameraOcclusionMs = performance.now() - camStart;
+    } else {
+      audio.updateVehicleEngine(false, 0, false);
+      audio.updateSkid(false);
+      audio.setHorn(false);
+      if (debugMode) actorUpdateMs = performance.now() - systemStart;
+      const camStart = debugMode ? performance.now() : 0;
+      cameraRig.update(frameSeconds);
+      character.position.copy(camera.position);
+      const characterGround = chunks?.groundHeightAt(character.position.x, character.position.z);
+      if (characterGround !== undefined) character.position.y = characterGround;
+      if (debugMode) cameraOcclusionMs = performance.now() - camStart;
+    }
+    if (cameraRig.mode === 'free' && !noclipEnabled) {
+      camera.position.x = THREE.MathUtils.clamp(camera.position.x, -500, 500);
+      camera.position.z = THREE.MathUtils.clamp(camera.position.z, -500, 500);
+      const groundHeight = chunks?.groundHeightAt(camera.position.x, camera.position.z);
+      if (groundHeight !== undefined) camera.position.y = groundHeight + 1.7;
+    }
+    timeOfDay.advance(frameSeconds);
+    timeOfDay.apply(focus);
+    const shouldBeNight = timeOfDay.hour >= 19 || timeOfDay.hour < 7;
+    // The baked map is a daylight capture; night keeps its dark mood without it.
+    const desiredEnvironment = shouldBeNight ? null : skyEnvMap;
+    if (scene.environment !== desiredEnvironment) scene.environment = desiredEnvironment;
+    const daylight = Math.max(0, Math.sin(((timeOfDay.hour - 6) / 12) * Math.PI));
+    cloudGroup.position.copy(focus);
+    cloudGroup.visible = daylight > 0.12;
+    cloudMaterial.opacity = 0.62 * Math.min(1, daylight * 1.6);
+    const nightFactor = 1 - daylight;
+    character.setLantern(nightFactor > 0.25);
+    stars.position.copy(focus);
+    stars.visible = nightFactor > 0.15;
+    starMaterial.opacity = 0.85 * Math.min(1, nightFactor * 1.4);
+    if (chunks && nightEnabled !== shouldBeNight) {
+      nightEnabled = shouldBeNight;
+      chunks.setNight(shouldBeNight);
+      for (const car of vehicles) car.setNight(shouldBeNight);
+      npcs?.setNight(shouldBeNight);
+      bloomPass.strength = shouldBeNight ? 1.1 : 0.22;
+      bloomPass.radius = shouldBeNight ? 0.55 : 0.38;
+      bloomPass.threshold = shouldBeNight ? 0.5 : 0.53;
+    }
 
-    const savedBg = scene.background;
-    const savedFog = scene.fog;
-    const savedAutoClear = renderer.autoClear;
-    const savedAutoReset = renderer.info.autoReset;
-    scene.background = null;
-    scene.fog = null;
-    renderer.autoClear = false;
-    renderer.info.autoReset = false;
-    renderer.shadowMap.autoUpdate = false;
-    renderer.shadowMap.needsUpdate = false;
-    runShadowCaptureOnTrigger = true;
-    renderer.setRenderTarget(shadowDummyTarget);
-    renderer.render(scene, shadowDriverCamera);
-    runShadowCaptureOnTrigger = false;
-    renderer.setRenderTarget(null);
-    scene.background = savedBg;
-    scene.fog = savedFog;
-    renderer.autoClear = savedAutoClear;
-    renderer.info.autoReset = savedAutoReset;
-  } else {
-    renderer.shadowMap.autoUpdate = false;
-    shadowRenderMs = 0;
-    shadowDrawCallsCount = 0;
-    shadowTrianglesCount = 0;
-  }
+    const aiStart = debugMode ? performance.now() : 0;
+    if (npcs && chunks) npcs.update(frameSeconds, focus, camera, chunks);
+    if (police && chunks) {
+      police.update(frameSeconds, crime.stars, focus, camera, chunks);
+      crime.update(frameSeconds, police.nearestDistance(focus), playerSpeed);
+      if (crime.busted && timestamp > bustCooldownUntil) handleBust(timestamp);
+    }
+    if (crime.stars > previousStars) {
+      audio.playCrimeAlert();
+    }
+    previousStars = crime.stars;
+    audio.updatePoliceSiren(crime.stars, police ? police.nearestDistance(focus) : 999);
+    if (debugMode) npcAiMs = performance.now() - aiStart;
 
-  systemStart = debugMode ? performance.now() : 0;
-  const mainQuery = beginGpuTimer();
-  composer.render();
-  endGpuTimer(mainQuery, 'main');
-  if (debugMode) {
-    mainRenderMs = performance.now() - systemStart;
-    renderUpdateMs = shadowRenderMs + mainRenderMs;
-  }
-  mainDrawCallsCount = renderer.info.render.calls;
-  mainTrianglesCount = renderer.info.render.triangles;
-  frameCount += 1;
-  if (timestamp - frameWindowStart >= 500) {
-    fpsLabel.textContent = String(Math.round((frameCount * 1000) / (timestamp - frameWindowStart)));
-    frameLabel.textContent = `${maximumFrameMs.toFixed(1)} ms`;
-    frameCount = 0;
-    frameWindowStart = timestamp;
-    maximumFrameMs = 0;
-  }
-  updateDebug(timestamp);
-});
+    if (
+      npcs &&
+      inVehicle &&
+      activeVehicle &&
+      activeVehicle.speed > 6 &&
+      npcs.checkVehicleImpact(activeVehicle.position)
+    ) {
+      if (crime.report('pedestrianImpact', activeVehicle.position.x, activeVehicle.position.z)) {
+        npcs.alarm(activeVehicle.position.x, activeVehicle.position.z);
+        showNotice(t('notice.pedestrianImpact'), timestamp);
+        audio.playCollision(0.8);
+        cameraRig.addTrauma(0.55);
+      }
+    }
+    if (inVehicle && activeVehicle && activeVehicle.speed > 16) {
+      recklessSeconds += frameSeconds;
+      if (recklessSeconds > 2.5 && crime.report('recklessDriving', focus.x, focus.z))
+        recklessSeconds = 0;
+    } else {
+      recklessSeconds = 0;
+    }
+
+    if (npcs) npcs.getVehiclePositions(minimapVehicles);
+    if (police) police.getPatrolPositions(minimapPolice);
+    minimap.update(
+      focus.x,
+      focus.z,
+      cameraRig.getYaw(),
+      inVehicle,
+      crime.stars,
+      minimapVehicles,
+      minimapPolice,
+      frameSeconds,
+    );
+
+    systemStart = debugMode ? performance.now() : 0;
+    chunks?.update(camera, timestamp);
+    if (debugMode) streamingUpdateMs = performance.now() - systemStart;
+    // The initial vehicle is created before chunk heights exist; place it as soon
+    // as streaming publishes the spawn height so it cannot fall through the map.
+    const initialVehicle = vehicles[0];
+    if (!initialVehiclePlaced && initialVehicle && chunks) {
+      const ground = chunks.groundHeightAt(8, 8);
+      if (ground !== undefined) {
+        initialVehicle.teleport(8, ground, 8, 0);
+        initialVehiclePlaced = true;
+      }
+    }
+    pollGpuQueries();
+    if (renderer.shadowMap.enabled) {
+      if (!shadowTriggerPoints.parent) {
+        scene.add(shadowTriggerPoints);
+        sun.layers.enable(SHADOW_TRIGGER_LAYER);
+        shadowTriggerPoints.onBeforeRender = () => {
+          if (!runShadowCaptureOnTrigger) return;
+          shadowDriverCamera.layers.enable(0);
+          shadowDriverCamera.layers.enable(SHADOW_PROXY_LAYER);
+          renderer.info.reset();
+          renderer.shadowMap.needsUpdate = true;
+          const shadowStart = debugMode ? performance.now() : 0;
+          const shadowQuery = beginGpuTimer();
+          (
+            renderer.shadowMap as unknown as {
+              render(lights: THREE.Light[], s: THREE.Scene, c: THREE.Camera): void;
+            }
+          ).render([sun], scene, shadowDriverCamera);
+          endGpuTimer(shadowQuery, 'shadow');
+          if (debugMode) shadowRenderMs = performance.now() - shadowStart;
+          shadowDrawCallsCount = renderer.info.render.calls;
+          shadowTrianglesCount = renderer.info.render.triangles;
+          shadowDriverCamera.layers.set(SHADOW_TRIGGER_LAYER);
+          renderer.shadowMap.needsUpdate = false;
+        };
+      }
+
+      const savedBg = scene.background;
+      const savedFog = scene.fog;
+      const savedAutoClear = renderer.autoClear;
+      const savedAutoReset = renderer.info.autoReset;
+      scene.background = null;
+      scene.fog = null;
+      renderer.autoClear = false;
+      renderer.info.autoReset = false;
+      renderer.shadowMap.autoUpdate = false;
+      renderer.shadowMap.needsUpdate = false;
+      runShadowCaptureOnTrigger = true;
+      renderer.setRenderTarget(shadowDummyTarget);
+      renderer.render(scene, shadowDriverCamera);
+      runShadowCaptureOnTrigger = false;
+      renderer.setRenderTarget(null);
+      scene.background = savedBg;
+      scene.fog = savedFog;
+      renderer.autoClear = savedAutoClear;
+      renderer.info.autoReset = savedAutoReset;
+    } else {
+      renderer.shadowMap.autoUpdate = false;
+      shadowRenderMs = 0;
+      shadowDrawCallsCount = 0;
+      shadowTrianglesCount = 0;
+    }
+
+    systemStart = debugMode ? performance.now() : 0;
+    const mainQuery = beginGpuTimer();
+    if (safeRenderMode) renderer.render(scene, camera);
+    else composer.render();
+    endGpuTimer(mainQuery, 'main');
+    checkBlackFrame();
+    if (debugMode) {
+      mainRenderMs = performance.now() - systemStart;
+      renderUpdateMs = shadowRenderMs + mainRenderMs;
+    }
+    mainDrawCallsCount = renderer.info.render.calls;
+    mainTrianglesCount = renderer.info.render.triangles;
+    frameCount += 1;
+    if (timestamp - frameWindowStart >= 500) {
+      fpsLabel.textContent = String(
+        Math.round((frameCount * 1000) / (timestamp - frameWindowStart)),
+      );
+      frameLabel.textContent = `${maximumFrameMs.toFixed(1)} ms`;
+      frameCount = 0;
+      frameWindowStart = timestamp;
+      maximumFrameMs = 0;
+    }
+    updateDebug(timestamp);
+  },
+  1 / 60,
+  5,
+  (error, consecutiveErrors) => {
+    enableSafeMode(error instanceof Error ? error.message : 'render loop error');
+    if (consecutiveErrors >= 5) {
+      showRenderFailure(
+        'El juego encontró un error repetido al dibujar la escena. Recarga la página o abre el enlace con ?safe=1.',
+      );
+    }
+  },
+);
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -1490,6 +1594,7 @@ async function initializeWorld(): Promise<void> {
   for (const vehicle of vehicles) loadVehicleVisual(vehicle);
   statusLabel.textContent = 'Ciudad lista · WASD camina · clic captura el ratón';
   document.getElementById('loading-screen')?.classList.add('is-hidden');
+  worldReady = true;
   logger.info('World streaming initialized', { region: requestedWorld, stepHz: 60, lods: 3 });
   void initializeNpcs(worldBaseUrl).catch((error: unknown) => {
     agentsLabel.textContent = 'sin red viaria';

@@ -683,3 +683,8 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 - La causa más probable de la pantalla negra persistente es un `index.html` en caché que pide un chunks hasheado ya eliminado; por eso se publican alias de los nombres anteriores con el contenido del bundle actual.
 - La pantalla de carga evita confundir el tiempo de streaming con un fallo, y las metaetiquetas `no-cache` reducen la probabilidad de volver a servir un documento obsoleto.
 - El flujo de Pages usa una única concurrency group; al hacer push a las dos ramas se cancela el run duplicado y queda el despliegue de `main`, que es el que sirve el enlace público.
+
+# Prioridad calidad: render sin pantalla negra (2026-11-30)
+
+- Un error en cualquier sistema o en el render detenía `requestAnimationFrame` sin dejar rastro; ahora el bucle informa y sigue, y solo muestra un aviso tras cinco fallos consecutivos.
+- El modo de compatibilidad se activa solo ante errores, una muestra sostenida de píxeles negros o `?safe=1`; cambia el composer por `renderer.render`, desactiva sombras y timer queries, y mantiene la misma escena y cámara.

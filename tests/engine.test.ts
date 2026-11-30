@@ -69,6 +69,37 @@ describe('FixedStepLoop', () => {
     expect(loop.advance(10)).toBe(5);
     expect(ticks).toBe(5);
   });
+
+  it('reports a frame error and still schedules the next frame', () => {
+    const original = globalThis.requestAnimationFrame;
+    let scheduled: FrameRequestCallback | undefined;
+    globalThis.requestAnimationFrame = ((callback: FrameRequestCallback) => {
+      scheduled = callback;
+      return 1;
+    }) as typeof requestAnimationFrame;
+    const errors: number[] = [];
+    let frames = 0;
+    try {
+      const loop = new FixedStepLoop(
+        [],
+        () => {
+          frames += 1;
+          if (frames === 1) throw new Error('render failed');
+        },
+        1 / 60,
+        5,
+        (_error, consecutiveErrors) => errors.push(consecutiveErrors),
+      );
+      loop.start();
+      scheduled?.(performance.now() + 16);
+      expect(errors).toEqual([1]);
+      expect(scheduled).toBeDefined();
+      scheduled?.(performance.now() + 32);
+      expect(errors).toEqual([1]);
+    } finally {
+      globalThis.requestAnimationFrame = original;
+    }
+  });
 });
 
 describe('EventBus', () => {
