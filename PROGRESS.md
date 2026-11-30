@@ -1333,4 +1333,5 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 - `?safe=1` también se normaliza a la vista verificada porque la recuperación automática ya activa el render directo cuando hace falta.
 
 ### Verificación
-- Prettier, lint, typecheck, `npm test` (108/26) y build pasan. Tras el despliegue, el enlace raíz debe terminar en `?debug=1` y servir el mismo bundle que la vista de QA.
+- Prettier, lint, typecheck, `npm test` (108/26) y build pasan. El enlace raíz ya termina en `?debug=1`, pero un `?safe=1` cacheado seguía sirviendo un HTML sin la normalización.
+- `main.ts` aplica la misma normalización desde el bundle, que se publica bajo todos los alias; así incluso un documento cacheado acaba en `?debug=1`. `index-DxjmBvsg.js` se añade a los alias.

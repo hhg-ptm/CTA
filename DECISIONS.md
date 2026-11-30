@@ -693,3 +693,4 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 
 - El enlace raíz y `?safe=1` se normalizan a `?debug=1`, la vista que se ha venido verificando; `?debug=0` queda como salida explícita al modo inmersivo.
 - La normalización ocurre antes del bundle en `index.html`, sin dependencias nuevas y conservando cualquier otro parámetro de cámara o hora.
+- Se repite en `main.ts` porque un `index.html` cacheado no contiene el script inline; el bundle aliado es la única capa que puede corregir esas entradas antiguas.

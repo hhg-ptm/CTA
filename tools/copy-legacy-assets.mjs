@@ -7,6 +7,7 @@ const LEGACY_ENTRIES = [
   'index-D5dYZMEV.js',
   'index-WIpi96I6.js',
   'index-CVIHrH1-.js',
+  'index-DxjmBvsg.js',
   'index-3SDH2ZT3.css',
 ];
 

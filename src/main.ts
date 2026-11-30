@@ -98,6 +98,13 @@ requiredElement<HTMLElement>('#balance-label').textContent = t('hud.balance');
 requiredElement<HTMLElement>('#wanted-label').textContent = t('hud.wanted');
 requiredElement<HTMLElement>('#controls-hint').textContent = t('controls.hint');
 const query = new URLSearchParams(window.location.search);
+// A cached index.html may still lack the inline normalization. The hashed entry is aliased,
+// so enforce the same verified view here as well and drop the old safe-only shortcut.
+if (!query.has('debug')) {
+  query.delete('safe');
+  query.set('debug', '1');
+  window.location.replace(`${window.location.pathname}?${query.toString()}${window.location.hash}`);
+}
 const debugMode = query.get('debug') === '1';
 if (debugMode) {
   debugPanel.classList.remove('is-hidden');
