@@ -625,3 +625,8 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 
 - Los mapas PBR se derivan en navegador del atlas ya existente: añaden volumen a fachadas, vegetación y mobiliario sin regenerar 72 GLB ni aumentar draw calls; se prefieren antes que subdivuir geometría.
 - La emisión nocturna se codifica en las celdas de cristal y farola del mismo atlas y se activa desde `ChunkManager.setNight()`, de modo que respeta el ciclo día/noche sin luces dinámicas adicionales.
+
+# Prioridad calidad: detalle de fachada (2026-11-30)
+
+- Se hornea el patrón en el atlas de base y se deriva el normal en navegador: incrustarlo en los 72 GLB añadía ~4,7 MB sin una ganancia visual adicional medible en las vistas fijas.
+- Se conservan UV, materiales y triángulos; el cambio es puramente de textura, así que no altera LOD, FPS ni draw calls.

@@ -31,18 +31,41 @@ function toCanvas(
   return ctx;
 }
 
+function luminanceOf(
+  texture: THREE.Texture,
+): { data: Float32Array; width: number; height: number } | undefined {
+  const image = texture.image as CanvasImageSource | undefined;
+  if (!image) return undefined;
+  const width = texture.image.width as number;
+  const height = texture.image.height as number;
+  if (!width || !height) return undefined;
+  const ctx = toCanvas(image, width, height);
+  if (!ctx) return undefined;
+  const pixels = ctx.getImageData(0, 0, width, height).data;
+  const data = new Float32Array(width * height);
+  for (let index = 0; index < data.length; index += 1) {
+    const offset = index * 4;
+    data[index] =
+      ((pixels[offset] ?? 0) * 0.2126 +
+        (pixels[offset + 1] ?? 0) * 0.7152 +
+        (pixels[offset + 2] ?? 0) * 0.0722) /
+      255;
+  }
+  return { data, width, height };
+}
+
 /** Neighbour index clamped to the current swatch so cell borders never bleed. */
-function neighbourX(x: number, step: number, width: number): number {
+function neighbourX(x: number, step: number, width: number, cell: number): number {
   const next = x + step;
   if (next < 0 || next >= width) return x;
-  if (Math.floor(next / CELL) !== Math.floor(x / CELL)) return x;
+  if (Math.floor(next / cell) !== Math.floor(x / cell)) return x;
   return next;
 }
 
-function neighbourY(y: number, step: number, height: number): number {
+function neighbourY(y: number, step: number, height: number, cell: number): number {
   const next = y + step;
   if (next < 0 || next >= height) return y;
-  if (Math.floor(next / CELL) !== Math.floor(y / CELL)) return y;
+  if (Math.floor(next / cell) !== Math.floor(y / cell)) return y;
   return next;
 }
 
@@ -60,66 +83,80 @@ function makeTexture(
   return texture;
 }
 
+/** Derive a normal map from an atlas that already carries baked surface detail. */
+export function deriveAtlasNormalMap(
+  source: THREE.Texture,
+  cellSize: number,
+  strength: number,
+): THREE.CanvasTexture | undefined {
+  const luminance = luminanceOf(source);
+  if (!luminance) return undefined;
+  const { data, width, height } = luminance;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return undefined;
+  const pixels = ctx.createImageData(width, height);
+
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const left = neighbourX(x, -1, width, cellSize);
+      const right = neighbourX(x, 1, width, cellSize);
+      const top = neighbourY(y, -1, height, cellSize);
+      const bottom = neighbourY(y, 1, height, cellSize);
+      const dx = (data[y * width + right] ?? 0) - (data[y * width + left] ?? 0);
+      const dy = (data[bottom * width + x] ?? 0) - (data[top * width + x] ?? 0);
+      const nx = -dx * strength;
+      const ny = -dy * strength;
+      const inv = 1 / Math.hypot(nx, ny, 1);
+      const offset = (y * width + x) * 4;
+      pixels.data[offset] = Math.round((nx * inv * 0.5 + 0.5) * 255);
+      pixels.data[offset + 1] = Math.round((ny * inv * 0.5 + 0.5) * 255);
+      pixels.data[offset + 2] = Math.round((inv * 0.5 + 0.5) * 255);
+      pixels.data[offset + 3] = 255;
+    }
+  }
+  ctx.putImageData(pixels, 0, 0);
+  return makeTexture(canvas, source, THREE.NoColorSpace);
+}
+
 /** Add normal, roughness and night-emissive detail derived from the shared atlas. */
 export function applyKitPbr(material: THREE.MeshStandardMaterial): KitNightController | undefined {
   const map = material.map;
-  if (!map) return undefined;
-  const image = map.image as CanvasImageSource | undefined;
-  if (!image || material.normalMap || material.roughnessMap) return undefined;
-  const width = map.image.width as number;
-  const height = map.image.height as number;
-  if (!width || !height) return undefined;
+  if (!map || material.normalMap || material.roughnessMap) return undefined;
+  const normalMap = deriveAtlasNormalMap(map, CELL, NORMAL_STRENGTH);
+  if (!normalMap) return undefined;
+  const luminance = luminanceOf(map);
+  if (!luminance) return undefined;
+  const { data, width, height } = luminance;
 
-  const sourceCtx = toCanvas(image, width, height);
-  if (!sourceCtx) return undefined;
-  const pixels = sourceCtx.getImageData(0, 0, width, height).data;
-  const luminance = new Float32Array(width * height);
-  for (let index = 0; index < luminance.length; index += 1) {
-    const offset = index * 4;
-    luminance[index] =
-      ((pixels[offset] ?? 0) * 0.2126 +
-        (pixels[offset + 1] ?? 0) * 0.7152 +
-        (pixels[offset + 2] ?? 0) * 0.0722) /
-      255;
-  }
-
-  const normalCanvas = document.createElement('canvas');
   const roughCanvas = document.createElement('canvas');
   const emissiveCanvas = document.createElement('canvas');
-  normalCanvas.width = roughCanvas.width = emissiveCanvas.width = width;
-  normalCanvas.height = roughCanvas.height = emissiveCanvas.height = height;
-  const normalCtx = normalCanvas.getContext('2d');
+  roughCanvas.width = emissiveCanvas.width = width;
+  roughCanvas.height = emissiveCanvas.height = height;
   const roughCtx = roughCanvas.getContext('2d');
   const emissiveCtx = emissiveCanvas.getContext('2d');
-  if (!normalCtx || !roughCtx || !emissiveCtx) return undefined;
-  const normalPixels = normalCtx.createImageData(width, height);
+  if (!roughCtx || !emissiveCtx) return undefined;
   const roughPixels = roughCtx.createImageData(width, height);
   const emissivePixels = emissiveCtx.createImageData(width, height);
 
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       const index = y * width + x;
-      const left = neighbourX(x, -1, width);
-      const right = neighbourX(x, 1, width);
-      const top = neighbourY(y, -1, height);
-      const bottom = neighbourY(y, 1, height);
-      const dx = (luminance[y * width + right] ?? 0) - (luminance[y * width + left] ?? 0);
-      const dy = (luminance[bottom * width + x] ?? 0) - (luminance[top * width + x] ?? 0);
-      const nx = -dx * NORMAL_STRENGTH;
-      const ny = -dy * NORMAL_STRENGTH;
-      const inv = 1 / Math.hypot(nx, ny, 1);
-      const offset = index * 4;
-      normalPixels.data[offset] = Math.round((nx * inv * 0.5 + 0.5) * 255);
-      normalPixels.data[offset + 1] = Math.round((ny * inv * 0.5 + 0.5) * 255);
-      normalPixels.data[offset + 2] = Math.round((inv * 0.5 + 0.5) * 255);
-      normalPixels.data[offset + 3] = 255;
-
+      const left = neighbourX(x, -1, width, CELL);
+      const right = neighbourX(x, 1, width, CELL);
+      const top = neighbourY(y, -1, height, CELL);
+      const bottom = neighbourY(y, 1, height, CELL);
+      const dx = (data[y * width + right] ?? 0) - (data[y * width + left] ?? 0);
+      const dy = (data[bottom * width + x] ?? 0) - (data[top * width + x] ?? 0);
       const relief = Math.min(0.14, Math.abs(dx) + Math.abs(dy));
       const roughness = Math.max(
         0.35,
-        Math.min(0.92, 0.58 + (0.5 - (luminance[index] ?? 0.5)) * 0.28 + relief),
+        Math.min(0.92, 0.58 + (0.5 - (data[index] ?? 0.5)) * 0.28 + relief),
       );
       const byte = Math.round(roughness * 255);
+      const offset = index * 4;
       roughPixels.data[offset] = byte;
       roughPixels.data[offset + 1] = byte;
       roughPixels.data[offset + 2] = byte;
@@ -128,7 +165,7 @@ export function applyKitPbr(material: THREE.MeshStandardMaterial): KitNightContr
       const swatch = (ATLAS_ROWS - 1 - Math.floor(y / CELL)) * 8 + Math.floor(x / CELL);
       const warm = swatch === WARM_SHOP_GLASS || swatch === LAMP_GLOW;
       const cool = swatch === COOL_BALCONY_GLASS || swatch === SKY_GLASS;
-      const energy = 0.55 + (luminance[index] ?? 0.5) * 0.45;
+      const energy = 0.55 + (data[index] ?? 0.5) * 0.45;
       emissivePixels.data[offset] = warm
         ? Math.round(255 * energy)
         : cool
@@ -147,10 +184,9 @@ export function applyKitPbr(material: THREE.MeshStandardMaterial): KitNightContr
       emissivePixels.data[offset + 3] = 255;
     }
   }
-  normalCtx.putImageData(normalPixels, 0, 0);
   roughCtx.putImageData(roughPixels, 0, 0);
   emissiveCtx.putImageData(emissivePixels, 0, 0);
-  material.normalMap = makeTexture(normalCanvas, map, THREE.NoColorSpace);
+  material.normalMap = normalMap;
   material.roughnessMap = makeTexture(roughCanvas, map, THREE.NoColorSpace);
   material.emissiveMap = makeTexture(emissiveCanvas, map, THREE.SRGBColorSpace);
   material.emissive.set(0xffffff);

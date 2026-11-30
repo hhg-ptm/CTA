@@ -1214,3 +1214,12 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier (3 TS), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `ce0855d`: calle 3,8 % >10, plaza nocturna 0,2 % >10; sin errores ni recorte. GPU 6,6 ms de día y 6,6 ms de noche.
+
+## Sesión intensiva 10 - Detalle PBR de fachadas
+
+### Hecho
+- El atlas de edificios hornea juntas de piedra, ladrillo, teja, madera y vegetación; `deriveAtlasNormalMap()` calcula el normal en navegador desde ese mismo atlas, sin una cuarta textura en cada GLB.
+- Se mantienen 2 materiales y triángulos por LOD; `models/buildings` queda en 8,55 MB frente a 10,26 MB de la variante con normal embebido.
+
+### Verificación
+- Prettier, lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `7cacc71`: calle 2,3 % >10, plaza nocturna 0,3 % >10, aéreo 1,9 % >10; sin errores ni recorte. GPU 8,1/4,4/5,7 ms.

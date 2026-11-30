@@ -76,8 +76,81 @@ def cell_uv_bounds(col: int, row: int, inset_frac: float = 0.22) -> tuple[float,
     return u0, u1, v0, v1
 
 
+STONE_SWATCHES = frozenset({
+    "wall_casco_stone", "wall_casco_lime", "wall_plinth_granite", "wall_palace_granite",
+    "wall_civic_limestone", "trim_stone_warm", "sidewalk_stone", "curb_granite",
+    "wall_modern_sand", "wall_modern_coral", "wall_modern_slate", "wall_shop_sage",
+    "wall_shop_cream", "wall_chalet_peach", "trim_ivory", "roof_gravel",
+})
+BRICK_SWATCHES = frozenset({"wall_brick_terracotta"})
+TILE_SWATCHES = frozenset({
+    "roof_terracotta", "roof_terracotta_ridge", "roof_plum_slate", "roof_plum_rib",
+    "wall_casco_ochre", "wall_shop_cream", "trim_dark_concrete",
+})
+WOOD_SWATCHES = frozenset({"wood_cedar", "wood_olive", "wood_cream"})
+FOLIAGE_SWATCHES = frozenset({
+    "foliage_bright", "foliage_deep", "flower_pink", "flower_gold", "bark", "nest_twig",
+})
+METAL_SWATCHES = frozenset({
+    "metal_bronze", "metal_iron", "metal_steel", "metal_gold_sign", "metal_copper",
+})
+
+
+def _hash(a: int, b: int) -> int:
+    return (a * 73856093 ^ b * 19349663) & 0xFFFFFFFF
+
+
+def _swatch_rgb(
+    name: str,
+    spec: dict[str, object],
+    u: float,
+    v: float,
+    grain: float,
+) -> tuple[int, int, int]:
+    """Deterministic close-range structure for the flat palette swatches."""
+    base_r, base_g, base_b = _parse_hex(str(spec["color"]))
+
+    def shaded(factor: float, offset: float = 0.0) -> tuple[int, int, int]:
+        return (
+            int(max(0, min(255, base_r * factor + offset + 0.5))),
+            int(max(0, min(255, base_g * factor + offset + 0.5))),
+            int(max(0, min(255, base_b * factor + offset + 0.5))),
+        )
+
+    if name in STONE_SWATCHES:
+        course = int(v * 4)
+        staggered = (u + (0.5 if course % 2 else 0.0)) % 1.0
+        joint = (v * 4) % 1.0 < 0.05 or (staggered * 3) % 1.0 < 0.035
+        tint = 0.94 + ((_hash(course, int(staggered * 3)) & 7) / 7) * 0.09
+        return shaded((0.76 if joint else 1.0) * tint, grain * 0.35)
+    if name in BRICK_SWATCHES:
+        course = int(v * 9)
+        staggered = (u + (0.5 if course % 2 else 0.0)) % 1.0
+        joint = (v * 9) % 1.0 < 0.06 or (staggered * 4) % 1.0 < 0.04
+        tint = 0.9 + ((_hash(course, int(staggered * 4)) & 7) / 7) * 0.15
+        return shaded((0.7 if joint else 1.0) * tint, grain * 0.3)
+    if name in TILE_SWATCHES:
+        rib = math.sin(u * math.pi * 12.0) * 0.055
+        seam = -0.04 if (v * 5) % 1.0 < 0.05 else 0.0
+        return shaded(1.0 + rib + seam, grain * 0.3)
+    if name in WOOD_SWATCHES:
+        streak = math.sin(u * math.pi * 14.0) * 0.05 + math.sin(v * math.pi * 3.0) * 0.015
+        return shaded(1.0 + streak, grain * 0.3)
+    if name in FOLIAGE_SWATCHES:
+        speckle = ((_hash(int(u * 16), int(v * 16)) & 15) / 15 - 0.5) * 0.12
+        return shaded(1.0 + speckle, grain * 0.5)
+    if name in METAL_SWATCHES:
+        brush = math.sin(v * math.pi * 48.0) * 0.025
+        return shaded(1.0 + brush, grain * 0.2)
+    if name in GLASS_SWATCHES and name != "lamp_glow":
+        sheen = 0.12 if 0.24 < (u + v) * 0.5 < 0.36 else 0.0
+        gradient = (1.0 - v) * 0.06
+        return shaded(1.0 + sheen, (sheen + gradient) * 70.0)
+    return shaded(1.0 + math.sin(u * 7.0 + v * 3.0) * 0.012, grain * 0.45)
+
+
 def write_atlas_textures(out_dir: Path) -> tuple[Path, Path, Path, dict[str, tuple[int, int]]]:
-    """Write BaseColor (sRGB), MetallicRoughness (Linear G=roughness, B=metallic), and Emissive PNGs."""
+    """Write BaseColor, MetallicRoughness and Emissive PNGs with baked swatch detail."""
     out_dir.mkdir(parents=True, exist_ok=True)
     coords = build_swatch_coords()
     by_cell = {cell: (name, PALETTE_SPECS[name]) for name, cell in coords.items()}
@@ -99,16 +172,16 @@ def write_atlas_textures(out_dir: Path) -> tuple[Path, Path, Path, dict[str, tup
                 em_buf[idx : idx + 4] = bytes((0, 0, 0, 255))
                 continue
 
-            _, spec = entry
-            r, g, b = _parse_hex(str(spec["color"]))
+            name, spec = entry
+            u = (px % CELL_PX) / max(1, CELL_PX - 1)
+            v = (uv_y % CELL_PX) / max(1, CELL_PX - 1)
+            grain = (((_hash(uv_y, px) >> 16) & 255) / 255.0 - 0.5) * 0.04
+            r, g, b = _swatch_rgb(name, spec, u, v, grain)
             rough_byte = int(max(0.0, min(1.0, float(spec["roughness"]))) * 255.0 + 0.5)
             metal_byte = int(max(0.0, min(1.0, float(spec["metallic"]))) * 255.0 + 0.5)
 
-            base_buf[idx] = r
-            base_buf[idx + 1] = g
-            base_buf[idx + 2] = b
+            base_buf[idx : idx + 3] = bytes((r, g, b))
             base_buf[idx + 3] = 255
-
             mr_buf[idx] = 0
             mr_buf[idx + 1] = rough_byte
             mr_buf[idx + 2] = metal_byte
