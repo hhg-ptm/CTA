@@ -650,3 +650,8 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 
 - La sombra del peatón reutiliza el decal compartido y se agrupa en un solo `InstancedMesh`; no se crea una malla por agente ni se tocan sus posiciones OSM.
 - El contador sigue el máximo de instancias usadas, pero cada liberación deja una matriz de escala cero: ahorra dibujo sin dejar rastros visibles.
+
+# Prioridad calidad: zócalo de edificios (2026-11-30)
+
+- La banda se deriva solo de los `footprints` de `BuiltBuildingChunk`; el degradado compartido evita luces, sombras reales y assets nuevos.
+- Se dibuja una malla por chunk con `polygonOffset` y altura muestreada del terreno; permanece visible en todos los LOD porque los edificios nunca desaparecen por completo.

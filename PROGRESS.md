@@ -1259,3 +1259,11 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier, lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `0dc6a09`: calle 1,3 % >10, plaza nocturna 0,1 % >10, aéreo 0,3 % >10; sin errores ni recorte. GPU 7,3/5,7/5,5 ms.
+
+## Sesión intensiva 15 - Zócalo de edificios
+
+### Hecho
+- `building-footprint-shadows.ts` genera una banda degradada por chunk desde los `footprints` reales; `ChunkManager` la mantiene viva en todos los LOD y libera su geometría al descargar el chunk.
+
+### Verificación
+- Prettier, lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `634df80`: calle 1,1 % >10, plaza nocturna 0,2 % >10, aéreo 0,4 % >10; sin errores ni recorte. GPU 8,6/7,5/5,5 ms.

@@ -7,6 +7,7 @@ import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { buildChunkBorderGeometry } from './chunk-debug';
 import { ChunkDebugOverlays } from './debug-overlays';
 import { BuildingRenderer } from './building-renderer';
+import { createFootprintShadowMesh } from './building-footprint-shadows';
 import {
   BlenderBuildingRenderer,
   type BlenderChunkLod2Batch,
@@ -137,6 +138,7 @@ interface ChunkRecord {
   meshes?: THREE.Mesh[];
   buildingMeshes?: THREE.Mesh[][];
   buildingDetailMeshes?: THREE.Mesh[][];
+  footprintShadowMesh?: THREE.Mesh;
   roadPropMeshes?: THREE.Mesh[][];
   blenderCells?: BlenderQuadrantCell[];
   blenderLod2Batch?: BlenderChunkLod2Batch;
@@ -990,6 +992,12 @@ export class ChunkManager {
         mesh.visible = true;
         this.scene.add(mesh);
       }
+      // Buildings remain drawn at every chunk LOD, so the footprint band follows
+      // the chunk instead of swapping geometry with the building detail level.
+      const footprintShadowMesh = item.result.buildings
+        ? createFootprintShadowMesh(item.result.buildings.footprints, item.result, centerX, centerZ)
+        : undefined;
+      if (footprintShadowMesh) this.scene.add(footprintShadowMesh);
       const blenderCells = this.blenderBuildings.isReady
         ? this.blenderBuildings.createQuadrantCells(item.result.buildings, record.entry.bounds)
         : [];
@@ -1005,6 +1013,7 @@ export class ChunkManager {
       record.meshes = meshes;
       record.buildingMeshes = buildingMeshes;
       record.buildingDetailMeshes = buildingDetailMeshes;
+      record.footprintShadowMesh = footprintShadowMesh;
       record.blenderCells = blenderCells;
       record.blenderLod2Batch = blenderLod2Batch;
       record.blenderLod2InScene = false;
@@ -1039,7 +1048,12 @@ export class ChunkManager {
           item.result.buildings.colliderIndices.byteLength
         : 0;
       record.memoryBytes =
-        byteSize([...meshes, ...decorationMeshes, ...buildingMeshes.flat()]) +
+        byteSize([
+          ...meshes,
+          ...decorationMeshes,
+          ...buildingMeshes.flat(),
+          ...(footprintShadowMesh ? [footprintShadowMesh] : []),
+        ]) +
         item.result.heights.byteLength +
         roadDataBytes +
         buildingDataBytes;
@@ -1256,6 +1270,10 @@ export class ChunkManager {
           if (mesh.geometry.userData.sharedGeometry !== true) mesh.geometry.dispose();
         }
       }
+    }
+    if (record.footprintShadowMesh) {
+      this.scene.remove(record.footprintShadowMesh);
+      record.footprintShadowMesh.geometry.dispose();
     }
     if (record.blenderCells) {
       for (const cell of record.blenderCells) {
