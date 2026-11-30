@@ -560,3 +560,38 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 # Resplandor solar direccional del crepúsculo (2026-11-29)
 
 - El gradiente del cielo se calienta hacia la posición real del sol solo durante el crepúsculo (21,7 % de píxeles >10 a las 19 h). Sin texturas, assets ni dependencias nuevas.
+
+# Linterna nocturna del personaje (2026-11-29)
+
+- Se añaden una bombilla emisiva y un halo degradado que siguen al jugador de noche (7,8 % de píxeles >10, GPU ~5,2 ms). Se descartó una `PointLight` real por su coste (~17 ms) y ventanas GLB adicionales por ser imperceptibles (0,7 %).
+
+# Deslumbramiento diurno atenuado (2026-11-29)
+
+- El bloom de día baja de 0,48 a 0,22 (50,0 % de píxeles >10, luminancia 130→118) para quitar el brillo cegante de las fachadas acristaladas; el de noche no cambia. Modificar el `specularIntensity` del GLB fue imperceptible (0,0 %), así que se descartó.
+
+# Color saturado global (2026-11-29)
+
+- Un `ShaderPass` de Three.js eleva la saturación a 1,5 antes del `OutputPass`: 47,8 % de píxeles >10 y saturación media 43→64 sin subir el recorte. Sin assets ni dependencias nuevas. Se descartaron bajar la exposición a 0,88 (solo oscurecía) y ACES (reducía la saturación a 29,5).
+
+# Dirección poly y oclusión ambiental (2026-11-29)
+
+- El usuario elige high-poly en navegador con presupuestos de tris/carga relajados. `GTAOPass` añade profundidad a fachadas sin assets nuevos: 13,1 % de píxeles >10 de día y 25,1 % de noche, coste GPU ~+2 ms. Se descartó ampliar los radios LOD (0,3 %).
+
+# Reflejos IBL diurnos (2026-11-30)
+
+- PMREM del cielo real con intensidad 0,35 da reflejos PBR a cristales, pintura y piedra (64,4 % de píxeles >10 de día, recorte 0,2 %). Se retira de noche: el mapa está horneado con luz diurna y aclaraba las calles. Sin assets ni dependencias nuevas.
+
+# Prioridad calidad: LOD y variedad (2026-11-30)
+
+- Con la dirección high-poly, ampliar LOD0/LOD1 a 70/170 m (wide 110/250) da detalle arquitectónico real en la vista aérea (51,2 % >10) con 58 fps y ~6 ms GPU; no toca geografía ni datos OSM.
+- La multitud usa 9 variantes deterministas por slot: más variedad visual sin nuevos GLB ni asignaciones por fotograma. Las fachadas comerciales reutilizan GLB `citykit` ya atribuidos en `ATTRIBUTION.md`.
+
+# Prioridad calidad: arbolado y noche (2026-11-30)
+
+- La dirección high-poly permite 3008 tris en árboles LOD0 (antes 376) con troncos de 12 lados y copas multinivel; el GLB sigue siendo original generado por `tools/generate_citykit.py` y LOD1 se mantiene ligero (232 tris). El A/B fijo muestra 4,4 % de píxeles >10 y 80 fps, sin recorte nuevo.
+- El vidrio LOD2 y los materiales del Cáceres GT siguen el mismo ciclo día/noche que el resto de la escena, con intensidades/emisivos estables (sin recrear materiales ni recompilar shaders). Se sincronizan también los vehículos que cargan su GLB después del cambio de hora.
+
+# Prioridad calidad: disciplina de tráfico (2026-11-30)
+
+- España circula por la derecha: los coches se desplazan hasta 1,6 m a la derecha solo cuando OSM mapea dos o más carriles en su sentido; las calles históricas de un carril conservan el eje. El desplazamiento se interpola ~0,25 s y vuelve al centro si la prueba de huella detecta una fachada, sin inventar geografía ni colisionadores.
+- La reserva de cruces se libera al entrar en el siguiente arco, no a los 2,5 s fijos; desaparecen las paradas fantasma sin coste medible en NPC-AI (0,4-0,5 ms).

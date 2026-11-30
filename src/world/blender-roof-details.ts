@@ -118,9 +118,12 @@ export function buildBlenderRoofDetails(
 type FacadeDetailKind =
   | 'portal_casco'
   | 'portal_modern'
+  | 'shopfront_awning'
+  | 'industrial_door'
   | 'balcony'
   | 'balcony_modern'
   | 'pilaster_corner'
+  | 'corner_turret'
   | 'heraldic_crest';
 
 interface MutableFacadeBatch {
@@ -138,12 +141,24 @@ const HISTORIC_KEYS: ReadonlySet<BlenderModelKey> = new Set<BlenderModelKey>([
   '06_casco_palace',
 ]);
 
+const COMMERCIAL_KEYS: ReadonlySet<BlenderModelKey> = new Set<BlenderModelKey>([
+  '02_modern_residential',
+  '02b_modern_setback',
+  '04_commercial',
+  '07_midrise_residential',
+  '07b_midrise_gabled',
+  '07c_midrise_attic',
+]);
+
 const FACADE_CAPS: Readonly<Record<FacadeDetailKind, number>> = {
   portal_casco: 220,
   portal_modern: 220,
+  shopfront_awning: 240,
+  industrial_door: 96,
   balcony: 320,
   balcony_modern: 320,
   pilaster_corner: 96,
+  corner_turret: 96,
   heraldic_crest: 64,
 };
 
@@ -177,15 +192,16 @@ export function buildBlenderFacadeDetails(
     const spec = BLENDER_MODEL_SPECS[placement.modelKey];
     if (!spec) continue;
     const historic = HISTORIC_KEYS.has(placement.modelKey);
+    const hash = stableBuildingHash(placement.buildingId);
     const cos = Math.cos(placement.heading);
     const sin = Math.sin(placement.heading);
     const width = spec.nominalWidthMeters * placement.scaleX;
     const depth = spec.nominalDepthMeters * placement.scaleZ;
     const height = spec.nominalHeightMeters * placement.scaleY;
     const frontZ = depth * 0.5 + 0.16;
-    const toWorld = (localX: number): readonly [number, number] => [
-      placement.x + localX * cos + frontZ * sin,
-      placement.z - localX * sin + frontZ * cos,
+    const toWorld = (localX: number, localZ = frontZ): readonly [number, number] => [
+      placement.x + localX * cos + localZ * sin,
+      placement.z - localX * sin + localZ * cos,
     ];
 
     const [portalX, portalZ] = toWorld(0);
@@ -198,10 +214,34 @@ export function buildBlenderFacadeDetails(
       1,
     );
 
+    // Commercial modules reuse the front plane: awnings fill the bays, with one optional service bay.
+    if (COMMERCIAL_KEYS.has(placement.modelKey)) {
+      const serviceDoor = placement.modelKey === '04_commercial' && hash % 4 === 0;
+      const awningBays = serviceDoor ? 2 : Math.min(3, Math.max(2, Math.round(width / 4.8)));
+      const shopScale = Math.min(1.15, Math.max(0.82, height / spec.floors / 3.4));
+      for (let bay = 0; bay < awningBays; bay += 1) {
+        if (serviceDoor && bay === awningBays - 1) continue;
+        const [x, z] = toWorld(-width * 0.36 + (width * 0.72 * bay) / (awningBays - 1));
+        push('shopfront_awning', x, placement.y - 0.04, z, placement.heading, shopScale);
+      }
+      if (serviceDoor) {
+        const [x, z] = toWorld(width * 0.36);
+        push('industrial_door', x, placement.y - 0.04, z, placement.heading, shopScale);
+      }
+    }
+
     if (historic) {
+      const turretSide = hash % 2 === 0 ? 1 : -1;
+      const turretCorner = hash % 3 === 0;
       for (const side of [-1, 1] as const) {
+        if (turretCorner && side === turretSide) continue;
         const [x, z] = toWorld(side * width * 0.46);
         push('pilaster_corner', x, placement.y, z, placement.heading, 1);
+      }
+      if (turretCorner) {
+        const [x, z] = toWorld(turretSide * width * 0.5);
+        const turretScale = Math.min(1.2, Math.max(0.8, height / 12));
+        push('corner_turret', x, placement.y, z, placement.heading, turretScale);
       }
       if (spec.floors >= 2) {
         const [x, z] = toWorld(0);

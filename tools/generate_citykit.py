@@ -408,45 +408,59 @@ def build_street_lamp_modern(bm: bmesh.types.BMesh, uv: bmesh.types.BMLayerItem,
 
 
 def build_tree_deciduous(bm: bmesh.types.BMesh, uv: bmesh.types.BMLayerItem, lod: int) -> None:
-    sides = 7 if lod == 0 else 5
-    add_cylinder(bm, uv, (0, 0, 1.55), 0.32, 0.19, 3.10, sides, SW_BARK)
-    add_cylinder(bm, uv, (0.40, 0, 2.95), 0.11, 0.06, 1.35, 5, SW_BARK, (0, 0.62, 0))
-    add_cylinder(bm, uv, (-0.36, 0.10, 2.88), 0.11, 0.06, 1.25, 5, SW_BARK, (0, -0.62, 0))
-    detail = 2 if lod == 0 else 1
+    # Denser canopy and a rounder trunk keep street trees credible at close range.
+    sides = 12 if lod == 0 else 7
+    branch_sides = 8 if lod == 0 else 5
+    add_cylinder(bm, uv, (0, 0, 1.55), 0.34, 0.20, 3.10, sides, SW_BARK)
+    add_cylinder(bm, uv, (0.40, 0, 2.95), 0.12, 0.06, 1.35, branch_sides, SW_BARK, (0, 0.62, 0))
+    add_cylinder(bm, uv, (-0.36, 0.10, 2.88), 0.12, 0.06, 1.25, branch_sides, SW_BARK, (0, -0.62, 0))
+    add_cylinder(bm, uv, (0.05, 0.28, 3.10), 0.09, 0.05, 1.10, branch_sides, SW_BARK, (0.35, -0.15, 0))
+    detail = 4 if lod == 0 else 2
+    small = 3 if lod == 0 else 1
     add_ico(bm, uv, (0, 0, 4.55), 1.85, detail, SW_LEAVES_FRESH, (1.06, 1.02, 0.92))
-    add_ico(bm, uv, (0.92, 0.24, 4.02), 1.24, detail, SW_LEAVES_LIGHT)
-    add_ico(bm, uv, (-0.82, -0.34, 4.12), 1.18, detail, SW_LEAVES_FRESH)
+    add_ico(bm, uv, (0.92, 0.24, 4.02), 1.24, small, SW_LEAVES_LIGHT)
+    add_ico(bm, uv, (-0.82, -0.34, 4.12), 1.18, small, SW_LEAVES_FRESH)
+    add_ico(bm, uv, (0.18, 0.72, 3.96), 1.02, small, SW_LEAVES_FRESH)
+    add_ico(bm, uv, (-0.22, -0.74, 4.32), 0.96, small, SW_LEAVES_LIGHT)
     if lod == 0:
-        add_ico(bm, uv, (0.08, 0.14, 5.70), 1.08, detail, SW_LEAVES_SHRUB)
+        add_ico(bm, uv, (0.08, 0.14, 5.70), 1.08, small, SW_LEAVES_SHRUB)
 
 
 def build_tree_oak(bm: bmesh.types.BMesh, uv: bmesh.types.BMLayerItem, lod: int) -> None:
     # Broad umbrella Mediterranean holm oak ("encina extremeña")
-    sides = 7 if lod == 0 else 5
-    add_cylinder(bm, uv, (0, 0, 1.35), 0.38, 0.24, 2.70, sides, SW_BARK)
-    add_cylinder(bm, uv, (0.64, 0.14, 2.55), 0.14, 0.07, 1.55, 5, SW_BARK, (-0.2, 0.75, 0))
-    add_cylinder(bm, uv, (-0.60, -0.22, 2.50), 0.14, 0.07, 1.48, 5, SW_BARK, (0.2, -0.75, 0))
-    detail = 2 if lod == 0 else 1
+    sides = 12 if lod == 0 else 7
+    branch_sides = 8 if lod == 0 else 5
+    add_cylinder(bm, uv, (0, 0, 1.35), 0.40, 0.25, 2.70, sides, SW_BARK)
+    add_cylinder(bm, uv, (0.64, 0.14, 2.55), 0.15, 0.07, 1.55, branch_sides, SW_BARK, (-0.2, 0.75, 0))
+    add_cylinder(bm, uv, (-0.60, -0.22, 2.50), 0.15, 0.07, 1.48, branch_sides, SW_BARK, (0.2, -0.75, 0))
+    add_cylinder(bm, uv, (0.08, 0.52, 2.65), 0.11, 0.05, 1.35, branch_sides, SW_BARK, (0.42, 0.1, 0))
+    detail = 4 if lod == 0 else 2
+    small = 3 if lod == 0 else 1
     add_ico(bm, uv, (0, 0, 4.05), 2.15, detail, SW_LEAVES_DARK, (1.28, 1.18, 0.68))
-    add_ico(bm, uv, (1.12, 0.28, 3.65), 1.42, detail, SW_LEAVES_LIGHT, (1.15, 1.10, 0.75))
-    add_ico(bm, uv, (-1.05, -0.34, 3.72), 1.36, detail, SW_LEAVES_DARK, (1.15, 1.10, 0.75))
+    add_ico(bm, uv, (1.12, 0.28, 3.65), 1.42, small, SW_LEAVES_LIGHT, (1.15, 1.10, 0.75))
+    add_ico(bm, uv, (-1.05, -0.34, 3.72), 1.36, small, SW_LEAVES_DARK, (1.15, 1.10, 0.75))
+    add_ico(bm, uv, (0.22, 0.86, 3.60), 1.18, small, SW_LEAVES_LIGHT, (1.12, 1.08, 0.72))
+    add_ico(bm, uv, (-0.26, -0.84, 3.82), 1.20, small, SW_LEAVES_DARK, (1.12, 1.08, 0.72))
     if lod == 0:
-        add_ico(bm, uv, (0.0, 0.18, 4.82), 1.30, 1, SW_LEAVES_LIGHT, (1.2, 1.05, 0.65))
+        add_ico(bm, uv, (0.0, 0.18, 4.82), 1.30, small, SW_LEAVES_LIGHT, (1.2, 1.05, 0.65))
 
 
 def build_tree_pine(bm: bmesh.types.BMesh, uv: bmesh.types.BMLayerItem, lod: int) -> None:
-    # Tall tiered Stylized Low Poly cone silhouette (matches foreground pines in Reference)
-    sides = 7 if lod == 0 else 5
-    add_cylinder(bm, uv, (0, 0, 1.15), 0.28, 0.17, 2.30, sides, SW_BARK)
+    # Tiered Mediterranean pine: more radial segments keep the silhouette round up close.
+    sides = 12 if lod == 0 else 7
+    add_cylinder(bm, uv, (0, 0, 1.15), 0.30, 0.18, 2.30, sides, SW_BARK)
+    add_cylinder(bm, uv, (0, 0, 1.85), 1.62, 0.30, 1.70, sides, SW_LEAVES_DARK)
     add_cylinder(bm, uv, (0, 0, 2.75), 1.85, 0.24, 2.25, sides, SW_LEAVES_PINE)
     add_cylinder(bm, uv, (0, 0, 4.20), 1.46, 0.18, 2.05, sides, SW_LEAVES_SHRUB)
     add_cylinder(bm, uv, (0, 0, 5.52), 1.02, 0.04, 1.85, sides, SW_LEAVES_PINE)
+    if lod == 0:
+        add_cylinder(bm, uv, (0, 0, 6.55), 0.58, 0.02, 1.30, sides, SW_LEAVES_DARK)
 
 
 def build_tree_palm(bm: bmesh.types.BMesh, uv: bmesh.types.BMLayerItem, lod: int) -> None:
     # Tall curved Cáceres boulevard palm (~8.5m crown matching Cánovas scales)
     segs = 7 if lod == 0 else 4
-    sides = 6 if lod == 0 else 5
+    sides = 8 if lod == 0 else 5
     for i in range(segs):
         t = i / segs
         lean = math.sin(t * math.pi * 0.65) * 0.42
@@ -456,7 +470,7 @@ def build_tree_palm(bm: bmesh.types.BMesh, uv: bmesh.types.BMLayerItem, lod: int
     crown_x = math.sin(math.pi * 0.65) * 0.42
     crown_z = 0.55 + (segs - 0.5) * 1.10
     add_ico(bm, uv, (crown_x, 0, crown_z), 0.40, 1, SW_BARK)
-    fronds = 8 if lod == 0 else 5
+    fronds = 12 if lod == 0 else 5
     for i in range(fronds):
         ang = (2.0 * math.pi * i) / fronds
         tilt = 0.42 if i % 2 == 0 else 0.72
@@ -472,11 +486,13 @@ def build_tree_palm(bm: bmesh.types.BMesh, uv: bmesh.types.BMLayerItem, lod: int
 
 
 def build_tree_cypress(bm: bmesh.types.BMesh, uv: bmesh.types.BMLayerItem, lod: int) -> None:
-    sides = 7 if lod == 0 else 5
-    add_cylinder(bm, uv, (0, 0, 0.72), 0.20, 0.14, 1.44, 5, SW_BARK)
-    add_cylinder(bm, uv, (0, 0, 2.75), 0.66, 0.54, 2.80, sides, SW_LEAVES_CYPRESS)
-    add_cylinder(bm, uv, (0, 0, 5.10), 0.54, 0.30, 2.25, sides, SW_LEAVES_CYPRESS)
-    add_cylinder(bm, uv, (0, 0, 6.80), 0.30, 0.03, 1.35, sides, SW_LEAVES_DARK)
+    sides = 12 if lod == 0 else 7
+    add_cylinder(bm, uv, (0, 0, 0.72), 0.21, 0.15, 1.44, 7, SW_BARK)
+    add_cylinder(bm, uv, (0, 0, 2.75), 0.68, 0.54, 2.80, sides, SW_LEAVES_CYPRESS)
+    add_cylinder(bm, uv, (0, 0, 5.10), 0.56, 0.30, 2.25, sides, SW_LEAVES_CYPRESS)
+    add_cylinder(bm, uv, (0, 0, 6.80), 0.31, 0.06, 1.35, sides, SW_LEAVES_DARK)
+    if lod == 0:
+        add_cylinder(bm, uv, (0, 0, 7.55), 0.18, 0.02, 0.90, sides, SW_LEAVES_DARK)
 
 
 def build_shrub(bm: bmesh.types.BMesh, uv: bmesh.types.BMLayerItem, lod: int) -> None:

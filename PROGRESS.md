@@ -1093,3 +1093,70 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier (src/world/time-of-day.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=19`, `setView(0,470,0,-2.0,0.18)`): diff medio 5,26, 21,7 % de píxeles >10 y 8,9 % >20; luminancia 82,8 y recorte 0,3 %. Consola sin errores y GPU total ~1,3 ms.
+
+## Vuelta 54 - Linterna nocturna del personaje
+
+### Hecho
+- `src/world/character.ts` y `src/main.ts`: bombilla emisiva y halo de luz degradado siguen al jugador de noche; geometría nueva sin assets ni dependencias.
+
+### Verificación
+- Prettier (2 archivos), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?debug=1&hour=22`, `thirdPersonView(-4.2,72.55)`): diff medio 5,22, 7,8 % de píxeles >10 y 5,5 % >20; luminancia 52,8 y recorte 0,2 %. Consola sin errores y GPU total ~5,2 ms. Descartadas ventanas GLB adicionales (0,7 %) y `PointLight` (coste ~17 ms).
+
+## Vuelta 55 - Deslumbramiento diurno atenuado
+
+### Hecho
+- `src/main.ts`: reduce el bloom diurno de 0,48 a 0,22 para eliminar los reflejos cegantes del cristal; el bloom nocturno sigue en 1,1.
+
+### Verificación
+- Prettier (src/main.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?world=cc-blender-sector&debug=1&hour=14`, `thirdPersonView(-48,-48,2.07,-0.05)`): diff medio 12,03, 50,0 % de píxeles >10 y 17,3 % >20; luminancia 118,3 (antes 130,0) y recorte 0,3 %. Consola sin errores. Descartado tocar el especular del GLB (0,0 % de diff).
+
+## Vuelta 56 - Color saturado global
+
+### Hecho
+- `src/main.ts`: nuevo `ShaderPass` de saturación 1,5 entre bloom y `OutputPass` usando solo Three.js; la ciudad deja de verse grisácea.
+
+### Verificación
+- Prettier (src/main.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (`?world=cc-blender-sector&debug=1&hour=14`, `thirdPersonView(-48,-48,2.07,-0.05)`): diff medio 8,56, 47,8 % de píxeles >10 y 2,4 % >20; saturación media 43,3→64,2, luminancia 118,1 y recorte 0,3 %. De noche 16,5 % >10 y luminancia 54,8. Consola sin errores. Descartados exposure 0,88 (difuminado) y ACES (bajaba la saturación a 29,5).
+
+## Vuelta 57 - Oclusión ambiental GTAO
+
+### Hecho
+- `src/main.ts`: `GTAOPass` de Three.js entre `RenderPass` y bloom (radius 1, thickness 2, intensidad 1) para asentar fachadas y huecos de ventana.
+
+### Verificación
+- Prettier (src/main.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (misma vista diurna): 13,1 % >10, 8,0 % >20, luminancia 118→113, GPU ~8 ms; de noche 25,1 % >10, luminancia 55→50. Consola sin errores. Descartadas GTAO suave (5,0 % >10) y ampliar radios LOD (0,3 %).
+
+## Vuelta 58 - IBL del cielo
+
+### Hecho
+- `src/main.ts`: PMREM del gradiente real del cielo como `scene.environment` (intensidad 0,35), desactivado de noche para no aclarar las calles.
+
+### Verificación
+- Prettier (src/main.ts), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo 1000×700 (misma vista diurna): 64,4 % >10, 33,5 % >20, luminancia 113→127, recorte 0,2 %. De noche solo 5,2 % >10 (luminancia 50→49). Consola sin errores. Descartada intensidad 1 (recorte 6,2 %).
+
+## Sesión intensiva 1 - Ciudad y multitud
+
+### Hecho
+- `npc-models.ts`/`npc-system.ts`: 9 siluetas-atuvio deterministas (3 formas × 3 paletas) con altura/complexión por instancia, sin assets nuevos.
+- `blender-roof-details.ts`: marquesinas comerciales, portón industrial y torrecilla de esquina usando GLB `citykit` ya licenciados; `chunk-manager.ts` amplía LOD0/LOD1 a 70/170 m (wide 110/250); `character.ts` reutiliza `walk` a 1,7× para sprint.
+
+### Verificación
+- Prettier (5 archivos), lint, typecheck, `npm test` (107/26) y build pasan. A/B aéreo fijo: 51,2 % >10, 41,0 % >20 vs IBL; vista de calle 0,9 % >10 y noche 0,3 % (cambio principalmente visible a distancia). Consola sin errores; 58 fps de día / 72 de noche, GPU ~6,1/3,8 ms, sin recorte nuevo.
+
+## Sesión intensiva 2 - Vegetación y noche
+
+### Hecho
+- `tools/generate_citykit.py`: encinas/árboles LOD0 de 376→3008 tris (troncos 12 lados, copas multinivel), pinos, palmeras y cipreses más densos; GLB y manifiesto regenerados con Blender 5.2.
+- `blender-building-renderer.ts`: `setNight` corrige también el vidrio LOD2 (0,45→1,0 con tono cálido); `vehicle.ts`/`main.ts`: faros, intermitentes y pintura del Cáceres GT responden al ciclo día/noche y al freno.
+
+### Verificación
+- Prettier (3 TS), lint, typecheck, `npm test` (107/26, auditoría CityKit actualizada) y build pasan. A/B arbolado fijo (13,190): 4,4 % >10, 1,8 % >20, 80 fps y GPU ~4,9 ms; calle diurna 1,7 % >10 y plaza nocturna 0,9 % >10. Consola sin errores; sin recorte nuevo.
+
+## Sesión intensiva 3 - Tráfico
+
+### Hecho
+- `road-graph.ts` conserva `forwardLanes`/`reverseLanes`; `npc-system.ts` sitúa a los coches en el carril derecho con desplazamiento suavizado, retroceso al centro en vías estrechas y rumbo inicial alineado con el primer arco.
+- La reserva de cruces se libera al entrar en el siguiente arco (antes duraba 2,5 s fijos), también al liberar un agente; el spawn y los colisionadores usan ya la orientación real.
+
+### Verificación
+- Prettier (2 TS), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `9f1261c`: calle 0,8 % >10, plaza nocturna 0,4 % >10, aéreo 3,3 % >10 / 2,3 % >20 (posiciones de tráfico). Sin errores ni recorte; NPC-AI 0,4-0,5 ms y 72/94/31 fps en las tres vistas.

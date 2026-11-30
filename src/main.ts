@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { CameraRig } from './engine/camera-rig';
 import { FixedStepLoop } from './engine/game-loop';
 import { InputManager } from './engine/input-manager';
@@ -210,6 +212,16 @@ const skyMaterial = new THREE.MeshBasicMaterial({
 const sky = new THREE.Mesh(skyGeometry, skyMaterial);
 scene.add(sky);
 
+// Bake the sky gradient into a tiny IBL: PBR glass, paint and stone then pick up
+// direction-dependent reflections instead of reading as flat painted surfaces.
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envScene = new THREE.Scene();
+envScene.add(new THREE.Mesh(skyGeometry, skyMaterial));
+const skyEnvMap = pmrem.fromScene(envScene, 0.04, 1, quality.viewDistance * 3).texture;
+scene.environment = skyEnvMap;
+scene.environmentIntensity = 0.35;
+pmrem.dispose();
+
 // Low-poly daylight clouds travel with the sky dome, adding readable depth
 // above the city without any new asset or texture.
 const cloudGroup = new THREE.Group();
@@ -340,6 +352,11 @@ cameraRig.mode = 'thirdPerson';
 // Soft glow pass: daylight haze and night window bloom share one composer.
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
+// Screen-space contact occlusion settles facades and window recesses into the street scene.
+const gtaoPass = new GTAOPass(scene, camera, window.innerWidth, window.innerHeight);
+gtaoPass.blendIntensity = 1;
+gtaoPass.updateGtaoMaterial({ radius: 1, thickness: 2 });
+composer.addPass(gtaoPass);
 const bloomPass = new UnrealBloomPass(
   new THREE.Vector2(window.innerWidth, window.innerHeight),
   0.48,
@@ -347,6 +364,31 @@ const bloomPass = new UnrealBloomPass(
   0.53,
 );
 composer.addPass(bloomPass);
+// Lift global saturation so the low-poly city reads in full colour instead of a grey haze.
+const saturationPass = new ShaderPass({
+  uniforms: {
+    tDiffuse: { value: null },
+    saturation: { value: 1.5 },
+  },
+  vertexShader: `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: `
+    uniform sampler2D tDiffuse;
+    uniform float saturation;
+    varying vec2 vUv;
+    void main() {
+      vec4 c = texture2D(tDiffuse, vUv);
+      float luma = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
+      gl_FragColor = vec4(mix(vec3(luma), c.rgb, saturation), c.a);
+    }
+  `,
+});
+composer.addPass(saturationPass);
 composer.addPass(new OutputPass());
 const logger = new Logger('world', 'info');
 const character = new Character();
@@ -424,6 +466,8 @@ function modelUrl(path: string): string {
 
 function loadVehicleVisual(vehicle: Vehicle): void {
   if (!chunks) return;
+  // Late spawns must match the current time of day before their GLB materials merge.
+  vehicle.setNight(nightEnabled ?? false);
   void vehicle
     .loadModel(chunks, modelUrl('models/vehicles/caceres-gt.glb'))
     .catch((error: unknown) => {
@@ -1063,18 +1107,23 @@ const loop = new FixedStepLoop([], (interpolation, frameSeconds, timestamp) => {
   timeOfDay.advance(frameSeconds);
   timeOfDay.apply(focus);
   const shouldBeNight = timeOfDay.hour >= 19 || timeOfDay.hour < 7;
+  // The baked map is a daylight capture; night keeps its dark mood without it.
+  const desiredEnvironment = shouldBeNight ? null : skyEnvMap;
+  if (scene.environment !== desiredEnvironment) scene.environment = desiredEnvironment;
   const daylight = Math.max(0, Math.sin(((timeOfDay.hour - 6) / 12) * Math.PI));
   cloudGroup.position.copy(focus);
   cloudGroup.visible = daylight > 0.12;
   cloudMaterial.opacity = 0.62 * Math.min(1, daylight * 1.6);
   const nightFactor = 1 - daylight;
+  character.setLantern(nightFactor > 0.25);
   stars.position.copy(focus);
   stars.visible = nightFactor > 0.15;
   starMaterial.opacity = 0.85 * Math.min(1, nightFactor * 1.4);
   if (chunks && nightEnabled !== shouldBeNight) {
     nightEnabled = shouldBeNight;
     chunks.setNight(shouldBeNight);
-    bloomPass.strength = shouldBeNight ? 1.1 : 0.48;
+    for (const car of vehicles) car.setNight(shouldBeNight);
+    bloomPass.strength = shouldBeNight ? 1.1 : 0.22;
     bloomPass.radius = shouldBeNight ? 0.55 : 0.38;
     bloomPass.threshold = shouldBeNight ? 0.5 : 0.53;
   }

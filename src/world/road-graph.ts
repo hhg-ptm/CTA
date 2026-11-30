@@ -12,6 +12,9 @@ export interface GraphSegment {
   readonly drivable: boolean;
   readonly forwardAllowed: boolean;
   readonly reverseAllowed: boolean;
+  /** OSM lane counts, kept so vehicles can follow the correct side of a way. */
+  readonly forwardLanes: number;
+  readonly reverseLanes: number;
   /** True for a one-way closed OSM way that forms a roundabout. */
   readonly roundabout: boolean;
 }
@@ -166,6 +169,8 @@ export class RoadGraph {
         drivable: raw.laneCount > 0,
         forwardAllowed: raw.forwardAllowed,
         reverseAllowed: raw.reverseAllowed,
+        forwardLanes: raw.forwardLanes,
+        reverseLanes: raw.reverseLanes,
         roundabout,
       };
       const index = this.segments.length;

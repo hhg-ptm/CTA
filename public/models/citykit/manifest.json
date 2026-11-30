@@ -25,48 +25,48 @@
     },
     "tree-lod0": {
       "path": "models/citykit/tree-lod0.glb",
-      "triangles": 376,
-      "bytes": 44932
+      "triangles": 3008,
+      "bytes": 310188
     },
     "tree-lod1": {
       "path": "models/citykit/tree-lod1.glb",
-      "triangles": 108,
-      "bytes": 17968
+      "triangles": 232,
+      "bytes": 29664
     },
     "tree-deciduous-lod0": {
       "path": "models/citykit/tree-deciduous-lod0.glb",
-      "triangles": 376,
-      "bytes": 44952
+      "triangles": 3008,
+      "bytes": 310208
     },
     "tree-deciduous-lod1": {
       "path": "models/citykit/tree-deciduous-lod1.glb",
-      "triangles": 108,
-      "bytes": 17988
+      "triangles": 232,
+      "bytes": 29684
     },
     "tree-oak-lod0": {
       "path": "models/citykit/tree-oak-lod0.glb",
-      "triangles": 316,
-      "bytes": 38944
+      "triangles": 3008,
+      "bytes": 310692
     },
     "tree-oak-lod1": {
       "path": "models/citykit/tree-oak-lod1.glb",
-      "triangles": 108,
-      "bytes": 18168
+      "triangles": 232,
+      "bytes": 29892
     },
     "tree-pine-lod0": {
       "path": "models/citykit/tree-pine-lod0.glb",
-      "triangles": 96,
-      "bytes": 14644
+      "triangles": 264,
+      "bytes": 24676
     },
     "tree-pine-lod1": {
       "path": "models/citykit/tree-pine-lod1.glb",
-      "triangles": 64,
-      "bytes": 12912
+      "triangles": 120,
+      "bytes": 16132
     },
     "tree-palm-lod0": {
       "path": "models/citykit/tree-palm-lod0.glb",
-      "triangles": 352,
-      "bytes": 33548
+      "triangles": 504,
+      "bytes": 43292
     },
     "tree-palm-lod1": {
       "path": "models/citykit/tree-palm-lod1.glb",
@@ -75,13 +75,13 @@
     },
     "tree-cypress-lod0": {
       "path": "models/citykit/tree-cypress-lod0.glb",
-      "triangles": 88,
-      "bytes": 14220
+      "triangles": 200,
+      "bytes": 20444
     },
     "tree-cypress-lod1": {
       "path": "models/citykit/tree-cypress-lod1.glb",
-      "triangles": 64,
-      "bytes": 12984
+      "triangles": 96,
+      "bytes": 14652
     },
     "shrub-lod0": {
       "path": "models/citykit/shrub-lod0.glb",
