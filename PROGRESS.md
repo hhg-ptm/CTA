@@ -1267,3 +1267,30 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier, lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `634df80`: calle 1,1 % >10, plaza nocturna 0,2 % >10, aéreo 0,4 % >10; sin errores ni recorte. GPU 8,6/7,5/5,5 ms.
+
+## Sesión intensiva 16 - Contraste cromático del tráfico
+
+### Hecho
+- `npc-system.ts` reordena `AUTOMOTIVE_PAINTS` y cicla los colores ya presentes al spawnear; conserva el sorteo aleatorio para no desplazar posiciones ni rutas.
+- El tráfico cercano alterna pinturas claras, oscuras y saturadas sin añadir colores, luces ni assets.
+
+### Verificación
+- Prettier, lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `e13af58`: calle 0,9 % >10, plaza nocturna 1,7 % >10 (1,5 % >20), aéreo 0,5 % >10; luminancia y recorte estables; sin errores WebGL.
+
+## Sesión intensiva 17 - Contraste de copas por especie
+
+### Hecho
+- `city-kit.ts` extrae `applyAtlasTints` y multiplica solo las celdas de hoja del atlas compartido que usan los GLB de cada especie OSM.
+- Las copas alternan verde azulado, verde profundo y amarillento sin tocar geometría, posiciones, conteos, LOD, luces ni assets.
+
+### Verificación
+- Prettier, lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `9c3f664`: calle 1,2 % >10, plaza nocturna 0,1 % >10, aéreo 0,6 % >10; píxeles verdes 10,0 % >10 en calle y 8,6 % en aéreo frente a 1,2 %/4,5 % de ruido; luminancia y recorte estables, sin errores WebGL.
+
+## Sesión intensiva 18 - Contraste entre pavimentos
+
+### Hecho
+- `road-materials.ts` separa los estilos OSM ya presentes: asfalto más frío y oscuro, piedra y acera más cálidas/frías según caso, hormigón más frío y tierra más saturada.
+- La roughness sigue el mismo criterio sin nuevas texturas: pavimentos claros más lisos, asfalto y hormigón más mates.
+
+### Verificación
+- Prettier, lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `268b021`: calle 1,7 % >10 (0,3 % >20), plaza nocturna 0,1 % >10, aéreo 0,9 % >10; ruido 0,9 %/0,1 %/0,6 %. Superficies neutras 8,3 % >10 en calle y 4,8 % en aéreo frente a 3,4 %/2,4 % de ruido; luminancia y recorte estables, sin errores WebGL.

@@ -655,3 +655,18 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 
 - La banda se deriva solo de los `footprints` de `BuiltBuildingChunk`; el degradado compartido evita luces, sombras reales y assets nuevos.
 - Se dibuja una malla por chunk con `polygonOffset` y altura muestreada del terreno; permanece visible en todos los LOD porque los edificios nunca desaparecen por completo.
+
+# Prioridad calidad: contraste de tráfico (2026-11-30)
+
+- La asignación cicla solo las 14 pinturas ya presentes; se mantiene el `random()` del spawn para que geometría, posiciones y LOD no cambien.
+- El orden claro/oscuro/saturado mejora la lectura nocturna sin luces ni texturas nuevas; el ruido diurno y aéreo queda en el baseline.
+
+# Prioridad calidad: copas por especie (2026-11-30)
+
+- Con CityKit activo las copas salen del atlas compartido, no de la caché de `road-renderer`; se tiñen sus celdas de hoja (19, 20, 33-37) según las claves OSM ya mapeadas en los GLB.
+- El multiplicador es en destructor y no crea materiales por especie: mantiene el mismo `InstancedMesh`, sombras de contacto y emisivo nocturno.
+
+# Prioridad calidad: pavimentos por estilo (2026-11-30)
+
+- Solo cambian `ROAD_PALETTES` y `ROUGHNESS_LEVEL`; las texturas procedurales, UV, mallas y draw calls son los mismos y `marking` queda intacto.
+- La separación combina temperatura y roughness en vez de subir la luminancia global, para no recortar aceras ni apagar el modo nocturno.
