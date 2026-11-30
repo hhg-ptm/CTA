@@ -590,3 +590,8 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 
 - La dirección high-poly permite 3008 tris en árboles LOD0 (antes 376) con troncos de 12 lados y copas multinivel; el GLB sigue siendo original generado por `tools/generate_citykit.py` y LOD1 se mantiene ligero (232 tris). El A/B fijo muestra 4,4 % de píxeles >10 y 80 fps, sin recorte nuevo.
 - El vidrio LOD2 y los materiales del Cáceres GT siguen el mismo ciclo día/noche que el resto de la escena, con intensidades/emisivos estables (sin recrear materiales ni recompilar shaders). Se sincronizan también los vehículos que cargan su GLB después del cambio de hora.
+
+# Prioridad calidad: disciplina de tráfico (2026-11-30)
+
+- España circula por la derecha: los coches se desplazan hasta 1,6 m a la derecha solo cuando OSM mapea dos o más carriles en su sentido; las calles históricas de un carril conservan el eje. El desplazamiento se interpola ~0,25 s y vuelve al centro si la prueba de huella detecta una fachada, sin inventar geografía ni colisionadores.
+- La reserva de cruces se libera al entrar en el siguiente arco, no a los 2,5 s fijos; desaparecen las paradas fantasma sin coste medible en NPC-AI (0,4-0,5 ms).

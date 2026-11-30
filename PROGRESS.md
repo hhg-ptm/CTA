@@ -1151,3 +1151,12 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier (3 TS), lint, typecheck, `npm test` (107/26, auditoría CityKit actualizada) y build pasan. A/B arbolado fijo (13,190): 4,4 % >10, 1,8 % >20, 80 fps y GPU ~4,9 ms; calle diurna 1,7 % >10 y plaza nocturna 0,9 % >10. Consola sin errores; sin recorte nuevo.
+
+## Sesión intensiva 3 - Tráfico
+
+### Hecho
+- `road-graph.ts` conserva `forwardLanes`/`reverseLanes`; `npc-system.ts` sitúa a los coches en el carril derecho con desplazamiento suavizado, retroceso al centro en vías estrechas y rumbo inicial alineado con el primer arco.
+- La reserva de cruces se libera al entrar en el siguiente arco (antes duraba 2,5 s fijos), también al liberar un agente; el spawn y los colisionadores usan ya la orientación real.
+
+### Verificación
+- Prettier (2 TS), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `9f1261c`: calle 0,8 % >10, plaza nocturna 0,4 % >10, aéreo 3,3 % >10 / 2,3 % >20 (posiciones de tráfico). Sin errores ni recorte; NPC-AI 0,4-0,5 ms y 72/94/31 fps en las tres vistas.

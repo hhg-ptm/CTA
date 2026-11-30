@@ -35,7 +35,9 @@ export interface ClaimedVehicle {
 const MAX_ROUTE = 24;
 const SPAWN_MIN_METERS = 45;
 const DESPAWN_METERS = 330;
-const INTERSECTION_YIELD_SECONDS = 2.5;
+const INTERSECTION_YIELD_SECONDS = 1;
+const LANE_OFFSET_METERS = 0.8;
+const LANE_BLEND_RATE = 4;
 // Distant agents keep their footprint and collider but advance less often.
 const LOD_NEAR_METERS = 90;
 const LOD_MID_METERS = 210;
@@ -129,6 +131,10 @@ export class NpcSystem {
   private readonly reroutes: Uint8Array;
   private readonly claimTime: Float32Array;
   private readonly intersectionOwner: Int32Array;
+  private readonly claimedNode: Int32Array;
+  private readonly laneOffsetX: Float32Array;
+  private readonly laneOffsetZ: Float32Array;
+  private readonly laneBlocked: Uint8Array;
   private readonly colorIndex: Uint8Array;
   private readonly pedestrianVariant: Uint8Array;
   private readonly pedestrianInstance: Uint32Array;
@@ -190,6 +196,10 @@ export class NpcSystem {
     this.reroutes = new Uint8Array(capacity);
     this.claimTime = new Float32Array(graph.nodeCount);
     this.intersectionOwner = new Int32Array(graph.nodeCount);
+    this.claimedNode = new Int32Array(capacity).fill(-1);
+    this.laneOffsetX = new Float32Array(capacity);
+    this.laneOffsetZ = new Float32Array(capacity);
+    this.laneBlocked = new Uint8Array(capacity);
     this.colorIndex = new Uint8Array(capacity);
     this.pedestrianVariant = new Uint8Array(capacity);
     this.pedestrianInstance = new Uint32Array(capacity);
@@ -444,6 +454,22 @@ export class NpcSystem {
       if (edges.length === 0) continue;
       const first = edges[Math.floor(this.random() * edges.length)] ?? -1;
       if (first < 0) continue;
+      const firstInfo = this.graph.segments[this.graph.edgeSegment(first)];
+      if (!firstInfo) continue;
+      const firstForward = (first & 1) === 0;
+      const startX = this.graph.nodeX[firstForward ? firstInfo.from : firstInfo.to] ?? x;
+      const startZ = this.graph.nodeZ[firstForward ? firstInfo.from : firstInfo.to] ?? z;
+      const endX = this.graph.nodeX[firstForward ? firstInfo.to : firstInfo.from] ?? startX;
+      const endZ = this.graph.nodeZ[firstForward ? firstInfo.to : firstInfo.from] ?? startZ;
+      const directionX = endX - startX;
+      const directionZ = endZ - startZ;
+      const inverseLength = 1 / Math.max(Math.hypot(directionX, directionZ), 0.01);
+      const laneWidth = this.laneOffsetFor(first, mode);
+      const spawnX = startX + directionZ * inverseLength * laneWidth;
+      const spawnZ = startZ - directionX * inverseLength * laneWidth;
+      const spawnHeight = world.groundHeightAt(spawnX, spawnZ);
+      if (spawnHeight === undefined || world.collidesWithBuilding(spawnX, spawnZ, 1)) continue;
+      const spawnHeading = Math.atan2(directionX, directionZ);
       if (kind === 0) {
         // Slot modulo spreads slots evenly across silhouettes; instances are
         // pooled per variant so each mesh only draws its own agents.
@@ -459,9 +485,14 @@ export class NpcSystem {
       }
       this.active[slot] = 1;
       this.kind[slot] = kind;
-      this.x[slot] = x;
-      this.y[slot] = height;
-      this.z[slot] = z;
+      this.x[slot] = spawnX;
+      this.y[slot] = spawnHeight;
+      this.z[slot] = spawnZ;
+      this.heading[slot] = spawnHeading;
+      this.laneOffsetX[slot] = directionZ * inverseLength * laneWidth;
+      this.laneOffsetZ[slot] = -(directionX * inverseLength) * laneWidth;
+      this.laneBlocked[slot] = 0;
+      this.claimedNode[slot] = -1;
       this.scale[slot] = kind === 0 ? 0.84 + this.random() * 0.32 : 0.92 + this.random() * 0.16;
       this.speed[slot] = 0;
       this.accumulatedUpdateSeconds[slot] = 0;
@@ -479,7 +510,8 @@ export class NpcSystem {
           : Math.floor(this.random() * this.vehicleColors.length);
       if (kind === 0) this.activePedestrians += 1;
       else this.activeVehicles += 1;
-      this.colliderIds[slot] = this.colliders?.create(mode, x, height, z, 0) ?? -1;
+      this.colliderIds[slot] =
+        this.colliders?.create(mode, spawnX, spawnHeight, spawnZ, spawnHeading) ?? -1;
       this.setRoute(slot, start, mode);
       return;
     }
@@ -522,15 +554,12 @@ export class NpcSystem {
     // Cars still yield before entering a roundabout from an approach road.
     if (!onRoundabout && (this.progress[slot] ?? 0) > 0.94) {
       const owner = this.intersectionOwner[toNode] ?? 0;
-      if (
-        owner !== 0 &&
-        owner !== slot + 1 &&
-        this.elapsed - (this.claimTime[toNode] ?? 0) < INTERSECTION_YIELD_SECONDS
-      )
-        desired = 0;
+      const heldFor = this.elapsed - (this.claimTime[toNode] ?? 0);
+      if (owner !== 0 && owner !== slot + 1 && heldFor < INTERSECTION_YIELD_SECONDS) desired = 0;
       else {
         this.intersectionOwner[toNode] = slot + 1;
         this.claimTime[toNode] = this.elapsed;
+        this.claimedNode[slot] = toNode;
       }
     }
 
@@ -558,8 +587,16 @@ export class NpcSystem {
         !this.graph.isRoundaboutEdge(nextEdge)
       )
         this.roundaboutExits += 1;
+      // The claim ends as soon as its owner has entered the next edge.
+      const claimed = this.claimedNode[slot] ?? -1;
+      if (claimed >= 0) {
+        if ((this.intersectionOwner[claimed] ?? 0) === slot + 1)
+          this.intersectionOwner[claimed] = 0;
+        this.claimedNode[slot] = -1;
+      }
       this.edge[slot] = nextEdge;
       this.checkedMid[slot] = 0;
+      this.laneBlocked[slot] = 0;
       progress -= 1;
     }
     this.progress[slot] = progress;
@@ -574,9 +611,22 @@ export class NpcSystem {
     const az = this.graph.nodeZ[currentForward ? currentInfo.from : currentInfo.to] ?? 0;
     const bx = this.graph.nodeX[currentForward ? currentInfo.to : currentInfo.from] ?? 0;
     const bz = this.graph.nodeZ[currentForward ? currentInfo.to : currentInfo.from] ?? 0;
-    this.x[slot] = ax + (bx - ax) * progress;
-    this.z[slot] = az + (bz - az) * progress;
-    const height = world.groundHeightAt(this.x[slot] ?? 0, this.z[slot] ?? 0);
+    const directionX = bx - ax;
+    const directionZ = bz - az;
+    const inverseLength = 1 / Math.max(Math.hypot(directionX, directionZ), 0.01);
+    const lateral = this.laneBlocked[slot] === 1 ? 0 : this.laneOffsetFor(current, mode);
+    const targetOffsetX = directionZ * inverseLength * lateral;
+    const targetOffsetZ = -directionX * inverseLength * lateral;
+    const blend = Math.min(1, dt * LANE_BLEND_RATE);
+    let offsetX =
+      (this.laneOffsetX[slot] ?? 0) + (targetOffsetX - (this.laneOffsetX[slot] ?? 0)) * blend;
+    let offsetZ =
+      (this.laneOffsetZ[slot] ?? 0) + (targetOffsetZ - (this.laneOffsetZ[slot] ?? 0)) * blend;
+    const centerX = ax + directionX * progress;
+    const centerZ = az + directionZ * progress;
+    let pointX = centerX + offsetX;
+    let pointZ = centerZ + offsetZ;
+    let height = world.groundHeightAt(pointX, pointZ);
     if (height === undefined) {
       this.release(slot);
       return;
@@ -585,11 +635,30 @@ export class NpcSystem {
     const mid = progress >= 0.5 ? 1 : 0;
     if (mid !== (this.checkedMid[slot] ?? 0)) {
       this.checkedMid[slot] = mid;
-      if (world.collidesWithBuilding(this.x[slot] ?? 0, this.z[slot] ?? 0, 0.5)) {
-        this.release(slot);
-        return;
+      if (world.collidesWithBuilding(pointX, pointZ, 0.5)) {
+        if (lateral > 0) {
+          // Narrow historic ways may be mapped wider than their real carriageway.
+          this.laneBlocked[slot] = 1;
+          offsetX = 0;
+          offsetZ = 0;
+          pointX = centerX;
+          pointZ = centerZ;
+          height = world.groundHeightAt(pointX, pointZ);
+          if (height === undefined) {
+            this.release(slot);
+            return;
+          }
+        }
+        if (world.collidesWithBuilding(pointX, pointZ, 0.5)) {
+          this.release(slot);
+          return;
+        }
       }
     }
+    this.laneOffsetX[slot] = offsetX;
+    this.laneOffsetZ[slot] = offsetZ;
+    this.x[slot] = pointX;
+    this.z[slot] = pointZ;
     this.y[slot] = height;
     if (this.kind[slot] === 0 && (this.fleeTime[slot] ?? 0) > 0) {
       const awayX = (this.x[slot] ?? 0) - (this.fleeX[slot] ?? 0);
@@ -643,6 +712,16 @@ export class NpcSystem {
     const cellX = Math.floor(x / NEIGHBOR_CELL_METERS);
     const cellZ = Math.floor(z / NEIGHBOR_CELL_METERS);
     return (cellX + 4096) * 8192 + cellZ + 4096;
+  }
+
+  /** Right-hand lane offset from the OSM lane counts; zero on narrow historic ways. */
+  private laneOffsetFor(edge: number, mode: AgentMode): number {
+    if (mode !== 'vehicle') return 0;
+    const info = this.graph.segments[this.graph.edgeSegment(edge)];
+    if (!info || info.roundabout) return 0;
+    const lanes = (edge & 1) === 0 ? info.forwardLanes : info.reverseLanes;
+    if (lanes < 2) return 0;
+    return Math.min((lanes - 1) * LANE_OFFSET_METERS, 1.6);
   }
 
   /** Forward clearance to the closest agent in the same lane. */
@@ -699,6 +778,7 @@ export class NpcSystem {
     const next = edges[Math.floor(this.random() * edges.length)];
     if (next !== undefined) this.edge[slot] = next;
     this.checkedMid[slot] = 0;
+    this.laneBlocked[slot] = 0;
     this.progress[slot] = 0;
   }
 
@@ -800,6 +880,10 @@ export class NpcSystem {
     if (this.active[slot] !== 1) return;
     this.active[slot] = 0;
     this.accumulatedUpdateSeconds[slot] = 0;
+    const claimed = this.claimedNode[slot] ?? -1;
+    if (claimed >= 0 && (this.intersectionOwner[claimed] ?? 0) === slot + 1)
+      this.intersectionOwner[claimed] = 0;
+    this.claimedNode[slot] = -1;
     const colliderId = this.colliderIds[slot] ?? -1;
     if (colliderId >= 0) this.colliders?.remove(colliderId);
     this.colliderIds[slot] = -1;
