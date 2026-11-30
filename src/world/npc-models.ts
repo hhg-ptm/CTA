@@ -724,8 +724,15 @@ export function createPedestrianMesh(capacity: number): THREE.InstancedMesh {
   return createPedestrianVariantMesh(capacity, 0);
 }
 
-/** Bake one walk pose from the rigged CC0 pedestrian into geometry for crowd instancing. */
-export function createDetailedPedestrianGeometry(gltf: GLTF): {
+/**
+ * Bake one walk phase of the rigged CC0 pedestrian into geometry for instancing.
+ * Each crowd variant samples a different time so the sidewalk shows a stride
+ * spread instead of nine copies of the same frozen pose.
+ */
+export function createDetailedPedestrianGeometry(
+  gltf: GLTF,
+  poseTime = 0.28,
+): {
   readonly geometry: THREE.BufferGeometry;
   readonly material: THREE.Material;
 } {
@@ -734,7 +741,7 @@ export function createDetailedPedestrianGeometry(gltf: GLTF): {
   const walking =
     gltf.animations.find((clip) => clip.name.toLowerCase() === 'walk') ?? gltf.animations[0];
   if (walking) mixer.clipAction(walking).play();
-  mixer.update(0.28);
+  mixer.update(poseTime);
   root.updateMatrixWorld(true);
   const skinnedMeshes: THREE.SkinnedMesh[] = [];
   root.traverse((object) => {

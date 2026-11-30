@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
+import { deriveAtlasNormalMap } from './kit-pbr';
 import type {
   BlenderBuildingPlacement,
   BlenderModelKey,
@@ -195,6 +196,15 @@ export class BlenderBuildingRenderer {
         tex.generateMipmaps = false;
         tex.needsUpdate = true;
       }
+      // The albedo atlas already carries baked masonry, tile and wood grain. Deriving the
+      // normal map here avoids embedding a fourth texture in all 72 GLBs (~4.7 MB saved).
+      if (source.map && !source.normalMap) {
+        const normalMap = deriveAtlasNormalMap(source.map, 64, 4);
+        if (normalMap) {
+          source.normalMap = normalMap;
+          source.normalScale.set(0.75, 0.75);
+        }
+      }
       if (forLod2) {
         // Lightweight Standard PBR at LOD1/LOD2 preserves full atlas PBR maps without physical shader branches.
         const lite = new THREE.MeshStandardMaterial({
@@ -204,6 +214,8 @@ export class BlenderBuildingRenderer {
           metalnessMap: source.metalnessMap,
           roughness: source.roughness,
           metalness: source.metalness,
+          normalMap: source.normalMap,
+          normalScale: source.normalScale.clone(),
           emissive: source.emissive,
           emissiveMap: source.emissiveMap,
           emissiveIntensity: baseKey === 'CC_Atlas_Glass' ? 0.45 : source.emissiveIntensity,

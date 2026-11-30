@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
+import { applyKitPbr, type KitNightController } from './kit-pbr';
 import type {
   BuildingDetailKind,
   BuiltBuildingChunk,
@@ -115,7 +116,11 @@ function tintKitAtlas(source: THREE.Texture): THREE.Texture {
   return texture;
 }
 
-function partsFromGltf(gltf: GLTF, sharedMaterials: Map<string, THREE.Material>): KitPart[] {
+function partsFromGltf(
+  gltf: GLTF,
+  sharedMaterials: Map<string, THREE.Material>,
+  nightControllers: KitNightController[],
+): KitPart[] {
   gltf.scene.updateMatrixWorld(true);
   const parts: KitPart[] = [];
   gltf.scene.traverse((node) => {
@@ -135,6 +140,10 @@ function partsFromGltf(gltf: GLTF, sharedMaterials: Map<string, THREE.Material>)
           source.map.needsUpdate = true;
         }
         if (source.map) source.map = tintKitAtlas(source.map);
+        if (source instanceof THREE.MeshStandardMaterial) {
+          const controller = applyKitPbr(source);
+          if (controller) nightControllers.push(controller);
+        }
         sharedMaterials.set('kit_atlas', source);
       }
     }
@@ -222,6 +231,8 @@ export class CityKit {
   private readonly baseUrl: URL;
   private readonly models = new Map<string, KitModel>();
   private readonly sharedMaterials = new Map<string, THREE.Material>();
+  private readonly nightControllers: KitNightController[] = [];
+  private nightEnabled = false;
   private ready = false;
 
   constructor(worldBaseUrl: URL) {
@@ -237,13 +248,14 @@ export class CityKit {
     const lod1Parts = new Map<string, KitPart[]>();
     const requests: Promise<void>[] = [];
     this.sharedMaterials.clear();
+    this.nightControllers.length = 0;
     for (const name of KIT_NAMES) {
       requests.push(
         load(this.url(name, 0), 20).then((gltf) => {
-          lod0Parts.set(name, partsFromGltf(gltf, this.sharedMaterials));
+          lod0Parts.set(name, partsFromGltf(gltf, this.sharedMaterials, this.nightControllers));
         }),
         load(this.url(name, 1), 20).then((gltf) => {
-          lod1Parts.set(name, partsFromGltf(gltf, this.sharedMaterials));
+          lod1Parts.set(name, partsFromGltf(gltf, this.sharedMaterials, this.nightControllers));
         }),
       );
     }
@@ -259,6 +271,13 @@ export class CityKit {
       });
     }
     this.ready = failures.length === 0;
+    for (const controller of this.nightControllers) controller.setNight(this.nightEnabled);
+  }
+
+  /** Toggle emissive shopfronts, lamps and glass on the shared kit material. */
+  setNight(enabled: boolean): void {
+    this.nightEnabled = enabled;
+    for (const controller of this.nightControllers) controller.setNight(enabled);
   }
 
   createRoadPropMeshes(

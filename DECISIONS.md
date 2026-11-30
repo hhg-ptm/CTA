@@ -615,3 +615,43 @@ Siguiendo las metodologías y directrices del repositorio `gamedev-skills` (`sou
 
 - La iluminación nocturna se hornea en el atlas emisivo compartido con un hash determinista por panel, en lugar de añadir luces o materiales por ventana. El coste es solo el tamaño del atlas y cero draw calls nuevos.
 - Se mantienen los 2 materiales por GLB y las cuentas de triángulos del manifiesto; el cambio es puramente de textura/UV, así que no afecta a LOD ni al presupuesto de geometría.
+
+# Prioridad calidad: fases de peatones (2026-11-30)
+
+- La variedad de peatones se consigue horneando nueve fases del mismo clip de marcha, no con nuevos GLB: mantiene la carga inicial y el número de draw calls, y evita que la acera parezca una copia de la misma pose.
+- Los paquetes FBX originales de Kenney no están disponibles en este equipo, así que se descarta generar clips nuevos y se reutiliza el GLB ya licenciado; las fases se derivan en tiempo de carga sin assets nuevos.
+
+# Prioridad calidad: PBR del CityKit (2026-11-30)
+
+- Los mapas PBR se derivan en navegador del atlas ya existente: añaden volumen a fachadas, vegetación y mobiliario sin regenerar 72 GLB ni aumentar draw calls; se prefieren antes que subdivuir geometría.
+- La emisión nocturna se codifica en las celdas de cristal y farola del mismo atlas y se activa desde `ChunkManager.setNight()`, de modo que respeta el ciclo día/noche sin luces dinámicas adicionales.
+
+# Prioridad calidad: detalle de fachada (2026-11-30)
+
+- Se hornea el patrón en el atlas de base y se deriva el normal en navegador: incrustarlo en los 72 GLB añadía ~4,7 MB sin una ganancia visual adicional medible en las vistas fijas.
+- Se conservan UV, materiales y triángulos; el cambio es puramente de textura, así que no altera LOD, FPS ni draw calls.
+
+# Prioridad calidad: luces de vehículos (2026-11-30)
+
+- Los haces y el freno usan decales `DataTexture` aditivos compartidos en vez de `SpotLight`: aportan lectura nocturna sin sombras nuevas ni llamadas de dibujo por coche.
+- El tráfico aglutina todos los haces en un `InstancedMesh` y se oculta de día; la textura se genera sin DOM para que las pruebas unitarias sigan funcionando en Node.
+
+# Prioridad calidad: especies de árbol (2026-11-30)
+
+- La silueta por especie se deriva de la clave OSM ya presente: no se inventa vegetación ni se añaden assets; el coste por lote sigue siendo dos `InstancedMesh`.
+- Las hojas de palma se generan `toNonIndexed()` para fusionarse con la corona policédrica; los recursos se marcan `sharedGeometry` y viven en la caché del renderer hasta su `dispose()`.
+
+# Prioridad calidad: contacto al suelo (2026-11-30)
+
+- Se prefiere un decal de oclusión compartido antes que más luces: ancla objetos al pavimento con una sola textura y sin mapas de sombra adicionales.
+- Cada chunk guarda tres niveles de matrices (LOD0, LOD1 y vacío) en el mismo `InstancedMesh`; así no quedan sombras flotantes cuando CityKit retira props por distancia.
+
+# Prioridad calidad: contacto de peatones (2026-11-30)
+
+- La sombra del peatón reutiliza el decal compartido y se agrupa en un solo `InstancedMesh`; no se crea una malla por agente ni se tocan sus posiciones OSM.
+- El contador sigue el máximo de instancias usadas, pero cada liberación deja una matriz de escala cero: ahorra dibujo sin dejar rastros visibles.
+
+# Prioridad calidad: zócalo de edificios (2026-11-30)
+
+- La banda se deriva solo de los `footprints` de `BuiltBuildingChunk`; el degradado compartido evita luces, sombras reales y assets nuevos.
+- Se dibuja una malla por chunk con `polygonOffset` y altura muestreada del terreno; permanece visible en todos los LOD porque los edificios nunca desaparecen por completo.

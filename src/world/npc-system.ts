@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import type { Camera } from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type { AgentColliderSink } from './agent-colliders';
+import { createContactShadowMesh } from './contact-shadows';
+import { headlightBeamTexture } from './light-projections';
 import { RoadGraph } from './road-graph';
 import type { AgentMode } from './road-graph';
 import {
@@ -42,6 +44,8 @@ const LANE_BLEND_RATE = 4;
 const LOD_NEAR_METERS = 90;
 const LOD_MID_METERS = 210;
 const NEIGHBOR_CELL_METERS = 12;
+// The baked walk clip lasts 0.958 s; nine phases avoid a repeated freeze-frame.
+const PEDESTRIAN_POSE_TIMES = [0.02, 0.13, 0.24, 0.35, 0.46, 0.57, 0.68, 0.79, 0.9] as const;
 
 type DetailedModel = {
   readonly geometry: THREE.BufferGeometry;
@@ -71,15 +75,17 @@ class PedestrianCrowd {
     return mesh;
   }
 
-  /** The baked GLB is shared by all variants; dispose each old resource once. */
-  replaceModel(detailed: DetailedModel): void {
+  /** Assign one baked pose per silhouette; dispose each old resource once. */
+  replaceModels(detailed: readonly DetailedModel[]): void {
     const geometries = new Set<THREE.BufferGeometry>();
     const materials = new Set<THREE.Material>();
-    for (const mesh of this.meshes) {
-      geometries.add(mesh.geometry);
-      collectMaterials(mesh.material, materials);
-      mesh.geometry = detailed.geometry;
-      mesh.material = detailed.material;
+    for (const mesh of this.meshes) geometries.add(mesh.geometry);
+    for (const mesh of this.meshes) collectMaterials(mesh.material, materials);
+    for (const [index, mesh] of this.meshes.entries()) {
+      const model = detailed[index] ?? detailed[0];
+      if (!model) throw new Error('Pedestrian crowd has no baked models.');
+      mesh.geometry = model.geometry;
+      mesh.material = model.material;
     }
     for (const geometry of geometries) geometry.dispose();
     for (const material of materials) material.dispose();
@@ -110,6 +116,9 @@ export class NpcSystem {
   private readonly colliderIds: Int32Array;
   private readonly crowd: PedestrianCrowd;
   private readonly vehicleMesh: THREE.InstancedMesh;
+  private readonly vehicleBeamMesh: THREE.InstancedMesh;
+  private readonly vehicleShadowMesh: THREE.InstancedMesh;
+  private readonly pedestrianShadowMesh: THREE.InstancedMesh;
   private readonly pedestrianCapacity: number;
   private readonly vehicleCapacity: number;
   private readonly active: Uint8Array;
@@ -157,11 +166,13 @@ export class NpcSystem {
   private spawnCooldown = 0;
   private activePedestrians = 0;
   private activeVehicles = 0;
+  private pedestrianShadowHigh = 0;
   private totalReroutes = 0;
   private totalDespawns = 0;
   private followingBrakes = 0;
   private roundaboutExits = 0;
   private updateFrame = 0;
+  private night = false;
   private readonly lodPopulation: [number, number, number] = [0, 0, 0];
 
   constructor(graph: RoadGraph, counts: NpcCounts, colliders?: AgentColliderSink) {
@@ -173,8 +184,44 @@ export class NpcSystem {
     this.colliderIds = new Int32Array(capacity).fill(-1);
     this.crowd = new PedestrianCrowd(this.pedestrianCapacity);
     this.vehicleMesh = createVehicleMesh(this.vehicleCapacity);
+    const beamGeometry = new THREE.PlaneGeometry(2.4, 9);
+    beamGeometry.rotateX(Math.PI / 2);
+    const beamMaterial = new THREE.MeshBasicMaterial({
+      map: headlightBeamTexture(),
+      transparent: true,
+      opacity: 0.58,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+    });
+    this.vehicleBeamMesh = new THREE.InstancedMesh(
+      beamGeometry,
+      beamMaterial,
+      this.vehicleCapacity,
+    );
+    this.vehicleBeamMesh.name = 'traffic-headlights';
+    this.vehicleBeamMesh.count = 0;
+    this.vehicleBeamMesh.frustumCulled = false;
+    this.vehicleBeamMesh.renderOrder = 2;
+    this.vehicleBeamMesh.visible = false;
+    this.vehicleBeamMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.vehicleShadowMesh = createContactShadowMesh(
+      this.vehicleCapacity,
+      'traffic-contact-shadows',
+    );
+    this.pedestrianShadowMesh = createContactShadowMesh(
+      this.pedestrianCapacity,
+      'pedestrian-contact-shadows',
+    );
     // Keep the historical child order: crowd first, traffic second, then extras.
-    this.group.add(this.crowd.mesh(0), this.vehicleMesh);
+    this.group.add(
+      this.crowd.mesh(0),
+      this.vehicleMesh,
+      this.vehicleBeamMesh,
+      this.vehicleShadowMesh,
+      this.pedestrianShadowMesh,
+    );
     for (let variant = 1; variant < this.crowd.meshes.length; variant += 1)
       this.group.add(this.crowd.mesh(variant));
     this.active = new Uint8Array(capacity);
@@ -267,14 +314,22 @@ export class NpcSystem {
     }
   }
 
-  /** Replace the low-poly crowd with one baked walk pose from the CC0 rigged asset. */
+  /** Replace the low-poly crowd with distinct baked walk phases from the CC0 rig. */
   setPedestrianModel(gltf: GLTF): void {
-    this.crowd.replaceModel(createDetailedPedestrianGeometry(gltf));
+    this.crowd.replaceModels(
+      PEDESTRIAN_POSE_TIMES.map((time) => createDetailedPedestrianGeometry(gltf, time)),
+    );
   }
 
   /** Replace the built-in sedans with the instanced Caceres GT traffic LOD. */
   setVehicleModel(gltf: GLTF): void {
     replaceInstancedModel(this.vehicleMesh, createDetailedVehicleGeometry(gltf));
+  }
+
+  /** Ambient headlight pools are only drawn during the dark hours. */
+  setNight(enabled: boolean): void {
+    this.night = enabled;
+    this.vehicleBeamMesh.visible = enabled;
   }
 
   /** Pedestrians within the radius run away and avoid the threat at junctions. */
@@ -398,6 +453,12 @@ export class NpcSystem {
     this.vehicleMesh.count = this.activeVehicles;
     this.vehicleMesh.instanceMatrix.needsUpdate = true;
     if (this.vehicleMesh.instanceColor) this.vehicleMesh.instanceColor.needsUpdate = true;
+    this.vehicleBeamMesh.count = this.night ? this.activeVehicles : 0;
+    if (this.night) this.vehicleBeamMesh.instanceMatrix.needsUpdate = true;
+    this.vehicleShadowMesh.count = this.activeVehicles;
+    this.vehicleShadowMesh.instanceMatrix.needsUpdate = true;
+    this.pedestrianShadowMesh.count = this.pedestrianShadowHigh;
+    this.pedestrianShadowMesh.instanceMatrix.needsUpdate = true;
   }
 
   dispose(): void {
@@ -405,9 +466,16 @@ export class NpcSystem {
       if (this.active[slot] === 1) this.release(slot);
     }
     for (const mesh of this.crowd.meshes) this.group.remove(mesh);
-    this.group.remove(this.vehicleMesh);
+    this.group.remove(
+      this.vehicleMesh,
+      this.vehicleBeamMesh,
+      this.vehicleShadowMesh,
+      this.pedestrianShadowMesh,
+    );
     this.crowd.dispose();
     disposeAgentMesh(this.vehicleMesh);
+    disposeAgentMesh(this.vehicleBeamMesh);
+    // Shadow geometry and material are shared process-wide, so do not dispose them here.
   }
 
   private maintainPopulation(dt: number, player: THREE.Vector3, world: NpcWorld): void {
@@ -482,6 +550,7 @@ export class NpcSystem {
         this.pedestrianVariant[slot] = variant;
         this.pedestrianInstance[slot] = instance;
         this.variantHigh[variant] = Math.max(this.variantHigh[variant] ?? 0, instance + 1);
+        this.pedestrianShadowHigh = Math.max(this.pedestrianShadowHigh, instance + 1);
       }
       this.active[slot] = 1;
       this.kind[slot] = kind;
@@ -870,9 +939,30 @@ export class NpcSystem {
       // Near-white modulation keeps the baked skin and cloth colours readable.
       const tint = this.pedestrianTints[this.colorIndex[slot] ?? 0];
       if (tint) mesh.setColorAt(instance, tint);
+      const pedestrianScale = this.scale[slot] ?? 1;
+      const build = PEDESTRIAN_VARIANTS[variant]?.build ?? 1;
+      this.dummy.position.set(this.x[slot] ?? 0, (this.y[slot] ?? 0) + 0.02, this.z[slot] ?? 0);
+      this.dummy.rotation.set(0, this.heading[slot] ?? 0, 0);
+      this.dummy.scale.set(0.62 * pedestrianScale * build, 1, 0.42 * pedestrianScale);
+      this.dummy.updateMatrix();
+      this.pedestrianShadowMesh.setMatrixAt(instance, this.dummy.matrix);
     } else {
       const color = this.vehicleColors[this.colorIndex[slot] ?? 0] ?? this.vehicleColors[0];
       if (color) mesh.setColorAt(instance, this.temporaryColor.copy(color));
+      const vehicleHeading = this.heading[slot] ?? 0;
+      this.dummy.position.set(
+        (this.x[slot] ?? 0) + Math.sin(vehicleHeading) * 5,
+        (this.y[slot] ?? 0) + 0.02,
+        (this.z[slot] ?? 0) + Math.cos(vehicleHeading) * 5,
+      );
+      this.dummy.rotation.set(0, vehicleHeading, 0);
+      this.dummy.updateMatrix();
+      this.vehicleBeamMesh.setMatrixAt(instance, this.dummy.matrix);
+      const vehicleScale = this.scale[slot] ?? 1;
+      this.dummy.position.set(this.x[slot] ?? 0, (this.y[slot] ?? 0) + 0.02, this.z[slot] ?? 0);
+      this.dummy.scale.set(1.1 * vehicleScale, 1, 2.2 * vehicleScale);
+      this.dummy.updateMatrix();
+      this.vehicleShadowMesh.setMatrixAt(instance, this.dummy.matrix);
     }
   }
 
@@ -900,8 +990,16 @@ export class NpcSystem {
     this.dummy.updateMatrix();
     mesh.setMatrixAt(instance, this.dummy.matrix);
     mesh.instanceMatrix.needsUpdate = true;
+    if (!isPedestrian) {
+      this.vehicleBeamMesh.setMatrixAt(instance, this.dummy.matrix);
+      this.vehicleBeamMesh.instanceMatrix.needsUpdate = true;
+      this.vehicleShadowMesh.setMatrixAt(instance, this.dummy.matrix);
+      this.vehicleShadowMesh.instanceMatrix.needsUpdate = true;
+    }
 
     if (isPedestrian) {
+      this.pedestrianShadowMesh.setMatrixAt(instance, this.dummy.matrix);
+      this.pedestrianShadowMesh.instanceMatrix.needsUpdate = true;
       this.variantFree[variant]?.push(instance);
       this.activePedestrians -= 1;
       this.freePedestrians.push(slot);

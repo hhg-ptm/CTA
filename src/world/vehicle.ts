@@ -3,6 +3,8 @@ import * as RAPIER from '@dimforge/rapier3d-compat';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { World } from '@dimforge/rapier3d-compat';
 import type { ChunkManager } from './chunk-manager';
+import { contactShadowGeometry, contactShadowMaterial } from './contact-shadows';
+import { brakeGlowTexture, headlightBeamTexture } from './light-projections';
 import { createSedanBodyGeometry, createWheelArchGeometry } from './npc-models';
 
 const CAR_COLOR = 0xc94a3a;
@@ -42,7 +44,11 @@ export class Vehicle {
   private readonly wheelHardpoints: THREE.Vector3[] = [];
   private readonly brakeLightMaterials: THREE.MeshStandardMaterial[] = [];
   private readonly headlightMaterials: THREE.MeshStandardMaterial[] = [];
+  private readonly headlightBeams: THREE.Mesh[] = [];
+  private readonly brakeGlows: THREE.Mesh[] = [];
   private readonly proceduralParts: THREE.Object3D[] = [];
+  private headlightBeamMaterial: THREE.MeshBasicMaterial | null = null;
+  private brakeGlowMaterial: THREE.MeshBasicMaterial | null = null;
   private readonly world: World;
   private paintMaterial: THREE.MeshPhysicalMaterial | null = null;
   private dayClearcoat = 0;
@@ -151,6 +157,44 @@ export class Vehicle {
       roughness: 0.18,
       metalness: 0.9,
     });
+
+    // Road projections use additive alpha decals rather than real spotlights: the
+    // night view gains visible beams and brake wash with no shadow-map cost.
+    this.headlightBeamMaterial = new THREE.MeshBasicMaterial({
+      map: headlightBeamTexture(),
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+    });
+    const beamGeometry = new THREE.PlaneGeometry(2.4, 9);
+    for (const side of [-1, 1]) {
+      const beam = new THREE.Mesh(beamGeometry, this.headlightBeamMaterial);
+      beam.rotation.x = Math.PI / 2;
+      beam.position.set(side * 0.48, -0.81, 5);
+      beam.visible = false;
+      beam.renderOrder = 2;
+      this.group.add(beam);
+      this.headlightBeams.push(beam);
+    }
+    this.brakeGlowMaterial = new THREE.MeshBasicMaterial({
+      map: brakeGlowTexture(),
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+    });
+    const brakeGlow = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.4), this.brakeGlowMaterial);
+    brakeGlow.rotation.x = Math.PI / 2;
+    brakeGlow.position.set(0, -0.81, -3);
+    brakeGlow.visible = false;
+    brakeGlow.renderOrder = 2;
+    this.group.add(brakeGlow);
+    this.brakeGlows.push(brakeGlow);
 
     const addDetail = (
       geometry: THREE.BufferGeometry,
@@ -303,6 +347,13 @@ export class Vehicle {
       this.group.add(pivot);
       this.wheels.push(pivot);
     }
+
+    // Added after proceduralParts capture so the GLB swap never hides it.
+    const contactShadow = new THREE.Mesh(contactShadowGeometry(), contactShadowMaterial());
+    contactShadow.position.set(0, -0.805, 0);
+    contactShadow.scale.set(1.15, 1, 2.25);
+    contactShadow.renderOrder = 1;
+    this.group.add(contactShadow);
   }
 
   /** Applies controls only; the physics world is stepped once by VehicleSimulation. */
@@ -410,6 +461,14 @@ export class Vehicle {
       const material = this.brakeLightMaterials[i];
       if (material) material.emissiveIntensity = rear;
     }
+
+    const beamOpacity = this.night ? 0.58 : 0;
+    if (this.headlightBeamMaterial) this.headlightBeamMaterial.opacity = beamOpacity;
+    for (const beam of this.headlightBeams) beam.visible = beamOpacity > 0;
+
+    const brakeOpacity = this.braking ? (this.night ? 0.7 : 0.28) : 0;
+    if (this.brakeGlowMaterial) this.brakeGlowMaterial.opacity = brakeOpacity;
+    for (const glow of this.brakeGlows) glow.visible = brakeOpacity > 0;
 
     if (this.paintMaterial) this.paintMaterial.clearcoat = this.night ? 1 : this.dayClearcoat;
   }

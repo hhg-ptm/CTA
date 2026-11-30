@@ -1196,3 +1196,74 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 
 ### Verificación
 - Prettier (manifest), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `78d52c1`: calle 2,5 % >10, plaza nocturna 0,2 % >10, aéreo 3,4 % >10; sin errores de consola. GPU 6,4/6,4/4,4 ms.
+
+## Sesión intensiva 8 - Fases de marcha de peatones
+
+### Hecho
+- `createDetailedPedestrianGeometry()` admite `poseTime`; las nueve siluetas instanciadas hornean fases distintas del clip `walk` en lugar de compartir un único fotograma congelado.
+- No hay GLB nuevos ni draw calls adicionales: se reutiliza el mismo rig y se sustituye la geometría por variante durante la carga.
+
+### Verificación
+- Prettier (2 TS), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `c080d1c`: calle 4,5 % >10, plaza nocturna 0,2 % >10, aéreo 0,7 % >10; sin errores. GPU 6,4/5,0/5,0 ms.
+
+## Sesión intensiva 9 - PBR y nocturno del CityKit
+
+### Hecho
+- `kit-pbr.ts` deriva mapas normales y de rugosidad del atlas compartido ya teñido, con gradientes confinados a cada swatch para evitar sangrado entre celdas.
+- El mismo atlas genera un mapa emisivo para escaparates, farolas y vidrios; `CityKit.setNight()` lo activa junto al resto de materiales nocturnos.
+
+### Verificación
+- Prettier (3 TS), lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `ce0855d`: calle 3,8 % >10, plaza nocturna 0,2 % >10; sin errores ni recorte. GPU 6,6 ms de día y 6,6 ms de noche.
+
+## Sesión intensiva 10 - Detalle PBR de fachadas
+
+### Hecho
+- El atlas de edificios hornea juntas de piedra, ladrillo, teja, madera y vegetación; `deriveAtlasNormalMap()` calcula el normal en navegador desde ese mismo atlas, sin una cuarta textura en cada GLB.
+- Se mantienen 2 materiales y triángulos por LOD; `models/buildings` queda en 8,55 MB frente a 10,26 MB de la variante con normal embebido.
+
+### Verificación
+- Prettier, lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `7cacc71`: calle 2,3 % >10, plaza nocturna 0,3 % >10, aéreo 1,9 % >10; sin errores ni recorte. GPU 8,1/4,4/5,7 ms.
+
+## Sesión intensiva 11 - Proyecciones de luces de vehículos
+
+### Hecho
+- `light-projections.ts` genera texturas reutilizables; el coche del jugador proyecta dos haces cálidos delanteros y una mancha roja al frenar.
+- El tráfico instanciado añade un único `InstancedMesh` de haces nocturnos y `setNight()` lo activa junto al resto del ciclo día/noche.
+
+### Verificación
+- Prettier, lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `ce676b0`: calle 0,5 % >10, plaza nocturna 0,4 % >10, aéreo 0,3 % >10; sin errores ni recorte. GPU 7,2/6,8/6,6 ms.
+
+## Sesión intensiva 12 - Especies de árbol
+
+### Hecho
+- `road-renderer.ts` distingue seis claves OSM de árbol con tronco, copa y paleta propias: hoja redonda, conífera escalonada, ciprés estrecho y palma con hojas radiales.
+- Geometría y materiales se internan por especie; cada chunk sigue emitiendo dos `InstancedMesh`. Se corrigió el índice mixto de las hojas de palma detectado en la primera captura.
+
+### Verificación
+- Prettier, lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `fbd0191`: calle 2,1 % >10, plaza nocturna 0,1 % >10, aéreo 0,3 % >10; sin errores ni recorte. GPU 6,0/7,4/4,5 ms.
+
+## Sesión intensiva 13 - Sombras de contacto
+
+### Hecho
+- `contact-shadows.ts` comparte una `DataTexture` radial y un plano; los props urbanos y el tráfico usan un `InstancedMesh` adicional cada uno, y el coche del jugador una malla.
+- Las matrices por LOD evitan sombras bajo bancos y papeleras en LOD1 y bajo cualquier prop en LOD2; se conservan las sombras dinámicas originales.
+
+### Verificación
+- Prettier, lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `7b3306c`: calle 2,7 % >10, plaza nocturna 0,2 % >10, aéreo 0,3 % >10; sin errores ni recorte. GPU 5,9/6,0/5,8 ms.
+
+## Sesión intensiva 14 - Sombras de peatones
+
+### Hecho
+- `npc-system.ts` añade un único `InstancedMesh` de sombras de contacto para peatones usando la misma `DataTexture` compartida que props y tráfico.
+- El índice agrupado por silueta mantiene el conteo compacto y la liberación escribe matriz cero para evitar sombras fantasma.
+
+### Verificación
+- Prettier, lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `0dc6a09`: calle 1,3 % >10, plaza nocturna 0,1 % >10, aéreo 0,3 % >10; sin errores ni recorte. GPU 7,3/5,7/5,5 ms.
+
+## Sesión intensiva 15 - Zócalo de edificios
+
+### Hecho
+- `building-footprint-shadows.ts` genera una banda degradada por chunk desde los `footprints` reales; `ChunkManager` la mantiene viva en todos los LOD y libera su geometría al descargar el chunk.
+
+### Verificación
+- Prettier, lint, typecheck, `npm test` (107/26) y build pasan. A/B fijo vs `634df80`: calle 1,1 % >10, plaza nocturna 0,2 % >10, aéreo 0,4 % >10; sin errores ni recorte. GPU 8,6/7,5/5,5 ms.
