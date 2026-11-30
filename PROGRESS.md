@@ -1349,3 +1349,8 @@ Los datos fuente se guardan en caché local ignorada por git; el juego usa los c
 ### Verificación
 - Se regeneraron los 900 chunks desde el MDT05 cacheado y `npm run data:verify` valida los 900 chunks, 41.527 features, 7.148 edificios, hashes y ahora también la igualdad de todos los bordes compartidos.
 - Prettier, lint, typecheck, `npm test` (113/28) y build pasan. El bundle vigente es `index-q0NbAwTl.js`, con CSS `index-BC8qyEk-.css` y worker `chunk-worker-BoRx7qXb.js`; `postbuild` mantiene los alias históricos.
+
+### Publicación
+- El run 88 de Pages terminó correctamente desde `main`; el run 87 de `agent/opencode-full-game` se canceló por la concurrencia de la misma environment.
+- Con recarga ignorando caché, `/` normaliza a `?debug=1`, sirve `index-q0NbAwTl.js` y alcanza 12 chunks cargados, 0 en cola y 0 errores, sin errores de consola ni peticiones fallidas.
+- El SHA256 del bundle publicado coincide con el local (`E36B80EB971E81F826A4EF4DA678770DE8406624FD0B1AADAF1594905EE309C5`). Una captura de 1140×958 muestreó 0,64% de píxeles oscuros, 0% magenta y 0% blanco: no aparecen texturas perdidas ni fotogramas negros.
